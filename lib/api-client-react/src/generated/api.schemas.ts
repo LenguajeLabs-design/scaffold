@@ -14,6 +14,28 @@ export interface AccountProfile {
   marketingOptIn: boolean;
 }
 
+export type InstructionalReasoningJudgmentStatus =
+  (typeof InstructionalReasoningJudgmentStatus)[keyof typeof InstructionalReasoningJudgmentStatus];
+
+export const InstructionalReasoningJudgmentStatus = {
+  supported: "supported",
+  provisional: "provisional",
+} as const;
+
+/**
+ * Generated interpretation of teacher context for professional review, not a learner assessment
+ */
+export interface InstructionalReasoning {
+  judgmentStatus: InstructionalReasoningJudgmentStatus;
+  /** Summary of observable evidence explicitly provided in teacher notes, or a statement that it is missing */
+  classroomEvidence: string;
+  likelyBarrier: string;
+  evidenceToGather: string;
+  studentOwnedWork: string;
+  fadeWhen: string;
+  changeOrIncreaseWhen: string;
+}
+
 export interface LessonPlan {
   title: string;
   integratedUnitGoal: string;
@@ -29,6 +51,9 @@ export interface LessonPlan {
   exitTicket: string;
   teacherNotes: string;
   scaffoldPlan: string;
+  /** One complete sentence naming the main support, without truncation */
+  scaffoldSummary?: string;
+  instructionalReasoning?: InstructionalReasoning;
   scaffoldFadingPlan: string;
   formativeAssessment: string;
   sourcesUsed: string[];

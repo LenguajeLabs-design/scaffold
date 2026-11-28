@@ -47,7 +47,13 @@ function getGradeGuide(gradeLevel: string): string { return gradeLevel === "Grad
 export function getCanonicalPlannerRulesText(): string { return PLANNER_RULES; }
 export function getCanonicalLessonContext(gradeLevel: string, languageSupportLevel: string, topic: string, notes: string, unitProfile?: string): string {
   const unit = getCanonicalUnitProfile(gradeLevel, topic, notes, unitProfile);
-  return ["Scaffold source material:", PLANNER_RULES, SUPPORT_LEVELS, getGradeGuide(gradeLevel), unit ?? "", `Current Language Support Level: ${languageSupportLevel}`].filter(Boolean).join("\n");
+  return [
+    "Scaffold source material (product guidance, not an approved unit curriculum profile):",
+    `Source: ${CANONICAL_GUIDE_SOURCES.plannerRules}`, PLANNER_RULES,
+    `Source: ${CANONICAL_GUIDE_SOURCES.supportFramework}`, SUPPORT_LEVELS,
+    getGradeGuide(gradeLevel) ? `Source: ${gradeLevel === "Grade 4" ? CANONICAL_GUIDE_SOURCES.grade4 : CANONICAL_GUIDE_SOURCES.grade5}` : "",
+    getGradeGuide(gradeLevel), unit ?? "", `Current Language Support Level: ${languageSupportLevel}`,
+  ].filter(Boolean).join("\n");
 }
 export function getCanonicalCopilotContext(gradeLevel: string, languageSupportLevel: string): string {
   return ["Scaffold source material:", PLANNER_RULES, SUPPORT_LEVELS, getGradeGuide(gradeLevel), `Current Language Support Level: ${languageSupportLevel}`].filter(Boolean).join("\n");

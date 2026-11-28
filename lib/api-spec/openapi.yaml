@@ -490,6 +490,11 @@ components:
           type: string
         scaffoldPlan:
           type: string
+        scaffoldSummary:
+          type: string
+          description: One complete sentence naming the main support, without truncation
+        instructionalReasoning:
+          $ref: "#/components/schemas/InstructionalReasoning"
         scaffoldFadingPlan:
           type: string
         formativeAssessment:
@@ -516,6 +521,34 @@ components:
         - scaffoldFadingPlan
         - formativeAssessment
         - sourcesUsed
+    InstructionalReasoning:
+      type: object
+      description: Generated interpretation of teacher context for professional review, not a learner assessment
+      properties:
+        judgmentStatus:
+          type: string
+          enum: [supported, provisional]
+        classroomEvidence:
+          type: string
+          description: Summary of observable evidence explicitly provided in teacher notes, or a statement that it is missing
+        likelyBarrier:
+          type: string
+        evidenceToGather:
+          type: string
+        studentOwnedWork:
+          type: string
+        fadeWhen:
+          type: string
+        changeOrIncreaseWhen:
+          type: string
+      required:
+        - judgmentStatus
+        - classroomEvidence
+        - likelyBarrier
+        - evidenceToGather
+        - studentOwnedWork
+        - fadeWhen
+        - changeOrIncreaseWhen
     GenerateClassroomSupportBody:
       type: object
       properties:

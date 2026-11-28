@@ -24,6 +24,8 @@ export * from "./generateLessonPlanBodyStudentMaterialsLanguage";
 export * from "./generateLessonPlanBodyTeacherGuidanceLanguage";
 export * from "./generateLessonPlanBodyUnitProfile";
 export * from "./healthStatus";
+export * from "./instructionalReasoning";
+export * from "./instructionalReasoningJudgmentStatus";
 export * from "./lessonPlan";
 export * from "./recordFunnelEventBody";
 export * from "./recordFunnelEventBodyCampaign";
