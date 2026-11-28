@@ -430,30 +430,21 @@ function Router() {
       )}
       <div className="relative z-10 flex-1">
         <Switch>
-          <Route
-            path={/^\/planner\/?$/}
-            component={() => (
-              <Home accessCode={activeAccessCode} isDemo={isSampleMode} />
-            )}
-          />
-          <Route
-            path={/^\/classroom-copilot\/?$/}
-            component={() => (
-              <ClassroomCopilot
-                accessCode={activeAccessCode}
-                isDemo={isSampleMode}
-              />
-            )}
-          />
-          {LanguagePreview && (
-            <Route
-              path="/language-preview"
-              component={() => (
-                <Suspense fallback={<p className="p-8">Loading preview…</p>}>
-                  <LanguagePreview />
-                </Suspense>
-              )}
+          <Route path={/^\/planner\/?$/}>
+            <Home accessCode={activeAccessCode} isDemo={isSampleMode} />
+          </Route>
+          <Route path={/^\/classroom-copilot\/?$/}>
+            <ClassroomCopilot
+              accessCode={activeAccessCode}
+              isDemo={isSampleMode}
             />
+          </Route>
+          {LanguagePreview && (
+            <Route path="/language-preview">
+              <Suspense fallback={<p className="p-8">Loading preview…</p>}>
+                <LanguagePreview />
+              </Suspense>
+            </Route>
           )}
           <Route path={/^\/about\/?$/} component={Legal} />
           <Route component={NotFound} />

@@ -106,6 +106,10 @@ try {
   await page.goto(`${origin}/planner/`);
   const notes = page.getByTestId("input-notes").first();
   await notes.fill("My unfinished draft: students need help connecting evidence to a claim.");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  assert.match(await notes.inputValue(), /My unfinished draft/, "opening account access preserves the planner instead of remounting it");
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+  assert.match(await notes.inputValue(), /My unfinished draft/, "closing account access preserves the draft");
   await page.locator("summary").filter({ hasText: "More options" }).click();
   await page.getByTestId("input-source-material").first().fill("Temporary lesson text for my unfinished draft.");
   await page.getByTestId("button-open-recent-plans").click();
