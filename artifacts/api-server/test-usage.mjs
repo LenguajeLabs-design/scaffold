@@ -22,6 +22,7 @@ process.env.LOG_LEVEL = "silent";
 process.env.CORS_ALLOWED_ORIGINS = "https://scaffolded.app";
 process.env.TRUST_PROXY = "3";
 process.env.BETA_DAILY_LIMIT = "4";
+process.env.BETA_ACCOUNT_DAILY_LIMIT = "6";
 process.env.BETA_COOLDOWN_SECONDS = "1";
 process.env.BETA_IP_DAILY_LIMIT = "40";
 process.env.GLOBAL_DAILY_GENERATION_LIMIT = "100";
@@ -60,7 +61,7 @@ try {
   await api.initializeUsageStore();
   const reset = async () => { await pool.query("TRUNCATE beta_generation_requests, beta_usage_totals"); globalThis.providerCalls = 0; };
   const age = async () => { await pool.query("UPDATE beta_generation_requests SET started_at = started_at - interval '2 seconds'"); };
-  const actor = (id = randomUUID(), admin = false) => ({id, admin});
+  const actor = (id = randomUUID(), admin = false) => ({id, admin, kind: admin ? "google" : "guest"});
   const reserve = (person, ip = "school-network", key = randomUUID(), fp = randomUUID(), tokens = 100) => api.reserve(person, ip, key, fp, tokens);
   const blocked = async (action, reason) => assert.rejects(action, e => e instanceof api.UsageLimit && e.reason === reason);
   // pino-http needs a complete logger; let the real transport logger handle HTTP.
@@ -95,6 +96,20 @@ try {
   await blocked(() => reserve(first.person), "daily_limit");
   await api.finish(await reserve(second.person), "completed");
   console.log("PASS: first-time visitors sharing an IP have separate persistent signed identities and allowances");
+
+  await reset();
+  const claims = {sub:"verified-teacher", email:"teacher@example.com", email_verified:true};
+  const googleTeacher = api.actorFromClaims(claims);
+  assert.equal(googleTeacher.kind,"google"); assert.equal(googleTeacher.admin,false);
+  assert.equal(first.person.kind,"guest");
+  assert.throws(() => api.actorFromClaims({...claims,email_verified:false}));
+  await api.finish(await reserve(googleTeacher),"failed"); await age();
+  for (let i=0;i<6;i++) { await api.finish(await reserve(api.actorFromClaims(claims)),"completed"); await age(); }
+  await assert.rejects(() => reserve(api.actorFromClaims(claims)),e => e.reason === "daily_limit" && /6 successful generations/.test(e.message));
+  for (let i=0;i<4;i++) { await api.finish(await reserve(first.person),"completed"); await age(); }
+  await assert.rejects(() => reserve(first.person),e => e.reason === "daily_limit" && /4 successful generations/.test(e.message));
+  console.log("PASS: verified Google accounts get six successful generations across devices; guests stay at four and failures do not count");
+
 
   await reset();
   const teacher = actor(), fingerprint = "same-lesson";
@@ -182,10 +197,26 @@ try {
   await new Promise(resolve => server.once("listening",resolve));
   const httpBase = `http://127.0.0.1:${server.address().port}`;
   const config = await fetch(`${httpBase}/api/access/config`, {headers:{Origin:"https://scaffolded.app"}});
+  const accessConfig = await config.json();
+  assert.equal(accessConfig.dailyLimit,4); assert.equal(accessConfig.accountDailyLimit,6);
   assert.equal(config.headers.get("access-control-allow-credentials"),"true");
   assert.equal(config.headers.get("access-control-allow-origin"),"https://scaffolded.app");
   assert.match(config.headers.get("access-control-expose-headers"),/Retry-After/);
   assert.match(config.headers.get("set-cookie"),/^__Host-scaffold_guest=/);
+  const { OAuth2Client } = require("google-auth-library");
+  const originalVerify = OAuth2Client.prototype.verifyIdToken;
+  const testToken = "A".repeat(120);
+  OAuth2Client.prototype.verifyIdToken = async function({idToken,audience}) {
+    assert.equal(idToken,testToken); assert.equal(audience,process.env.GOOGLE_CLIENT_ID);
+    return {getPayload:()=>claims};
+  };
+  try {
+    const signedIn = await fetch(`${httpBase}/api/access/validate`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${testToken}`},body:"{}"});
+    assert.equal(signedIn.status,200);
+    assert.deepEqual(await signedIn.json(),{valid:true,admin:false,dailyLimit:6});
+  } finally { OAuth2Client.prototype.verifyIdToken = originalVerify; }
+  console.log("PASS: sign-in API reports six generations for a server-verified regular Google account");
+
   for (const [route, body] of [
     ["lesson-plan", {topic:"Reading evidence",gradeLevel:"Grade 4",languageSupportLevel:"3",notes:"Students choose a text detail but need help explaining how it supports an inference."}],
     ["classroom-copilot", {gradeLevel:"Grade 4",languageSupportLevel:"3",need:"Students can find text details but need help explaining their reading inference."}],

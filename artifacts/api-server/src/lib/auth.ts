@@ -5,7 +5,7 @@ import { isValidCode } from "./access-codes";
 import { beta } from "../config/beta";
 
 const google = new OAuth2Client();
-export interface Actor { id: string; admin: boolean; email?: string }
+export interface Actor { id: string; kind: "guest" | "google"; admin: boolean; email?: string }
 export class AccessError extends Error {}
 
 export const GUEST_COOKIE = process.env.NODE_ENV === "production" ? "__Host-scaffold_guest" : "scaffold_guest";
@@ -36,6 +36,7 @@ export function actorFromClaims(claims: TokenPayload): Actor {
   const authoritativeEmail = email.endsWith("@gmail.com") || Boolean(claims.hd);
   return {
     id: privateHash("google-sub", claims.sub),
+    kind: "google",
     admin: authoritativeEmail && allowlist.includes(email),
     email,
   };
@@ -49,7 +50,7 @@ export async function authenticate(req: Request, options: { requireAccount?: boo
       throw new AccessError("Enter the beta access code to continue.");
     }
     if (!req.res) throw new Error("Guest session response is unavailable");
-    return { id: privateHash("guest-id", ensureGuestSession(req, req.res)), admin: false };
+    return { id: privateHash("guest-id", ensureGuestSession(req, req.res)), kind: "guest", admin: false };
   }
   if (!/^Bearer [A-Za-z0-9._-]{100,8192}$/.test(authorization)) throw new AccessError("Invalid sign-in session. Please try again.");
   const clientId = process.env.GOOGLE_CLIENT_ID;

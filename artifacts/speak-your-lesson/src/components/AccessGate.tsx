@@ -95,7 +95,7 @@ export function AccessGate({
         const config = await response.json();
         if (!config.googleClientId) throw new Error();
         if (cancelled) return;
-        setDailyLimit(config.dailyLimit);
+        setDailyLimit(config.accountDailyLimit ?? config.dailyLimit);
         setRequireAccessCode(Boolean(config.requireAccessCode));
         const render = () => {
           if (

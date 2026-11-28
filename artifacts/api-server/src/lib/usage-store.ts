@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
-import { beta, dailyMessage, LEASE_SECONDS } from "../config/beta";
+import { beta, dailyLimitFor, dailyMessage, LEASE_SECONDS } from "../config/beta";
 import type { Actor } from "./auth";
 
 export class UsageLimit extends Error {
@@ -45,8 +45,9 @@ export async function reserve(actor: Actor, ipHash: string, key: string, fingerp
     const active = previous.some(p => !p.finished_at && now - new Date(p.started_at).getTime() < LEASE_SECONDS * 1000);
     if (active) throw new UsageLimit("in_flight", "Your previous generation is still running. Please wait for it to finish.", 10, 409);
     const countToday = previous.filter(p => p.outcome === "completed" && new Date(p.started_at) >= new Date(clock.midnight)).length;
-    if (!actor.admin && countToday >= beta.dailyLimit) {
-      throw new UsageLimit("daily_limit", dailyMessage, Math.ceil((new Date(clock.midnight).getTime() + 86400000 - now) / 1000));
+    const dailyLimit = dailyLimitFor(actor);
+    if (!actor.admin && countToday >= dailyLimit) {
+      throw new UsageLimit("daily_limit", dailyMessage(dailyLimit), Math.ceil((new Date(clock.midnight).getTime() + 86400000 - now) / 1000));
     }
     const cooldown = (actor.admin ? beta.adminCooldownSeconds : beta.cooldownSeconds) * 1000;
     if (previous[0] && now - new Date(previous[0].started_at).getTime() < cooldown) {

@@ -88,10 +88,14 @@ verification for this flow: [Google Identity documentation](https://developers.g
 
 ### Beta safety defaults
 
-The API defaults to four successful public generations per account or guest browser per UTC day, a 30-second
-public cooldown, a smaller admin cooldown, three concurrent calls, and both
-daily and lifetime emergency ceilings. These values are server-only environment
-variables: `BETA_DAILY_LIMIT`, `BETA_COOLDOWN_SECONDS`,
+The API defaults to four successful generations per guest browser and six per
+verified Google account per UTC day, shared across Planner and Copilot. Google
+account usage follows the verified account across devices. Guest and account
+allowances remain separate. A 30-second public cooldown, a smaller admin
+cooldown, three concurrent calls, and both daily and lifetime emergency ceilings
+also apply. These values are server-only environment
+variables: `BETA_DAILY_LIMIT` (guest, default 4), `BETA_ACCOUNT_DAILY_LIMIT`
+(verified Google account, default 6), `BETA_COOLDOWN_SECONDS`,
 `ADMIN_COOLDOWN_SECONDS`, `BETA_IP_DAILY_LIMIT`,
 `GLOBAL_CONCURRENT_GENERATIONS`, `GLOBAL_DAILY_GENERATION_LIMIT`,
 `GLOBAL_DAILY_TOKEN_LIMIT`, `GLOBAL_LIFETIME_GENERATION_LIMIT`,
