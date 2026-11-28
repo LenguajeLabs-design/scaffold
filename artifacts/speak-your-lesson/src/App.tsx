@@ -30,6 +30,7 @@ import { resolveApiUrl } from "@/lib/api-base-url";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { FeedbackSurveyLink } from "@/components/FeedbackInvitation";
 import { HelpCircle, KeyRound } from "lucide-react";
+import { normalizePagePath, updatePageMetadata } from "@/lib/site-metadata";
 
 const queryClient = new QueryClient({
   defaultOptions: { mutations: { retry: false } },
@@ -325,9 +326,12 @@ function Router() {
   const [, navigate] = useLocation();
   const { open: onboardingOpen, setOnboardingOpen } = useFirstVisitOnboarding();
   const { account } = useAccountSession();
-  const [location] = useLocation();
+  const [rawLocation] = useLocation();
+  const location = normalizePagePath(rawLocation);
+  useEffect(() => updatePageMetadata(location), [location]);
   const [accountDialogOpen, setAccountDialogOpen] = useState(false);
   const adminOnly = location === "/admin" || location.endsWith("/admin");
+  const isInformationalPage = location === "/about";
   const isLanding =
     location === "/" ||
     location === "/landing-preview" ||
@@ -335,7 +339,7 @@ function Router() {
   const [requireAccessCode, setRequireAccessCode] = useState(false);
 
   useEffect(() => {
-    if (!ACCESS_GATE_ENABLED || adminOnly || isLanding) return;
+    if (!ACCESS_GATE_ENABLED || adminOnly || isLanding || isInformationalPage) return;
     let cancelled = false;
     void fetch(resolveApiUrl("/api/access/config"), {
       signal: AbortSignal.timeout(10_000),
@@ -353,7 +357,7 @@ function Router() {
     return () => {
       cancelled = true;
     };
-  }, [adminOnly, isLanding]);
+  }, [adminOnly, isLanding, isInformationalPage]);
 
   if (isLanding) {
     return (
@@ -381,7 +385,7 @@ function Router() {
     );
   }
 
-  if (adminOnly || (ACCESS_GATE_ENABLED && requireAccessCode && !isUnlocked)) {
+  if (adminOnly || (ACCESS_GATE_ENABLED && requireAccessCode && !isUnlocked && !isInformationalPage)) {
     return (
       <AccessGate
         onUnlock={(code, admin) => {
@@ -426,32 +430,23 @@ function Router() {
       )}
       <div className="relative z-10 flex-1">
         <Switch>
-          <Route
-            path="/planner"
-            component={() => (
-              <Home accessCode={activeAccessCode} isDemo={isSampleMode} />
-            )}
-          />
-          <Route
-            path="/classroom-copilot"
-            component={() => (
-              <ClassroomCopilot
-                accessCode={activeAccessCode}
-                isDemo={isSampleMode}
-              />
-            )}
-          />
-          {LanguagePreview && (
-            <Route
-              path="/language-preview"
-              component={() => (
-                <Suspense fallback={<p className="p-8">Loading preview…</p>}>
-                  <LanguagePreview />
-                </Suspense>
-              )}
+          <Route path={/^\/planner\/?$/}>
+            <Home accessCode={activeAccessCode} isDemo={isSampleMode} />
+          </Route>
+          <Route path={/^\/classroom-copilot\/?$/}>
+            <ClassroomCopilot
+              accessCode={activeAccessCode}
+              isDemo={isSampleMode}
             />
+          </Route>
+          {LanguagePreview && (
+            <Route path="/language-preview">
+              <Suspense fallback={<p className="p-8">Loading preview…</p>}>
+                <LanguagePreview />
+              </Suspense>
+            </Route>
           )}
-          <Route path="/about" component={Legal} />
+          <Route path={/^\/about\/?$/} component={Legal} />
           <Route component={NotFound} />
         </Switch>
       </div>

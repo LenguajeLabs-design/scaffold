@@ -1,0 +1,214 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { mkdir, readFile, stat } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const workspace = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const output = path.join(workspace, "artifacts/speak-your-lesson/dist/public");
+const screenshots = path.join(workspace, "test-results/feedback");
+const requireApi = createRequire(path.join(workspace, "artifacts/api-server/package.json"));
+const { build } = requireApi("esbuild");
+const bundled = await build({
+  entryPoints: [path.join(workspace, "artifacts/speak-your-lesson/src/data/demo-lesson.ts")],
+  bundle: true, platform: "node", format: "esm", write: false,
+});
+const { DEMO_LESSON_PLAN } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
+const legacy = { ...DEMO_LESSON_PLAN, title: "Legacy science plan", contentObjective: `${"Students will connect observations, compare explanations, and justify their reasoning with a relevant detail. ".repeat(3)}They retain the final decision about which explanation is best supported.` };
+const generated = {
+  ...DEMO_LESSON_PLAN, title: "Submitted Grade 5 support plan",
+  scaffoldSummary: "Have students justify their own interpretation with one text detail during partner rehearsal.",
+  instructionalReasoning: {
+    judgmentStatus: "supported",
+    classroomEvidence: "Students locate a detail but do not explain its connection to an interpretation.",
+    likelyBarrier: "The link between interpretation and evidence needs rehearsal.",
+    evidenceToGather: "Ask a student to explain why their selected detail supports their interpretation.",
+    studentOwnedWork: "Students choose the action, interpretation, and supporting detail.",
+    fadeWhen: "Remove the complete frame when students independently justify their interpretation with a relevant detail.",
+    changeOrIncreaseWhen: "If a student cannot locate a relevant detail, check text understanding and add a focused reread.",
+  },
+};
+const entries = [
+  { id: "legacy-1", savedAt: "2026-11-28T04:00:00Z", title: legacy.title, gradeLevel: "Grade 4", languageSupportLevel: "1", topic: "Reading evidence", lesson: legacy },
+  { id: "legacy-2", savedAt: "2026-11-27T04:00:00Z", title: "Grade 5 writing plan", gradeLevel: "Grade 5", languageSupportLevel: "4", topic: "Writing explanations", lesson: { ...DEMO_LESSON_PLAN, title: "Grade 5 writing plan" } },
+];
+
+const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain" };
+const server = createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, "http://localhost");
+    let filename = path.resolve(output, `.${decodeURIComponent(url.pathname)}`);
+    if (filename !== output && !filename.startsWith(`${output}${path.sep}`)) { res.writeHead(404).end(); return; }
+    const info = await stat(filename).catch(() => null);
+    if (info?.isDirectory()) {
+      if (!url.pathname.endsWith("/")) { res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end(); return; }
+      filename = path.join(filename, "index.html");
+    }
+    const body = await readFile(filename).catch(() => null);
+    res.writeHead(body ? 200 : 404, { "Content-Type": `${mime[path.extname(filename)] ?? "application/octet-stream"}; charset=utf-8` });
+    res.end(body ?? await readFile(path.join(output, "404.html")));
+  } catch (error) { res.writeHead(500).end(String(error)); }
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const origin = `http://127.0.0.1:${server.address().port}`;
+let browser;
+try {
+  for (const [route, title] of [["/", "Scaffold |"], ["/planner/", "Lesson Planner |"], ["/classroom-copilot/", "Classroom Copilot |"], ["/about/", "About and Methodology |"]]) {
+    const response = await fetch(`${origin}${route}`);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes(`<title>${title}`), route);
+    assert.ok(html.includes('property="og:image"'));
+    assert.ok(html.includes('name="twitter:card"'));
+    assert.ok(!html.includes("maximum-scale"));
+    assert.equal((html.match(/name="description"/g) ?? []).length, 1);
+  }
+  const missing = await fetch(`${origin}/not-a-real-page`);
+  assert.equal(missing.status, 404);
+  assert.ok((await missing.text()).includes('content="noindex, follow"'));
+  assert.ok((await (await fetch(`${origin}/robots.txt`)).text()).includes("sitemap.xml"));
+  assert.ok(!(await (await fetch(`${origin}/sitemap.xml`)).text()).includes("landing-preview"));
+  const social = await readFile(path.join(output, "scaffold-social.png"));
+  assert.equal(social.readUInt32BE(16), 1200);
+  assert.equal(social.readUInt32BE(20), 630);
+
+  browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
+  await context.addInitScript((saved) => {
+    if (!localStorage.getItem("scaffold-lesson-library")) localStorage.setItem("scaffold-lesson-library", JSON.stringify(saved));
+    localStorage.setItem("scaffold-onboarding-seen-v1", "true");
+  }, entries);
+  let releaseGeneration;
+  let submitted;
+  let requireAccessCode = false;
+  await context.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (!url.pathname.startsWith("/api/")) {
+      if (url.origin === origin) await route.continue();
+      else await route.abort();
+      return;
+    }
+    if (url.pathname === "/api/access/config") { await route.fulfill({ json: { requireAccessCode } }); return; }
+    if (url.pathname === "/api/lesson-plan/generate") {
+      submitted = route.request().postDataJSON();
+      await new Promise((resolve) => { releaseGeneration = resolve; });
+      await route.fulfill({ json: generated }); return;
+    }
+    await route.fulfill({ status: 204 });
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
+  page.setDefaultNavigationTimeout(20_000);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`${origin}/planner/`);
+  const notes = page.getByTestId("input-notes").first();
+  await notes.fill("My unfinished draft: students need help connecting evidence to a claim.");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  assert.match(await notes.inputValue(), /My unfinished draft/, "opening account access preserves the planner instead of remounting it");
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+  assert.match(await notes.inputValue(), /My unfinished draft/, "closing account access preserves the draft");
+  await page.locator("summary").filter({ hasText: "More options" }).click();
+  await page.getByTestId("input-source-material").first().fill("Temporary lesson text for my unfinished draft.");
+  await page.getByTestId("button-open-recent-plans").click();
+  await page.getByRole("dialog").getByRole("button", { name: /Grade 5 writing plan/ }).click();
+  assert.match(await page.getByTestId("select-grade-level").first().innerText(), /Grade 5/);
+  assert.match(await page.getByTestId("select-language-support-level").first().innerText(), /Level 4/);
+  assert.equal(await notes.inputValue(), "");
+  assert.equal(await page.getByTestId("input-source-material").first().inputValue(), "");
+  await page.getByRole("button", { name: "Restore unfinished draft", exact: true }).click();
+  assert.match(await notes.inputValue(), /My unfinished draft/);
+  assert.match(await page.getByTestId("input-source-material").first().inputValue(), /Temporary lesson text/);
+
+  await page.getByTestId("button-open-recent-plans").click();
+  await page.getByRole("dialog").getByRole("button", { name: /Legacy science plan/ }).click();
+  const results = page.getByTestId("section-results");
+  await results.waitFor({ state: "visible" });
+  assert.ok((await results.innerText()).includes(legacy.contentObjective), "complete goal appears without truncation");
+  assert.ok((await results.innerText()).includes(legacy.languageObjective), "language objective appears outside Edit mode");
+  await results.locator("summary").filter({ hasText: "Why this plan?" }).click();
+  assert.ok((await results.innerText()).includes("Evidence judgment not recorded"));
+  await results.locator("summary").filter({ hasText: "Fade toward independence" }).click();
+  assert.ok((await results.innerText()).includes(legacy.scaffoldFadingPlan.split("\n")[0].replace(/^\d+\.\s*/, "")));
+
+  await page.getByTestId("select-grade-level").first().click();
+  await page.getByRole("option", { name: "Grade 5", exact: true }).click();
+  await page.getByTestId("select-language-support-level").first().click();
+  await page.getByRole("option", { name: /Level 4/ }).click();
+  await notes.fill("Students locate a detail but do not explain its connection to an interpretation.");
+  const generationRequest = page.waitForRequest("**/api/lesson-plan/generate");
+  await page.getByTestId("button-generate").first().click();
+  await generationRequest;
+  await page.getByTestId("select-grade-level").first().press("ArrowDown");
+  await page.getByRole("option", { name: "Grade 1", exact: true }).press("Enter");
+  assert.match(await page.getByTestId("select-grade-level").first().innerText(), /Grade 1/);
+  await notes.fill("A different unfinished draft entered while generation was pending.");
+  await page.getByTestId("button-open-recent-plans").click();
+  await page.getByRole("dialog").getByRole("button", { name: /Legacy science plan/ }).click();
+  assert.equal(await notes.inputValue(), "");
+  releaseGeneration();
+  await results.getByRole("heading", { name: generated.title, exact: true }).waitFor();
+  assert.equal(submitted.gradeLevel, "Grade 5");
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("scaffold-lesson-library")));
+  assert.equal(stored[0].gradeLevel, "Grade 5");
+  assert.equal(stored[0].languageSupportLevel, "4");
+  assert.equal(stored[0].lesson.instructionalReasoning.judgmentStatus, "supported");
+  assert.ok(!("sourceMaterial" in stored[0]));
+  assert.match(await page.getByTestId("select-grade-level").first().innerText(), /Grade 5/);
+  assert.equal(await notes.inputValue(), submitted.notes);
+  assert.ok((await results.innerText()).includes(generated.scaffoldSummary));
+  await results.locator("summary").filter({ hasText: "Why this plan?" }).click();
+  assert.ok((await results.innerText()).includes(generated.instructionalReasoning.studentOwnedWork));
+  await page.emulateMedia({ media: "print" });
+  assert.ok(await page.getByText(generated.languageObjective, { exact: true }).first().isVisible());
+  assert.ok(await page.getByText(generated.instructionalReasoning.studentOwnedWork, { exact: false }).first().isVisible());
+  await page.emulateMedia({ media: "screen" });
+  await mkdir(screenshots, { recursive: true });
+  await results.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(screenshots, "planner-desktop.png") });
+  await page.setViewportSize({ width: 390, height: 1100 });
+  await results.evaluate((element) => element.scrollIntoView({ block: "start" }));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "mobile has no horizontal overflow");
+  await page.screenshot({ path: path.join(screenshots, "planner-mobile.png") });
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "enlarged text has no horizontal overflow");
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  await page.getByRole("button", { name: "Restore unfinished draft", exact: true }).click();
+  assert.match(await notes.inputValue(), /different unfinished draft/);
+  assert.match(await page.getByTestId("select-grade-level").first().innerText(), /Grade 1/);
+
+  const share = `u.${Buffer.from(JSON.stringify({ version: 1, plan: { lesson: legacy, gradeLevel: "Grade 4", languageSupportLevel: "1", topic: "Reading evidence" } })).toString("base64url")}`;
+  await page.goto(`${origin}/planner?share=${share}#plan-supports`);
+  await page.getByTestId("section-results").getByRole("heading", { name: legacy.title, exact: true }).waitFor();
+  assert.ok(page.url().includes(`share=${share}`), "directory redirect preserves shared-plan query");
+  assert.match(await page.getByTestId("select-grade-level").first().innerText(), /Grade 4/);
+  await page.reload();
+  await page.getByTestId("section-results").getByRole("heading", { name: legacy.title, exact: true }).waitFor();
+
+  requireAccessCode = true;
+  await page.goto(`${origin}/about/`);
+  await page.getByRole("heading", { name: "About, methodology, and terms" }).waitFor();
+  assert.equal(await page.title(), "About and Methodology | Scaffold");
+  await page.getByRole("link", { name: "Back to Scaffold" }).first().click();
+  await page.getByRole("heading", { name: "Your plan includes" }).waitFor();
+  assert.equal(await page.title(), "Scaffold | Lesson support for multilingual learners");
+  assert.ok(!(await page.locator("body").innerText()).includes("concept only"));
+  await page.setViewportSize({ width: 390, height: 1100 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await page.screenshot({ path: path.join(screenshots, "homepage-mobile.png"), fullPage: true });
+  assert.deepEqual(errors, [], "no runtime page errors");
+  console.log("Passed: public route status/metadata, saved-plan settings, draft recovery, complete objectives, request snapshots, evidence guidance, print, mobile, enlarged text, legacy shared links, public About, and homepage promises. No live API calls.");
+} catch (error) {
+  const page = browser?.contexts()[0]?.pages()[0];
+  if (page) {
+    await mkdir(screenshots, { recursive: true });
+    await page.screenshot({ path: path.join(screenshots, "failure.png"), fullPage: true });
+  }
+  throw error;
+} finally {
+  if (browser) await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}

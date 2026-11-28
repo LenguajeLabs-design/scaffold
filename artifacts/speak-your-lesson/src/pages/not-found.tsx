@@ -12,8 +12,9 @@ export default function NotFound() {
           </div>
 
           <p className="mt-4 text-sm text-gray-600">
-            Did you forget to add the page to the router?
+            This page isn’t available. Return to Scaffold to plan support for your learners.
           </p>
+          <a href="/" className="mt-5 inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">Back to Scaffold</a>
         </CardContent>
       </Card>
     </div>
