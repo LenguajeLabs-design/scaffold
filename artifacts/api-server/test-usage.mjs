@@ -20,7 +20,7 @@ process.env.REQUIRE_ACCESS_CODE = "false";
 process.env.NODE_ENV = "production";
 process.env.LOG_LEVEL = "silent";
 process.env.CORS_ALLOWED_ORIGINS = "https://scaffolded.app";
-process.env.TRUST_PROXY = "1";
+process.env.TRUST_PROXY = "3";
 process.env.BETA_DAILY_LIMIT = "4";
 process.env.BETA_COOLDOWN_SECONDS = "1";
 process.env.BETA_IP_DAILY_LIMIT = "40";
@@ -68,14 +68,14 @@ try {
   const { default: express } = await import("express");
   const { default: cookieParser } = await import("cookie-parser");
   const probe = express();
-  probe.set("trust proxy", 1);
+  probe.set("trust proxy", 3);
   probe.use(cookieParser(process.env.USAGE_HASH_SECRET));
   probe.get("/guest", async (req, res) => { const person = await api.authenticate(req); res.json({ ...person, ip: req.ip }); });
   server = probe.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   const guest = async (cookie, ip = "198.51.100.5") => {
-    const response = await fetch(`${base}/guest`, {headers:{"X-Forwarded-For":ip, ...(cookie ? {Cookie:cookie} : {})}});
+    const response = await fetch(`${base}/guest`, {headers:{"X-Forwarded-For":`${ip}, 192.0.2.40, 192.0.2.41`, ...(cookie ? {Cookie:cookie} : {})}});
     assert.equal(response.status, 200);
     return { person:await response.json(), cookie:response.headers.get("set-cookie")?.split(";")[0], header:response.headers.get("set-cookie") };
   };
@@ -90,7 +90,7 @@ try {
   assert.equal((await guest(first.cookie, "203.0.113.10")).person.id, first.person.id, "VPN/IP changes do not reset personal identity");
   assert.notEqual((await guest(`${first.cookie}tampered`)).person.id, first.person.id);
   assert.notEqual((await guest("__Host-scaffold_guest=chosen-by-client")).person.id, first.person.id);
-  assert.equal((await guest(first.cookie, "203.0.113.99, 198.51.100.5")).person.ip, "198.51.100.5", "do not trust forged leftmost headers");
+  assert.equal((await guest(first.cookie, "203.0.113.99, 198.51.100.5")).person.ip, "198.51.100.5", "three measured Render hops select the real client, ignoring forged prefixes");
   for (let i=0; i<4; i++) { await api.finish(await reserve(first.person), "completed"); await age(); }
   await blocked(() => reserve(first.person), "daily_limit");
   await api.finish(await reserve(second.person), "completed");

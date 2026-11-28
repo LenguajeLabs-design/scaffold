@@ -9,6 +9,7 @@ export function logUsage(event: {
   providerStatus?: number;
   trustedProxyHops?: number;
   forwardedForHops?: number;
+  edgeClientIpMatches?: boolean;
   requestId?: string;
   reason?: string;
   model?: string;

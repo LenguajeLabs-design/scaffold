@@ -13,11 +13,12 @@ const allowedOrigins = (process.env["CORS_ALLOWED_ORIGINS"] ?? "")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-// Trust only the configured number of proxy hops; verify against Render logs.
-// Trusting arbitrary forwarded headers lets callers choose their own apparent IP.
+// Render public ingress was measured on both production hostnames: three
+// appended forwarding entries. Trust only the explicit hop count; trusting all
+// forwarded entries lets callers choose their own apparent IP.
 const trustedProxyHops = Number(process.env.TRUST_PROXY ?? "0");
-if (!Number.isInteger(trustedProxyHops) || trustedProxyHops < 0 || trustedProxyHops > 2) {
-  throw new Error("TRUST_PROXY must be an integer from 0 to 2");
+if (!Number.isInteger(trustedProxyHops) || trustedProxyHops < 0 || trustedProxyHops > 3) {
+  throw new Error("TRUST_PROXY must be an integer from 0 to 3");
 }
 app.set("trust proxy", trustedProxyHops);
 app.use(cookieParser(process.env.USAGE_HASH_SECRET));

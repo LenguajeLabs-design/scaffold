@@ -23,7 +23,7 @@ This is the lowest-friction path for the current codebase:
 | `USAGE_HASH_SECRET` | A random 32+-character server secret for irreversible usage identifiers |
 | `DATABASE_URL` | PostgreSQL connection string used for durable quotas, account records, and saved lessons |
 | `GENERATION_ENABLED` | Set `true` to permit generation; set `false` to stop all paid calls immediately |
-| `TRUST_PROXY` | Set `1` on Render so connection-level abuse protection sees the original client IP |
+| `TRUST_PROXY` | Set `3` on this Render service; verified on both public hostnames with forged-header probes |
 | `CORS_ALLOWED_ORIGINS` | `https://scaffolded.app` |
 
 ### Notes
@@ -115,9 +115,12 @@ is signed with the existing `USAGE_HASH_SECRET`; preserve that secret across
 replicas and deployments. Clearing browser cookies creates a new guest identity,
 but does not reset the IP or global spending controls.
 
-Render currently uses `TRUST_PROXY=1`. Keep the hop count explicit, never `true`.
-Confirm the actual forwarding path using privacy-safe proxy metadata in blocked
-generation logs; do not log raw IPs, cookies or forwarded headers. Guests no
+Production probes on 2026-11-28 measured three appended forwarding entries on
+both `api.scaffolded.app` and the direct Render hostname. The old `TRUST_PROXY=1`
+selected a proxy address. This service now uses `TRUST_PROXY=3`; forged prefixes
+remain outside the trusted hops. Keep the count explicit, never `true`, and
+re-verify if the ingress topology changes. Privacy-safe blocked-request logs
+record hop counts and whether the resolved IP matches the edge client header; do not log raw IPs, cookies or forwarded headers. Guests no
 longer inherit old IP-based personal usage. Existing global budget totals and
 IP attempt history are retained unchanged. Logs contain
 event type, hashed account/connection IDs, beta/admin traffic type, model, and

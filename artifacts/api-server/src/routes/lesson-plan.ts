@@ -63,6 +63,7 @@ router.post("/lesson-plan/generate", async (req, res) => {
       traffic: actor ? actor.admin ? "admin_test" : "beta" : undefined,
       reason: generationErrorCode(error), connection: privateHash("ip", req.ip ?? "unknown"),
       trustedProxyHops: Number(req.app.get("trust proxy")),
+      edgeClientIpMatches: req.get("cf-connecting-ip") ? req.ip === req.get("cf-connecting-ip") : undefined,
       forwardedForHops: (req.get("x-forwarded-for") ?? "").split(",").filter(Boolean).length });
     sendGenerationError(res, error);
   }
