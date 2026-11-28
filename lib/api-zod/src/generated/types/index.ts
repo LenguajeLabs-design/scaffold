@@ -26,6 +26,7 @@ export * from "./generateLessonPlanBodyUnitProfile";
 export * from "./healthStatus";
 export * from "./lessonPlan";
 export * from "./recordFunnelEventBody";
+export * from "./recordFunnelEventBodyCampaign";
 export * from "./recordFunnelEventBodyEvent";
 export * from "./recordFunnelEventBodySurface";
 export * from "./saveAccountLessonBody";

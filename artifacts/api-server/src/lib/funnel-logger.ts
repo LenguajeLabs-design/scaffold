@@ -11,15 +11,56 @@ export const FUNNEL_EVENTS = [
   "plan_saved",
   "return_visit",
   "off_topic_redirected",
+  "lesson_generated",
+  "feedback_invitation_viewed",
+  "feedback_survey_clicked",
 ] as const;
 
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
-export type FunnelSurface = "landing" | "planner" | "copilot";
+export type FunnelSurface =
+  | "landing"
+  | "planner"
+  | "copilot"
+  | "lesson_plan_card"
+  | "footer";
+export type FunnelCampaign = Partial<
+  Record<"utm_source" | "utm_medium" | "utm_campaign", string>
+>;
+
+export function sanitizeCampaign(value: unknown): FunnelCampaign {
+  const clean: FunnelCampaign = {};
+  if (!value || typeof value !== "object") return clean;
+  for (const key of ["utm_source", "utm_medium", "utm_campaign"] as const) {
+    const entry = (value as Record<string, unknown>)[key];
+    if (
+      typeof entry === "string" &&
+      /^[a-z0-9][a-z0-9._-]{0,79}$/i.test(entry)
+    ) {
+      clean[key] = entry;
+    }
+  }
+  return clean;
+}
 export type FunnelReason =
   | "unrelated_request"
   | "prohibited_decision"
   | "private_information";
 
-export function logFunnel(event: FunnelEvent, surface: FunnelSurface, reason?: FunnelReason): void {
-  logger.info({ type: "funnel", event, surface, ...(reason ? { reason } : {}) }, "funnel event");
+export function logFunnel(
+  event: FunnelEvent,
+  surface: FunnelSurface,
+  reason?: FunnelReason,
+  campaign?: FunnelCampaign,
+): void {
+  const cleanCampaign = sanitizeCampaign(campaign);
+  logger.info(
+    {
+      type: "funnel",
+      event,
+      surface,
+      ...(reason ? { reason } : {}),
+      ...(Object.keys(cleanCampaign).length ? { campaign: cleanCampaign } : {}),
+    },
+    "funnel event",
+  );
 }

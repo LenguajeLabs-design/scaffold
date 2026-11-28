@@ -234,6 +234,9 @@ export const RecordFunnelEventBodyEvent = {
   plan_saved: "plan_saved",
   return_visit: "return_visit",
   off_topic_redirected: "off_topic_redirected",
+  lesson_generated: "lesson_generated",
+  feedback_invitation_viewed: "feedback_invitation_viewed",
+  feedback_survey_clicked: "feedback_survey_clicked",
 } as const;
 
 export type RecordFunnelEventBodySurface =
@@ -243,9 +246,34 @@ export const RecordFunnelEventBodySurface = {
   landing: "landing",
   planner: "planner",
   copilot: "copilot",
+  lesson_plan_card: "lesson_plan_card",
+  footer: "footer",
 } as const;
+
+/**
+ * Optional campaign slugs only. Never include identities, lesson content, full URLs, or student information.
+ */
+export type RecordFunnelEventBodyCampaign = {
+  /**
+   * @maxLength 80
+   * @pattern ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$
+   */
+  utm_source?: string;
+  /**
+   * @maxLength 80
+   * @pattern ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$
+   */
+  utm_medium?: string;
+  /**
+   * @maxLength 80
+   * @pattern ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$
+   */
+  utm_campaign?: string;
+};
 
 export type RecordFunnelEventBody = {
   event: RecordFunnelEventBodyEvent;
   surface: RecordFunnelEventBodySurface;
+  /** Optional campaign slugs only. Never include identities, lesson content, full URLs, or student information. */
+  campaign?: RecordFunnelEventBodyCampaign;
 };

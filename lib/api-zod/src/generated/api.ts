@@ -177,6 +177,22 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary Record a privacy-safe activation funnel event
  */
+export const recordFunnelEventBodyCampaignUtmSourceMax = 80;
+
+export const recordFunnelEventBodyCampaignUtmSourceRegExp = new RegExp(
+  "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$",
+);
+export const recordFunnelEventBodyCampaignUtmMediumMax = 80;
+
+export const recordFunnelEventBodyCampaignUtmMediumRegExp = new RegExp(
+  "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$",
+);
+export const recordFunnelEventBodyCampaignUtmCampaignMax = 80;
+
+export const recordFunnelEventBodyCampaignUtmCampaignRegExp = new RegExp(
+  "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$",
+);
+
 export const RecordFunnelEventBody = zod.object({
   event: zod.enum([
     "landing_cta_clicked",
@@ -189,8 +205,39 @@ export const RecordFunnelEventBody = zod.object({
     "plan_saved",
     "return_visit",
     "off_topic_redirected",
+    "lesson_generated",
+    "feedback_invitation_viewed",
+    "feedback_survey_clicked",
   ]),
-  surface: zod.enum(["landing", "planner", "copilot"]),
+  surface: zod.enum([
+    "landing",
+    "planner",
+    "copilot",
+    "lesson_plan_card",
+    "footer",
+  ]),
+  campaign: zod
+    .object({
+      utm_source: zod
+        .string()
+        .max(recordFunnelEventBodyCampaignUtmSourceMax)
+        .regex(recordFunnelEventBodyCampaignUtmSourceRegExp)
+        .optional(),
+      utm_medium: zod
+        .string()
+        .max(recordFunnelEventBodyCampaignUtmMediumMax)
+        .regex(recordFunnelEventBodyCampaignUtmMediumRegExp)
+        .optional(),
+      utm_campaign: zod
+        .string()
+        .max(recordFunnelEventBodyCampaignUtmCampaignMax)
+        .regex(recordFunnelEventBodyCampaignUtmCampaignRegExp)
+        .optional(),
+    })
+    .optional()
+    .describe(
+      "Optional campaign slugs only. Never include identities, lesson content, full URLs, or student information.",
+    ),
 });
 
 /**

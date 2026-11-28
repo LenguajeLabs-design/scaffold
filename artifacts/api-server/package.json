@@ -8,7 +8,8 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:access": "node test-access.mjs"
+    "test:access": "node test-access.mjs",
+    "test:feedback": "node test-feedback.mjs"
   },
   "dependencies": {
     "@workspace/api-zod": "workspace:*",
