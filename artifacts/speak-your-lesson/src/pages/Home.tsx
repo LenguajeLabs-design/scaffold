@@ -1,3 +1,4 @@
+import { generationErrorMessage } from "../lib/generation-error";
 import React, { useEffect, useState, useRef } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -1722,30 +1723,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     languagePreferences.studentMaterials,
   );
 
-  const apiError = error as {
-    data?: { error?: string; code?: string };
-  };
-  const isScopeRedirect = apiError?.data?.code === "off_topic";
-  const rawErrorMsg: string | null = isError
-    ? (apiError?.data?.error ??
-      (error as Error)?.message ??
-      "Failed to generate lesson plan. Please try again.")
-    : null;
-
-  // API responses include useful, actionable messages such as a beta allowance
-  // or cooldown. Only replace a genuine browser/network failure with the
-  // connection guidance; words like "reached" also occur in server messages.
-  const isNetworkError =
-    !apiError?.data?.error &&
-    /network|failed to fetch|fetch failed|connection/i.test(rawErrorMsg ?? "");
-
-  const errorMsg = rawErrorMsg
-    ? isScopeRedirect
-      ? rawErrorMsg
-      : isNetworkError
-        ? "We couldn’t reach the lesson service. Check your connection and try again."
-        : rawErrorMsg
-    : null;
+  const errorMsg = isError ? generationErrorMessage(error) : null;
   const displayedDiagnosis = displayed
     ? displayed.planningDiagnosis ?? createPlanningDiagnosis(displayed.lesson)
     : undefined;

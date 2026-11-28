@@ -57,8 +57,9 @@ This URL is public configuration, not a secret. The OpenAI API key stays only on
 
 Production opens directly into the planning experience with no account or
 school access code. Teachers can generate a useful plan first, then choose
-“Continue with Google” to save it across devices. Anonymous usage is still
-bounded by connection-level limits; verified Google accounts can retrieve
+“Continue with Google” to save it across devices. Anonymous personal usage uses
+a server-issued, signed, HttpOnly cookie that persists for one year in the same
+browser. Separate connection-level attempt limits remain; verified Google accounts can retrieve
 their saved lesson library later.
 
 For a closed school pilot, set `REQUIRE_ACCESS_CODE=true` and provide
@@ -87,7 +88,7 @@ verification for this flow: [Google Identity documentation](https://developers.g
 
 ### Beta safety defaults
 
-The API defaults to four public generations per account per UTC day, a 30-second
+The API defaults to four successful public generations per account or guest browser per UTC day, a 30-second
 public cooldown, a smaller admin cooldown, three concurrent calls, and both
 daily and lifetime emergency ceilings. These values are server-only environment
 variables: `BETA_DAILY_LIMIT`, `BETA_COOLDOWN_SECONDS`,
@@ -98,8 +99,27 @@ variables: `BETA_DAILY_LIMIT`, `BETA_COOLDOWN_SECONDS`,
 `LESSON_PLAN_MAX_TOKENS` and `CLASSROOM_COPILOT_MAX_TOKENS` cap each provider
 response; their safe defaults are 3,000 and 1,200 tokens respectively.
 
-Every generation is reserved before OpenAI is called. This means a provider
-failure can still use an allowance, which prevents retry storms. Logs contain
+Every generation reserves its maximum token budget before OpenAI is called.
+Personal allowances count only successfully validated output. Provider errors,
+timeouts, malformed JSON, invalid response schemas and abandoned requests do not
+consume a personal generation. Global call/token reservations and IP attempt
+counts are never refunded: failures may still incur cost. Cooldowns, duplicate
+request keys, active-request leases and concurrency limits also remain enforced.
+A failed prompt may be retried with a new request key after the cooldown.
+
+Production must use `https://api.scaffolded.app` for `VITE_API_BASE_URL` so the
+API cookie is same-site with `https://scaffolded.app`. All API fetches that
+bootstrap or use a guest session include credentials; CORS allows credentials
+only for the configured frontend origin and exposes `Retry-After`. The cookie
+is signed with the existing `USAGE_HASH_SECRET`; preserve that secret across
+replicas and deployments. Clearing browser cookies creates a new guest identity,
+but does not reset the IP or global spending controls.
+
+Render currently uses `TRUST_PROXY=1`. Keep the hop count explicit, never `true`.
+Confirm the actual forwarding path using privacy-safe proxy metadata in blocked
+generation logs; do not log raw IPs, cookies or forwarded headers. Guests no
+longer inherit old IP-based personal usage. Existing global budget totals and
+IP attempt history are retained unchanged. Logs contain
 event type, hashed account/connection IDs, beta/admin traffic type, model, and
 provider usage tokens when returned; they never contain lesson text, email,
 student data, access codes, or API keys.

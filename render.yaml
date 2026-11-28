@@ -10,6 +10,8 @@ services:
     domains:
       - api.scaffolded.app
     envVars:
+      - key: NODE_ENV
+        value: production
       - key: NODE_VERSION
         value: 20
       - key: OPENAI_API_KEY

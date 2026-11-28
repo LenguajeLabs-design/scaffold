@@ -88,6 +88,7 @@ export function AccessGate({
     async function initialize() {
       try {
         const response = await fetch(resolveApiUrl("/api/access/config"), {
+      credentials: "include",
           signal: AbortSignal.timeout(30_000),
         });
         if (!response.ok) throw new Error();

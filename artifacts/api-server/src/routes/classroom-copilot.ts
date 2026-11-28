@@ -1,10 +1,10 @@
 import { Router, type IRouter } from "express";
 import { GenerateClassroomSupportBody, GenerateClassroomSupportResponse } from "@workspace/api-zod";
 import { MODELS, MAX_TOKENS } from "../config/models";
-import { callOpenAIForJSON } from "../services/openai.service";
+import { callOpenAIForJSON, GenerationServiceError } from "../services/openai.service";
 import { buildClassroomSupportPrompt } from "../services/prompts";
-import { authenticate, AccessError, type Actor } from "../lib/auth";
-import { UsageLimit } from "../lib/usage-store";
+import { authenticate, privateHash, type Actor } from "../lib/auth";
+import { generationErrorCode, sendGenerationError } from "../lib/generation-error";
 import { logUsage } from "../lib/usage-logger";
 import { beta } from "../config/beta";
 import { logFunnel } from "../lib/funnel-logger";
@@ -39,22 +39,21 @@ router.post("/classroom-copilot/generate", async (req, res) => {
       return;
     }
     const prompts = buildClassroomSupportPrompt(input);
-    const result = await callOpenAIForJSON({ ...prompts, actor, ip: req.ip ?? "unknown", requestKey,
+    const result = await callOpenAIForJSON({
+      validate(value) {
+        const parsed = GenerateClassroomSupportResponse.safeParse(value);
+        if (!parsed.success) throw new GenerationServiceError("invalid_output");
+        return parsed.data;
+      }, ...prompts, actor, ip: req.ip ?? "unknown", requestKey,
       feature: "classroom-copilot", model: MODELS.CLASSROOM_COPILOT, maxTokens: MAX_TOKENS.CLASSROOM_COPILOT });
-    const validated = GenerateClassroomSupportResponse.safeParse(result);
-    if (!validated.success) throw new Error("Invalid generated response");
-    res.json(validated.data);
+    res.json(result);
   } catch (error) {
-    const reason = error instanceof UsageLimit ? error.reason : error instanceof AccessError ? "auth" : "generation_unavailable";
-    logUsage({ feature: "classroom-copilot", event: "blocked", actor: actor?.id, traffic: actor ? actor.admin ? "admin_test" : "beta" : undefined, reason });
-    if (error instanceof UsageLimit) {
-      res.set("Retry-After", String(error.retryAfter));
-      res.status(error.status).json({ error: error.message, code: error.reason });
-    } else if (error instanceof AccessError) {
-      res.status(401).json({ error: error.message });
-    } else {
-      res.status(503).json({ error: "Scaffold couldn't complete this generation. Please wait before trying again. Submitted attempts may count toward your beta allowance." });
-    }
+    logUsage({ feature: "classroom-copilot", event: "blocked", actor: actor?.id,
+      traffic: actor ? actor.admin ? "admin_test" : "beta" : undefined,
+      reason: generationErrorCode(error), connection: privateHash("ip", req.ip ?? "unknown"),
+      trustedProxyHops: Number(req.app.get("trust proxy")),
+      forwardedForHops: (req.get("x-forwarded-for") ?? "").split(",").filter(Boolean).length });
+    sendGenerationError(res, error);
   }
 });
 export default router;

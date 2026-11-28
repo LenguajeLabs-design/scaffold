@@ -1,0 +1,41 @@
+name: Guest allowances and generation failures
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: scaffold_test
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: scaffold_usage_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U scaffold_test -d scaffold_usage_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm --filter @workspace/api-server run test:usage
+        env:
+          TEST_DATABASE_URL: postgresql://scaffold_test:test-only-password@127.0.0.1:5432/scaffold_usage_test
+      - run: pnpm --filter @workspace/api-server run test:access
+      - run: pnpm --filter @workspace/api-server run test:feedback
+      - run: pnpm --filter @workspace/api-server run test:instructional
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: BASE_PATH=/ VITE_API_BASE_URL=https://api.scaffolded.app pnpm --filter @workspace/speak-your-lesson run build
+      - run: pnpm run test:planner-feedback

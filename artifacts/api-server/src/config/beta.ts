@@ -25,4 +25,4 @@ export const beta = {
 };
 export const API_TIMEOUT_MS = 90_000;
 export const LEASE_SECONDS = 180;
-export const dailyMessage = `Scaffold is in beta, and you've reached today's allowance of ${beta.dailyLimit} generations. Your allowance resets at midnight UTC. Please contact Federico at forozc1@gmail.com for additional access.`;
+export const dailyMessage = `Scaffold is in beta, and you've reached today's allowance of ${beta.dailyLimit} successful generations. Your allowance resets at midnight UTC. Please contact Federico at forozc1@gmail.com for additional access.`;

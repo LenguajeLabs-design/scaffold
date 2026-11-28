@@ -342,6 +342,7 @@ function Router() {
     if (!ACCESS_GATE_ENABLED || adminOnly || isLanding || isInformationalPage) return;
     let cancelled = false;
     void fetch(resolveApiUrl("/api/access/config"), {
+      credentials: "include",
       signal: AbortSignal.timeout(10_000),
     })
       .then((response) => (response.ok ? response.json() : null))

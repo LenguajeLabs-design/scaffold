@@ -5,6 +5,10 @@ export function logUsage(event: {
   feature: FeatureKey | "access";
   traffic?: "admin_test" | "beta";
   actor?: string;
+  connection?: string;
+  providerStatus?: number;
+  trustedProxyHops?: number;
+  forwardedForHops?: number;
   requestId?: string;
   reason?: string;
   model?: string;

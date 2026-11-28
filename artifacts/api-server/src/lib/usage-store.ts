@@ -23,7 +23,8 @@ export async function initializeUsageStore(): Promise<void> {
 }
 
 // The single transaction lock serializes only short admission decisions across all replicas.
-// Counters are committed BEFORE any paid call. Failures/timeouts never refund reservations.
+// Global/IP attempt budgets are committed BEFORE any paid call and never refunded.
+// Personal allowances count only completed, schema-validated generations.
 export async function reserve(actor: Actor, ipHash: string, key: string, fingerprint: string, tokens: number): Promise<string> {
   if (process.env.GENERATION_ENABLED !== "true") throw new UsageLimit("disabled", "Scaffold generation is temporarily paused. Please try again later.", 300, 503);
   const db = await pool.connect();
@@ -37,13 +38,13 @@ export async function reserve(actor: Actor, ipHash: string, key: string, fingerp
     // Keep a small rolling window for duplicate detection and privacy-safe
     // operational investigation. This is metadata only; prompts are never stored.
     await db.query("DELETE FROM beta_generation_requests WHERE started_at < now() - interval '7 days'");
-    const { rows: previous } = await db.query(`SELECT request_key, fingerprint, started_at, finished_at FROM beta_generation_requests WHERE actor = $1 ORDER BY started_at DESC`, [actor.id]);
-    if (previous.some(p => p.request_key === key || (p.fingerprint === fingerprint && now - new Date(p.started_at).getTime() < beta.duplicateSeconds * 1000))) {
+    const { rows: previous } = await db.query(`SELECT request_key, fingerprint, started_at, finished_at, outcome FROM beta_generation_requests WHERE actor = $1 ORDER BY started_at DESC`, [actor.id]);
+    if (previous.some(p => p.request_key === key || (p.outcome !== "failed" && p.fingerprint === fingerprint && now - new Date(p.started_at).getTime() < beta.duplicateSeconds * 1000))) {
       throw new UsageLimit("duplicate", "This request was already submitted. Check the existing result or wait before trying the same request again.", beta.duplicateSeconds, 409);
     }
     const active = previous.some(p => !p.finished_at && now - new Date(p.started_at).getTime() < LEASE_SECONDS * 1000);
     if (active) throw new UsageLimit("in_flight", "Your previous generation is still running. Please wait for it to finish.", 10, 409);
-    const countToday = previous.filter(p => new Date(p.started_at) >= new Date(clock.midnight)).length;
+    const countToday = previous.filter(p => p.outcome === "completed" && new Date(p.started_at) >= new Date(clock.midnight)).length;
     if (!actor.admin && countToday >= beta.dailyLimit) {
       throw new UsageLimit("daily_limit", dailyMessage, Math.ceil((new Date(clock.midnight).getTime() + 86400000 - now) / 1000));
     }
@@ -53,16 +54,22 @@ export async function reserve(actor: Actor, ipHash: string, key: string, fingerp
       throw new UsageLimit("cooldown", `Please wait ${wait} seconds before generating again.`, wait);
     }
     const { rows: [ip] } = await db.query("SELECT count(*)::int AS count FROM beta_generation_requests WHERE ip_hash = $1 AND started_at >= $2", [ipHash, clock.midnight]);
-    if (!actor.admin && ip.count >= beta.ipDailyLimit) throw new UsageLimit("ip_limit", "This connection has reached the beta allowance. Please contact Federico for additional access.", 3600);
+    if (!actor.admin && ip.count >= beta.ipDailyLimit) throw new UsageLimit("ip_limit", "This shared network has reached today’s safety limit. Your personal allowance has not been used by this request. Please contact Federico at forozc1@gmail.com for help, or try again after midnight UTC.", Math.ceil((new Date(clock.midnight).getTime() + 86400000 - now) / 1000));
     const { rows: [inFlight] } = await db.query("SELECT count(*)::int AS count FROM beta_generation_requests WHERE finished_at IS NULL AND started_at > now() - $1 * interval '1 second'", [LEASE_SECONDS]);
-    if (inFlight.count >= beta.concurrency) throw new UsageLimit("capacity", "Scaffold is helping other teachers. Please try again in a moment.", 15);
+    if (inFlight.count >= beta.concurrency) throw new UsageLimit("capacity", "Scaffold is helping other teachers. Please try again in 15 seconds. This request has not used your personal allowance.", 15, 503);
     const buckets = [`day:${clock.day}`, "lifetime"];
     for (const [index, bucket] of buckets.entries()) {
       await db.query("INSERT INTO beta_usage_totals(bucket) VALUES ($1) ON CONFLICT DO NOTHING", [bucket]);
       const { rows: [total] } = await db.query("SELECT calls, tokens FROM beta_usage_totals WHERE bucket = $1", [bucket]);
       const callLimit = index === 0 ? beta.globalDailyLimit : beta.globalLifetimeLimit;
       const tokenLimit = index === 0 ? beta.globalDailyTokens : beta.globalLifetimeTokens;
-      if (Number(total.calls) >= callLimit || Number(total.tokens) + tokens > tokenLimit) throw new UsageLimit("global_ceiling", "Scaffold's beta capacity has been reached. Please contact Federico or try again later.", 3600, 503);
+      if (Number(total.calls) >= callLimit || Number(total.tokens) + tokens > tokenLimit) {
+        throw new UsageLimit(index === 0 ? "global_daily_ceiling" : "global_lifetime_ceiling",
+          index === 0
+            ? "Scaffold has reached today’s service budget. This is a service-wide limit; your personal allowance has not been used by this request. Try again after midnight UTC."
+            : "Scaffold’s service budget needs to be renewed. Your personal allowance has not been used by this request. Please contact Federico at forozc1@gmail.com.",
+          index === 0 ? Math.ceil((new Date(clock.midnight).getTime() + 86400000 - now) / 1000) : 3600, 503);
+      }
       await db.query("UPDATE beta_usage_totals SET calls = calls + 1, tokens = tokens + $2 WHERE bucket = $1", [bucket, tokens]);
     }
     const id = randomUUID();

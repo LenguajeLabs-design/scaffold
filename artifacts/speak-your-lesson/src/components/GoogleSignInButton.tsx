@@ -48,6 +48,7 @@ export function GoogleSignInButton({
     async function initialize() {
       try {
         const response = await fetch(resolveApiUrl("/api/access/config"), {
+      credentials: "include",
           signal: AbortSignal.timeout(15_000),
         });
         if (!response.ok) throw new Error("config");

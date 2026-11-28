@@ -83,6 +83,7 @@ try {
   let releaseGeneration;
   let submitted;
   let requireAccessCode = false;
+  let generationFailure = null;
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (!url.pathname.startsWith("/api/")) {
@@ -91,6 +92,10 @@ try {
       return;
     }
     if (url.pathname === "/api/access/config") { await route.fulfill({ json: { requireAccessCode } }); return; }
+    if (/\/(lesson-plan|classroom-copilot)\/generate$/.test(url.pathname) && generationFailure) {
+      assert.ok(route.request().headers()["idempotency-key"]);
+      await route.fulfill(generationFailure); return;
+    }
     if (url.pathname === "/api/lesson-plan/generate") {
       submitted = route.request().postDataJSON();
       await new Promise((resolve) => { releaseGeneration = resolve; });
@@ -112,6 +117,30 @@ try {
   assert.match(await notes.inputValue(), /My unfinished draft/, "closing account access preserves the draft");
   await page.locator("summary").filter({ hasText: "More options" }).click();
   await page.getByTestId("input-source-material").first().fill("Temporary lesson text for my unfinished draft.");
+  for (const [status, code, message] of [
+    [429, "daily_limit", "Your successful generation allowance resets at midnight UTC."],
+    [429, "ip_limit", "This shared network has reached today’s safety limit."],
+    [429, "network_rate_limit", "This network is sending too many requests."],
+    [503, "capacity", "Scaffold is helping other teachers. Try again in 15 seconds."],
+    [503, "global_daily_ceiling", "Scaffold has reached today’s service budget."],
+    [503, "global_lifetime_ceiling", "Scaffold’s service budget needs to be renewed. Contact Federico."],
+    [503, "provider_capacity", "Scaffold’s AI provider is temporarily at capacity."],
+    [503, "provider_credentials", "Scaffold’s AI service needs attention. Contact Federico."],
+    [503, "invalid_model_output", "Scaffold received an incomplete response."],
+  ]) {
+    generationFailure = {status, json:{error:message, code}};
+    await page.getByTestId("button-generate").first().click();
+    await page.getByText(`${message} Your inputs are still here.`, {exact:true}).first().waitFor();
+    assert.match(await notes.inputValue(), /My unfinished draft/);
+    assert.match(await page.getByTestId("input-source-material").first().inputValue(), /Temporary lesson text/);
+    assert.equal(await page.getByTestId("button-generate").first().isEnabled(), true);
+  }
+  generationFailure = {status:503, contentType:"text/html", body:"<h1>Service unavailable</h1>"};
+  await page.getByTestId("button-generate").first().click();
+  await page.getByText("Scaffold’s generation service is temporarily unavailable. Try again in a few minutes. Your inputs are still here.", {exact:true}).first().waitFor();
+  assert.match(await notes.inputValue(), /My unfinished draft/);
+  generationFailure = null;
+  console.log("PASS: planner preserves lesson inputs and displays personal, shared-network, global, and provider failures accurately");
   await page.getByTestId("button-open-recent-plans").click();
   await page.getByRole("dialog").getByRole("button", { name: /Grade 5 writing plan/ }).click();
   assert.match(await page.getByTestId("select-grade-level").first().innerText(), /Grade 5/);
@@ -194,6 +223,16 @@ try {
   assert.ok((await page.getByTestId("section-results").innerText()).includes(generated.languageObjective), "account snapshots with an empty unit profile remain shareable");
   await page.reload();
   await page.getByTestId("section-results").getByRole("heading", { name: generated.title, exact: true }).waitFor();
+
+  await page.goto(`${origin}/classroom-copilot/`);
+  const need = page.getByTestId("input-need").first();
+  await need.fill("Students can choose a reading detail but need help explaining its connection to an inference.");
+  generationFailure = {status:503, json:{error:"Scaffold’s AI provider is temporarily at capacity.", code:"provider_capacity"}};
+  await page.getByTestId("button-generate").first().click();
+  await page.getByText("Scaffold’s AI provider is temporarily at capacity. Your inputs are still here.", {exact:true}).first().waitFor();
+  assert.match(await need.inputValue(), /choose a reading detail/);
+  generationFailure = null;
+  console.log("PASS: Copilot preserves its classroom evidence and uses the same actionable error messages");
 
   requireAccessCode = true;
   await page.goto(`${origin}/about/`);

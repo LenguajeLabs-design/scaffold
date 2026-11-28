@@ -1,10 +1,11 @@
 import { Router, type IRouter } from "express";
-import { authenticate, AccessError } from "../lib/auth";
+import { authenticate, AccessError, ensureGuestSession } from "../lib/auth";
 import { beta } from "../config/beta";
 import { logUsage } from "../lib/usage-logger";
 const router: IRouter = Router();
-router.get("/access/config", (_req, res) => {
+router.get("/access/config", (req, res) => {
   res.set("Cache-Control", "no-store");
+  ensureGuestSession(req, res);
   // A Google OAuth client ID is intentionally public. It identifies the app,
   // while server-side ID-token verification enforces authentication.
   res.json({

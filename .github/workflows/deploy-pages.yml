@@ -60,6 +60,25 @@ jobs:
           echo "Deploy the Render API with /api/access/validate before publishing the frontend."
           exit 1
 
+      - name: Wait for anonymous-session API
+        env:
+          API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          headers_file=$(mktemp)
+          trap 'rm -f "$headers_file"' EXIT
+          for attempt in $(seq 1 30); do
+            status=$(curl --silent --output /dev/null --dump-header "$headers_file" --write-out '%{http_code}' \
+              --connect-timeout 10 --max-time 20 -H 'Origin: https://scaffolded.app' \
+              "${API_BASE_URL%/}/api/access/config") || status=000
+            if [ "$status" = "200" ] && python3 -c 'import pathlib, sys; h = pathlib.Path(sys.argv[1]).read_text().lower(); sys.exit(0 if "access-control-allow-credentials: true" in h and "access-control-allow-origin: https://scaffolded.app" in h and "set-cookie: __host-scaffold_guest=" in h else 1)' "$headers_file"; then
+              exit 0
+            fi
+            echo "Waiting for anonymous-session API (HTTP $status, attempt $attempt/30)."
+            sleep 10
+          done
+          echo "Deploy the Render API with signed guest cookies and credentialed CORS before the frontend."
+          exit 1
+
       - name: Build frontend
         env:
           BASE_PATH: /
