@@ -48,6 +48,7 @@ const LESSON_PLANNING_REQUIREMENTS = [
   "Use teacherNotes for actionable guidance, not vague reminders.",
   "Make scaffoldPlan one useful move tied to the stated classroom evidence, including what the teacher does, what students do, and what remains student-owned.",
   "Make scaffoldFadingPlan name observable evidence for fading, changing, or increasing the support.",
+  "Explicit classroom evidence takes priority over the selected support level. If students already independently perform the target task across repeated observations without a frame, remove that frame now and start with student-generated responses; do not restart modeling, require an organizer, or impose another readiness quota for that same demonstrated skill. Keep a small optional self-check available and restore targeted support only if a new observation reveals a specific difficulty.",
   "Distinguish observations explicitly supplied by the teacher from generated interpretations; never invent classroom evidence or readiness.",
   "When the barrier is uncertain, label the recommendation provisional and begin with a brief evidence-gathering move.",
   "For a provisional recommendation, scaffoldSummary, scaffoldPlan, and mainActivity must make the evidence gate explicit: first observe, then give conditional if/then paths tied to what the teacher sees. A provisional label alone does not justify an unconditional assignment.",

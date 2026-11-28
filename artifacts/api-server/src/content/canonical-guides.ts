@@ -38,6 +38,7 @@ Scaffold Language Support Levels:
 6. Independent access — invite students to select, adapt, and monitor the language resources they need, with optional teacher feedback.
 
 These levels describe the amount and type of instructional support for a particular task. They do not describe a student's identity, diagnose ability, certify proficiency, or determine placement.
+The selected level is a starting point. Explicit evidence that students already perform the task independently overrides its generic supports: fade the demonstrated support now, and reintroduce only what a new observed difficulty requires.
 `.trim();
 
 const GRADE_4_GUIDE = "Grade 4 planning profile: explain ideas, use evidence, compare information, manage academic vocabulary, and participate in organized discussion and writing.";
