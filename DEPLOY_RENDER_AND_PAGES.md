@@ -120,6 +120,11 @@ CORS configuration. Code validation does not consume generation allowance.
 The workflow builds with the correct `/` base path and publishes
 `artifacts/speak-your-lesson/dist/public` automatically.
 
+The build emits real directory entry points for `/planner/`,
+`/classroom-copilot/`, and `/about/`, plus a separate `noindex` `404.html`.
+Keep the generated route files and metadata intact when publishing; copying the
+homepage over `404.html` would undo the distinct missing-page metadata.
+
 ## 5. Local production build
 
 To test the same frontend build locally:

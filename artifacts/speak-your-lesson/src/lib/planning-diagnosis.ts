@@ -8,6 +8,12 @@ export interface PlanningDiagnosis {
   likelyBarrier: string;
   chosenScaffold: string;
   selectedAlternativeIds: string[];
+  judgmentStatus?: "supported" | "provisional";
+  classroomEvidence?: string;
+  evidenceToGather?: string;
+  studentOwnedWork?: string;
+  fadeWhen?: string;
+  changeOrIncreaseWhen?: string;
 }
 
 export interface ScaffoldAlternative {

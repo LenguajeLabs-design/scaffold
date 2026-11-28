@@ -1,0 +1,60 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createServer } from "vite";
+
+const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const output = path.join(project, "dist/public");
+const server = await createServer({
+  configFile: path.join(project, "vite.config.ts"),
+  server: { middlewareMode: true, hmr: false, ws: false },
+  appType: "custom",
+});
+
+function escape(value) {
+  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+try {
+  const { PUBLIC_PAGES, SITE_URL, metadataForPath, applicationStructuredData } =
+    await server.ssrLoadModule("/src/lib/site-metadata.ts");
+  const { renderPublicPage } = await server.ssrLoadModule("/src/public-pages.tsx");
+  const template = await readFile(path.join(output, "index.html"), "utf8");
+  function htmlFor(route) {
+    const meta = metadataForPath(route);
+    const tags = [
+      `<meta name="description" content="${escape(meta.description)}" />`,
+      `<meta name="robots" content="${meta.robots}" />`,
+      `<link rel="canonical" href="${meta.canonical}" />`,
+      ...Object.entries({
+        "og:type": "website", "og:site_name": "Scaffold", "og:title": meta.title,
+        "og:description": meta.description, "og:url": meta.canonical, "og:image": meta.image,
+        "og:image:width": "1200", "og:image:height": "630",
+        "og:image:alt": "Scaffold — thoughtful lesson support for multilingual learners",
+      }).map(([name, content]) => `<meta property="${name}" content="${escape(content)}" />`),
+      ...Object.entries({
+        "twitter:card": "summary_large_image", "twitter:title": meta.title,
+        "twitter:description": meta.description, "twitter:image": meta.image,
+        "twitter:image:alt": "Scaffold — thoughtful lesson support for multilingual learners",
+      }).map(([name, content]) => `<meta name="${name}" content="${escape(content)}" />`),
+      ...(route === "/" ? [`<script type="application/ld+json">${JSON.stringify(applicationStructuredData()).replaceAll("<", "\\u003c")}</script>`] : []),
+    ].join("\n    ");
+    return template
+      .replace(/<title>[^<]*<\/title>/, `<title>${escape(meta.title)}</title>`)
+      .replace(/\s*<meta (?:name="description"|property="og:[^"]+")[^>]*>/g, "")
+      .replace("</head>", `    ${tags}\n  </head>`)
+      .replace('<div id="root"></div>', `<div id="root">${renderPublicPage(route)}</div>`);
+  }
+  for (const route of [...PUBLIC_PAGES.map((page) => page.path), "/landing-preview"]) {
+    const directory = route === "/" ? output : path.join(output, route.slice(1));
+    await mkdir(directory, { recursive: true });
+    await writeFile(path.join(directory, "index.html"), htmlFor(route));
+  }
+  await writeFile(path.join(output, "404.html"), htmlFor("/404"));
+  await writeFile(path.join(output, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+  await writeFile(path.join(output, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PUBLIC_PAGES.map((page) => `  <url><loc>${metadataForPath(page.path).canonical}</loc></url>`).join("\n")}\n</urlset>\n`);
+  await writeFile(path.join(output, ".nojekyll"), "");
+  console.log("Built public routes, page metadata, informational HTML, robots.txt, sitemap.xml, and 404 page.");
+} finally {
+  await server.close();
+}

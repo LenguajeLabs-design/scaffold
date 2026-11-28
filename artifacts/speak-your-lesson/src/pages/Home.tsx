@@ -7,6 +7,7 @@ import {
   GenerateLessonPlanBodyGradeLevel,
   GenerateLessonPlanBodyLanguageSupportLevel,
   type LessonPlan,
+  type GenerateLessonPlanBody,
 } from "@workspace/api-client-react";
 import {
   AlertTriangle,
@@ -197,6 +198,12 @@ function compactLessonText(value: string, maxLength = 180): string {
   return `${compact.slice(0, maxLength).trimEnd()}…`;
 }
 
+function completeSupportSummary(value: string): string {
+  const firstParagraph = value.trim().split(/\n\s*\n/)[0] ?? "";
+  const firstMove = firstParagraph.split(/\n/).find((line) => line.trim()) ?? "";
+  return firstMove.replace(/^(?:[•*\-]|\d+\.)\s+/, "").trim();
+}
+
 interface DisplayedLesson {
   lesson: LessonPlan;
   gradeLevel: string;
@@ -210,12 +217,19 @@ function createPlanningDiagnosis(
   lesson: LessonPlan,
   classroomEvidence?: string,
 ): PlanningDiagnosis {
+  const reasoning = lesson.instructionalReasoning;
   return {
     learningGoal: lesson.integratedUnitGoal || lesson.contentObjective,
     languageDemand: lesson.languageObjective,
-    likelyBarrier: classroomEvidence?.trim() || lesson.teacherNotes,
+    likelyBarrier: reasoning?.likelyBarrier || "No barrier analysis was recorded. Check the task and current classroom evidence before choosing support.",
     chosenScaffold: lesson.scaffoldPlan || lesson.warmUp,
     selectedAlternativeIds: [],
+    judgmentStatus: reasoning?.judgmentStatus,
+    classroomEvidence: reasoning?.classroomEvidence || classroomEvidence?.trim(),
+    evidenceToGather: reasoning?.evidenceToGather,
+    studentOwnedWork: reasoning?.studentOwnedWork,
+    fadeWhen: reasoning?.fadeWhen,
+    changeOrIncreaseWhen: reasoning?.changeOrIncreaseWhen,
   };
 }
 
@@ -423,6 +437,19 @@ function PrintableLesson({ displayed }: { displayed: DisplayedLesson }) {
           <strong>Participation: </strong>
           {participationFor(lesson)}
         </p>
+        <p style={{ ...s.sectionBody, marginTop: "5px" }}>
+          <strong>Evidence judgment: </strong>
+          {diagnosis.judgmentStatus === "supported" ? "Linked to supplied observations; teacher review required." : diagnosis.judgmentStatus === "provisional" ? "Provisional; check the barrier." : "Not recorded in this saved plan."}
+        </p>
+        {([
+          ["classroomEvidence", "Classroom evidence"],
+          ["evidenceToGather", "Evidence to gather"],
+          ["studentOwnedWork", "What students own"],
+          ["fadeWhen", "Fade support when"],
+          ["changeOrIncreaseWhen", "Change or increase support when"],
+        ] as const).map(([key, label]) => diagnosis[key] ? (
+          <p key={key} style={{ ...s.sectionBody, marginTop: "5px" }}><strong>{label}: </strong>{diagnosis[key]}</p>
+        ) : null)}
       </div>
       {lesson.integratedUnitGoal && (
         <div style={{ ...s.box, marginBottom: "12px", background: "#f8fafc" }}>
@@ -551,7 +578,7 @@ function GuidanceDetails({
   isEditing: boolean;
   onChange: (value: string) => void;
 }) {
-  if (!content && !isEditing) return null;
+  if (!content?.trim() && !isEditing) return null;
 
   return (
     <details className="scaffold-guidance group border-t border-border/70 first:border-t-0">
@@ -628,6 +655,14 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
       ? `LANGUAGE FEATURE\n${lesson.languageFeatureObjective}`
       : null,
     `PLANNING DIAGNOSIS\nLearning goal (preserve target): ${diagnosis.learningGoal}\n\nLanguage demand: ${diagnosis.languageDemand}\n\nLikely barrier: ${diagnosis.likelyBarrier}\n\nChosen scaffold: ${diagnosis.chosenScaffold}`,
+    `EVIDENCE JUDGMENT\n${diagnosis.judgmentStatus === "supported" ? "Linked to supplied observations; teacher review required." : diagnosis.judgmentStatus === "provisional" ? "Provisional; check the barrier." : "Not recorded in this saved plan."}`,
+    ...([
+      ["classroomEvidence", "CLASSROOM EVIDENCE"],
+      ["evidenceToGather", "EVIDENCE TO GATHER"],
+      ["studentOwnedWork", "WHAT STUDENTS OWN"],
+      ["fadeWhen", "FADE SUPPORT WHEN"],
+      ["changeOrIncreaseWhen", "CHANGE OR INCREASE SUPPORT WHEN"],
+    ] as const).map(([key, label]) => diagnosis[key] ? `${label}\n${diagnosis[key]}` : null),
     diagnosis.selectedAlternativeIds.length > 0
       ? `KEPT SUPPORT ALTERNATIVES\n${SCAFFOLD_ALTERNATIVES.filter((alternative) => diagnosis.selectedAlternativeIds.includes(alternative.id)).map((alternative) => alternative.title).join("\n")}`
       : null,
@@ -762,6 +797,24 @@ function PlanningDiagnosisCard({
         </Button>
       </CardHeader>
       <CardContent className="space-y-5 px-5 pb-5 sm:px-6 sm:pb-6">
+        <div className="space-y-2 rounded-xl border border-border bg-background/80 p-4">
+          <p className="text-sm font-semibold text-foreground">
+            {diagnosis.judgmentStatus === "supported"
+              ? "Linked to supplied observations"
+              : diagnosis.judgmentStatus === "provisional"
+                ? "Provisional — check the barrier"
+                : "Evidence judgment not recorded"}
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {diagnosis.judgmentStatus
+              ? "This is a generated interpretation for your review. It does not verify effectiveness or determine a learner’s proficiency."
+              : "This saved plan has no recorded evidence judgment. Review it against current classroom observations before adapting the support."}
+          </p>
+          <p className="pt-1 text-xs font-semibold text-foreground">Classroom evidence to review</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {diagnosis.classroomEvidence || "No separate classroom evidence was recorded with this plan."}
+          </p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {fields.map(({ key, label, tone, preserveTarget }) => (
             <div key={key} className={`rounded-xl border p-4 ${tone}`}>
@@ -788,6 +841,26 @@ function PlanningDiagnosisCard({
               ) : (
                 <p className="text-sm leading-relaxed text-foreground">
                   {diagnosis[key]}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-4 border-t border-border/70 pt-4">
+          {([
+            ["evidenceToGather", "Evidence to gather"],
+            ["studentOwnedWork", "What students own"],
+            ["fadeWhen", "Fade support when"],
+            ["changeOrIncreaseWhen", "Change or increase support when"],
+          ] as const).map(([key, label]) => (
+            <div key={key}>
+              <p className="mb-1 text-sm font-semibold text-foreground">{label}</p>
+              {isEditing ? (
+                <Textarea value={diagnosis[key] ?? ""} onChange={(event) => onChange({ [key]: event.target.value })} aria-label={`Edit ${label.toLowerCase()}`} className="min-h-20" />
+              ) : (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {diagnosis[key] || "Not recorded in this saved plan. Review with your current classroom evidence."}
                 </p>
               )}
             </div>
@@ -1078,6 +1151,41 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       sourceMaterial: "",
     },
   });
+  const [recoverableDraft, setRecoverableDraft] = useState<
+    z.infer<typeof formSchema> | null
+  >(null);
+  const [planningNotice, setPlanningNotice] = useState<string | null>(null);
+
+  function matchFormToPlan(plan: DisplayedLesson) {
+    const draft = form.getValues();
+    if (draft.notes.trim() || draft.sourceMaterial?.trim()) {
+      setRecoverableDraft({ ...draft });
+    }
+    form.reset({
+      gradeLevel: plan.gradeLevel as GenerateLessonPlanBodyGradeLevel,
+      languageSupportLevel:
+        plan.languageSupportLevel as GenerateLessonPlanBodyLanguageSupportLevel,
+      topic: plan.topic,
+      notes: "",
+      sourceMaterial: "",
+    });
+    setPlanningNotice(
+      "Planning settings match the opened plan. Add current classroom evidence to create an adapted plan.",
+    );
+  }
+
+  function restoreUnfinishedDraft() {
+    if (!recoverableDraft) return;
+    form.reset(recoverableDraft);
+    setRecoverableDraft(null);
+    setPlanningNotice("Your unfinished draft has been restored.");
+    setDisplayed(null);
+    setSavedId(null);
+    setIsSharedPlan(false);
+    setIsEditing(false);
+    setIsEditingDiagnosis(false);
+    clearSharedPlanFromUrl(true);
+  }
 
   const notesValue = form.watch("notes");
   const notesLength = notesValue.length;
@@ -1086,11 +1194,15 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
 
   const {
     mutate: generateLessonPlan,
-    data: result,
     isPending,
     isError,
     error,
-  } = useGenerateLessonPlan();
+  } = useGenerateLessonPlan({
+    mutation: {
+      onSuccess: (lesson, variables) =>
+        handleGeneratedLesson(lesson, variables.data),
+    },
+  });
   const [displayed, setDisplayed] = useState<DisplayedLesson | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [feedbackPlanId, setFeedbackPlanId] = useState<string | null>(null);
@@ -1153,6 +1265,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         return;
       }
       setDisplayed(shared);
+      matchFormToPlan(shared);
       setSavedId(null);
       setIsEditing(false);
       setIsSharedPlan(true);
@@ -1315,6 +1428,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     setIsSharedPlan(false);
     setShareError(false);
     clearSharedPlanFromUrl(true);
+    setPlanningNotice(null);
     if (isDemo) {
       setSavedId(null);
       setDisplayed({
@@ -1337,6 +1451,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       return;
     }
     setSavedId(null);
+    setDisplayed(null);
     generateLessonPlan({
       data: {
         ...values,
@@ -1347,14 +1462,29 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     });
   }
 
-  useEffect(() => {
-    if (!result) return;
-    const vals = form.getValues() as {
-      gradeLevel: string;
-      languageSupportLevel: string;
-      topic: string;
-      notes: string;
-    };
+  function handleGeneratedLesson(result: LessonPlan, vals: GenerateLessonPlanBody) {
+    const currentDraft = form.getValues();
+    if (
+      currentDraft.gradeLevel !== vals.gradeLevel ||
+      currentDraft.languageSupportLevel !== vals.languageSupportLevel ||
+      currentDraft.topic !== vals.topic ||
+      currentDraft.notes !== vals.notes ||
+      (currentDraft.sourceMaterial ?? "") !== (vals.sourceMaterial ?? "")
+    ) {
+      // Browsing a saved plan clears its unsaved inputs. Keep the draft that
+      // browsing already preserved rather than replacing it with that blank form.
+      if (currentDraft.notes.trim() || currentDraft.sourceMaterial?.trim()) {
+        setRecoverableDraft({ ...currentDraft });
+      }
+      form.reset({
+        gradeLevel: vals.gradeLevel,
+        languageSupportLevel: vals.languageSupportLevel,
+        topic: vals.topic,
+        notes: vals.notes,
+        sourceMaterial: vals.sourceMaterial ?? "",
+      });
+      setPlanningNotice("This plan uses the settings you submitted. Your unfinished changes are available to restore.");
+    }
     const planningDiagnosis = createPlanningDiagnosis(result, vals.notes);
     const id = save(result, {
       gradeLevel: vals.gradeLevel,
@@ -1398,7 +1528,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         .querySelector('[data-testid="section-results"]')
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 50);
-  }, [result]);
+  }
 
   // Parse cooldown from API error
   useEffect(() => {
@@ -1417,6 +1547,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     setShareError(false);
     clearSharedPlanFromUrl(true);
     setSavedId(entry.id);
+    setIsEditingDiagnosis(false);
+    matchFormToPlan(entry);
     setDisplayed({
       lesson: entry.lesson,
       gradeLevel: entry.gradeLevel,
@@ -1546,6 +1678,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       sourceMaterial: "",
     });
     setDisplayed(null);
+    setPlanningNotice(null);
     setSavedId(null);
     setIsEditing(false);
     setIsEditingDiagnosis(false);
@@ -1623,6 +1756,16 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
 
       <main className="mx-auto max-w-5xl space-y-10 px-5 py-10 sm:space-y-12 sm:py-16 print:hidden">
         <section className="mx-auto max-w-4xl" aria-labelledby="home-heading">
+          {(planningNotice || recoverableDraft) && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm" role="status">
+              {planningNotice && <p className="max-w-2xl text-muted-foreground">{planningNotice}</p>}
+              {recoverableDraft && (
+                <Button type="button" variant="outline" size="sm" onClick={restoreUnfinishedDraft}>
+                  Restore unfinished draft
+                </Button>
+              )}
+            </div>
+          )}
           <div className="mb-5 flex justify-end">
             {lessons.length > 0 && (
               <Button
@@ -2909,15 +3052,25 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                       Goal
                     </p>
                     <p className="mt-1 text-sm leading-relaxed text-foreground">
-                      {compactLessonText(displayed.lesson.contentObjective)}
+                      {displayed.lesson.contentObjective || "Learning goal not recorded in this saved plan."}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[var(--brand-purple)]/20 bg-[var(--brand-purple)]/10 px-3.5 py-3">
+                  <div className="rounded-xl border border-[var(--brand-blue)]/20 bg-[var(--brand-blue)]/10 px-3.5 py-3">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-blue-strong)]">
+                      Language objective
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-foreground">
+                      {displayed.lesson.languageObjective || "Language objective not recorded in this saved plan."}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[var(--brand-purple)]/20 bg-[var(--brand-purple)]/10 px-3.5 py-3 sm:col-span-2">
                     <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-purple-strong)]">
                       Use this support
                     </p>
                     <p className="mt-1 text-sm leading-relaxed text-foreground">
-                      {compactLessonText(displayedDiagnosis?.chosenScaffold ?? displayed.lesson.scaffoldPlan)}
+                      {displayedDiagnosis?.chosenScaffold !== displayed.lesson.scaffoldPlan
+                        ? completeSupportSummary(displayedDiagnosis?.chosenScaffold ?? "")
+                        : displayed.lesson.scaffoldSummary?.trim() || completeSupportSummary(displayed.lesson.scaffoldPlan)}
                     </p>
                   </div>
                 </div>
@@ -3542,6 +3695,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                 </span>
               </div>
             )}
+            <p className="px-1 text-xs leading-relaxed text-muted-foreground">
+              General instructional suggestions. No approved unit curriculum profile is linked to this plan.
+            </p>
             <p className="rounded-xl border border-[var(--brand-sun)]/30 bg-[var(--brand-sun)]/10 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
               Teacher review required: Scaffold generates instructional
               suggestions, not official proficiency determinations or
