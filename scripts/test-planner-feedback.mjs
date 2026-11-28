@@ -188,6 +188,13 @@ try {
   await page.reload();
   await page.getByTestId("section-results").getByRole("heading", { name: legacy.title, exact: true }).waitFor();
 
+  const accountShare = `u.${Buffer.from(JSON.stringify({ version: 1, plan: { lesson: generated, gradeLevel: "Grade 5", languageSupportLevel: "4", topic: "Reading explanations", unitProfile: null } })).toString("base64url")}`;
+  await page.goto(`${origin}/planner/?share=${accountShare}`);
+  await page.getByTestId("section-results").getByRole("heading", { name: generated.title, exact: true }).waitFor();
+  assert.ok((await page.getByTestId("section-results").innerText()).includes(generated.languageObjective), "account snapshots with an empty unit profile remain shareable");
+  await page.reload();
+  await page.getByTestId("section-results").getByRole("heading", { name: generated.title, exact: true }).waitFor();
+
   requireAccessCode = true;
   await page.goto(`${origin}/about/`);
   await page.getByRole("heading", { name: "About, methodology, and terms" }).waitFor();
