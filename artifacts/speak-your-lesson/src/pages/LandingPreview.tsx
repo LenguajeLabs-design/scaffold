@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FeedbackSurveyLink } from "@/components/FeedbackInvitation";
 
 function ScaffoldMark({ className = "" }: { className?: string }) {
   return (
@@ -545,13 +546,21 @@ export default function LandingPreview({
             Scaffold
           </div>
           <p>Created by Federico Orozco · EAL educator and multilingual learning designer</p>
-          <button
-            type="button"
-            onClick={onStartPlanning}
-            className="min-h-11 text-left font-semibold text-[var(--brand-blue-strong)] hover:underline sm:text-right"
-          >
-            Open the planner
-          </button>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:justify-end">
+            <FeedbackSurveyLink
+              surface="footer"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Help us improve Scaffold
+            </FeedbackSurveyLink>
+            <button
+              type="button"
+              onClick={onStartPlanning}
+              className="min-h-11 text-left font-semibold text-[var(--brand-blue-strong)] hover:underline sm:text-right"
+            >
+              Open the planner
+            </button>
+          </div>
         </div>
       </footer>
     </div>

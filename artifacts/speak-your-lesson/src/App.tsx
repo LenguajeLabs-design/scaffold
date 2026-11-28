@@ -28,6 +28,7 @@ import {
 import { DEMO_CODE, useAccessCode } from "@/hooks/use-access-code";
 import { resolveApiUrl } from "@/lib/api-base-url";
 import { trackFunnelEvent } from "@/lib/analytics";
+import { FeedbackSurveyLink } from "@/components/FeedbackInvitation";
 import { HelpCircle, KeyRound } from "lucide-react";
 
 const queryClient = new QueryClient({
@@ -308,6 +309,9 @@ function Footer() {
           <Link href="/about#disclaimer">Disclaimer</Link>
           <Link href="/about#terms">Terms</Link>
           <Link href="/about#privacy">Privacy</Link>
+          <FeedbackSurveyLink surface="footer">
+            Help us improve Scaffold
+          </FeedbackSurveyLink>
         </nav>
         <span>Version 2.1 · Made for educators, with care.</span>
       </div>

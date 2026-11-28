@@ -41,7 +41,6 @@ import {
   Files,
   Share2,
   UserRoundPlus,
-  Mail,
   FileText,
   ClipboardPaste,
   UploadCloud,
@@ -103,6 +102,7 @@ import {
 } from "@/data/demo-lesson";
 import { RichText } from "@/components/RichText";
 import { GenerationProgress } from "@/components/GenerationProgress";
+import { FeedbackInvitation } from "@/components/FeedbackInvitation";
 import { trackFunnelEvent } from "@/lib/analytics";
 import {
   isLanguage,
@@ -1093,6 +1093,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   } = useGenerateLessonPlan();
   const [displayed, setDisplayed] = useState<DisplayedLesson | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [feedbackPlanId, setFeedbackPlanId] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [renamingLesson, setRenamingLesson] = useState<SavedLesson | null>(
     null,
@@ -1362,6 +1363,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       planningDiagnosis,
     });
     setSavedId(id);
+    setFeedbackPlanId(id);
+    trackFunnelEvent("lesson_generated", "planner");
     trackFunnelEvent("plan_saved", "planner");
     setDisplayed({
       lesson: result,
@@ -3546,6 +3549,11 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
               your students, curriculum, school policies, and professional
               judgment.
             </p>
+            {feedbackPlanId &&
+              savedId === feedbackPlanId &&
+              !isDemo &&
+              !isSharedPlan &&
+              !isGenerating && <FeedbackInvitation key={feedbackPlanId} />}
             {!isSharedPlan && (
               <details className="group overflow-hidden rounded-2xl border border-[var(--brand-purple)]/25 bg-[var(--brand-purple)]/[0.045] shadow-none">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
@@ -3575,33 +3583,6 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                   )}
                 </div>
               </details>
-            )}
-            {!isSharedPlan && (
-              <Card className="border-[var(--brand-teal)]/25 bg-[var(--brand-teal)]/[0.045] shadow-none">
-                <CardContent className="p-5 sm:p-6">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-teal)]/15 text-[var(--brand-teal-strong)]">
-                      <Mail className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[var(--brand-teal-strong)]">
-                        Help shape the next release
-                      </p>
-                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                        If you try this with a real class, send one line about
-                        what helped or got in the way. Please leave out student
-                        names and private student information.
-                      </p>
-                      <a
-                        href="mailto:forozc1@gmail.com?subject=Scaffold%20beta%20feedback&body=What%20I%20tried%3A%20%0A%0AWhat%20helped%3A%20%0A%0AWhat%20got%20in%20the%20way%3A%20"
-                        className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-[var(--brand-teal-strong)] px-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        Send quick feedback
-                      </a>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
             )}
           </section>
         )}
