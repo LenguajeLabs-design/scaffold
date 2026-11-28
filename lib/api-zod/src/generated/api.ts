@@ -55,6 +55,30 @@ export const ListAccountLessonsResponse = zod.object({
         exitTicket: zod.string(),
         teacherNotes: zod.string(),
         scaffoldPlan: zod.string(),
+        scaffoldSummary: zod
+          .string()
+          .optional()
+          .describe(
+            "One complete sentence naming the main support, without truncation",
+          ),
+        instructionalReasoning: zod
+          .object({
+            judgmentStatus: zod.enum(["supported", "provisional"]),
+            classroomEvidence: zod
+              .string()
+              .describe(
+                "Summary of observable evidence explicitly provided in teacher notes, or a statement that it is missing",
+              ),
+            likelyBarrier: zod.string(),
+            evidenceToGather: zod.string(),
+            studentOwnedWork: zod.string(),
+            fadeWhen: zod.string(),
+            changeOrIncreaseWhen: zod.string(),
+          })
+          .optional()
+          .describe(
+            "Generated interpretation of teacher context for professional review, not a learner assessment",
+          ),
         scaffoldFadingPlan: zod.string(),
         formativeAssessment: zod.string(),
         sourcesUsed: zod.array(zod.string()),
@@ -124,6 +148,30 @@ export const SaveAccountLessonBody = zod.object({
     exitTicket: zod.string(),
     teacherNotes: zod.string(),
     scaffoldPlan: zod.string(),
+    scaffoldSummary: zod
+      .string()
+      .optional()
+      .describe(
+        "One complete sentence naming the main support, without truncation",
+      ),
+    instructionalReasoning: zod
+      .object({
+        judgmentStatus: zod.enum(["supported", "provisional"]),
+        classroomEvidence: zod
+          .string()
+          .describe(
+            "Summary of observable evidence explicitly provided in teacher notes, or a statement that it is missing",
+          ),
+        likelyBarrier: zod.string(),
+        evidenceToGather: zod.string(),
+        studentOwnedWork: zod.string(),
+        fadeWhen: zod.string(),
+        changeOrIncreaseWhen: zod.string(),
+      })
+      .optional()
+      .describe(
+        "Generated interpretation of teacher context for professional review, not a learner assessment",
+      ),
     scaffoldFadingPlan: zod.string(),
     formativeAssessment: zod.string(),
     sourcesUsed: zod.array(zod.string()),
@@ -159,6 +207,30 @@ export const SaveAccountLessonResponse = zod.object({
       exitTicket: zod.string(),
       teacherNotes: zod.string(),
       scaffoldPlan: zod.string(),
+      scaffoldSummary: zod
+        .string()
+        .optional()
+        .describe(
+          "One complete sentence naming the main support, without truncation",
+        ),
+      instructionalReasoning: zod
+        .object({
+          judgmentStatus: zod.enum(["supported", "provisional"]),
+          classroomEvidence: zod
+            .string()
+            .describe(
+              "Summary of observable evidence explicitly provided in teacher notes, or a statement that it is missing",
+            ),
+          likelyBarrier: zod.string(),
+          evidenceToGather: zod.string(),
+          studentOwnedWork: zod.string(),
+          fadeWhen: zod.string(),
+          changeOrIncreaseWhen: zod.string(),
+        })
+        .optional()
+        .describe(
+          "Generated interpretation of teacher context for professional review, not a learner assessment",
+        ),
       scaffoldFadingPlan: zod.string(),
       formativeAssessment: zod.string(),
       sourcesUsed: zod.array(zod.string()),
@@ -292,6 +364,30 @@ export const GenerateLessonPlanResponse = zod.object({
   exitTicket: zod.string(),
   teacherNotes: zod.string(),
   scaffoldPlan: zod.string(),
+  scaffoldSummary: zod
+    .string()
+    .optional()
+    .describe(
+      "One complete sentence naming the main support, without truncation",
+    ),
+  instructionalReasoning: zod
+    .object({
+      judgmentStatus: zod.enum(["supported", "provisional"]),
+      classroomEvidence: zod
+        .string()
+        .describe(
+          "Summary of observable evidence explicitly provided in teacher notes, or a statement that it is missing",
+        ),
+      likelyBarrier: zod.string(),
+      evidenceToGather: zod.string(),
+      studentOwnedWork: zod.string(),
+      fadeWhen: zod.string(),
+      changeOrIncreaseWhen: zod.string(),
+    })
+    .optional()
+    .describe(
+      "Generated interpretation of teacher context for professional review, not a learner assessment",
+    ),
   scaffoldFadingPlan: zod.string(),
   formativeAssessment: zod.string(),
   sourcesUsed: zod.array(zod.string()),
