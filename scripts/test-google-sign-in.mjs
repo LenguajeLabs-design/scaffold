@@ -28,6 +28,7 @@ const library = `
       window.__googleOptions = options;
     },
     renderButton(element, options) {
+      (window.__googleButtonStates ??= []).push(options.state);
       const button = document.createElement('button');
       button.textContent = 'Continue with Google';
       button.style.cssText = 'height:40px;width:' + options.width + 'px;border:1px solid #747775;border-radius:4px;background:white';
@@ -146,6 +147,11 @@ try {
             await page.evaluate(() => window.__googleOptions.client_id),
             clientId,
           );
+          assert.match(
+            await page.evaluate(() => window.__googleButtonStates[0]),
+            /^[A-Za-z0-9_-]{16,128}$/,
+            "the identifier sent as OAuth state contains only URL-safe ASCII",
+          );
           assert.equal(
             await page.getByTestId("button-unlock").isDisabled(),
             true,
@@ -224,8 +230,26 @@ try {
           await page.locator("#google-identity-services").count(),
           1,
         );
+        const states = await page.evaluate(() => window.__googleButtonStates);
+        assert.equal(states.length, 2);
+        assert.equal(
+          new Set(states).size,
+          2,
+          "remounted buttons have distinct callback identifiers",
+        );
+        for (const state of states)
+          assert.match(state, /^[A-Za-z0-9_-]{16,128}$/);
+        await page
+          .getByRole("button", { name: "Continue with Google", exact: true })
+          .click();
+        await page
+          .getByText(
+            "We couldn’t connect that Google account. Please try again.",
+            { exact: true },
+          )
+          .waitFor();
         console.log(
-          "PASS: reopen during and after loading reuses one download and one Google initialization",
+          "PASS: reopened buttons use distinct ASCII state, route credentials to the current callback, and reuse one Google initialization",
         );
       });
 

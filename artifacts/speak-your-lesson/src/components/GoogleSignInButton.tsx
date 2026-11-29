@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { loadGoogleSignIn } from "@/lib/google-sign-in";
 
@@ -14,7 +14,8 @@ export function GoogleSignInButton({
   onCredential,
   label = "Continue with Google",
 }: GoogleSignInButtonProps) {
-  const state = useId();
+  // OAuth state must be printable ASCII; React UI IDs can contain Unicode.
+  const [state] = useState(() => `scaffold-${crypto.randomUUID()}`);
   const button = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onCredential);
   const [error, setError] = useState<string | null>(null);
