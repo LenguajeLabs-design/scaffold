@@ -3,8 +3,8 @@ import { GenerateLessonPlanBody, GenerateLessonPlanResponse } from "@workspace/a
 import { MODELS, MAX_TOKENS } from "../config/models";
 import { callOpenAIForJSON, GenerationServiceError } from "../services/openai.service";
 import { buildLessonPlanPrompt } from "../services/prompts";
-import { authenticate, AccessError, type Actor } from "../lib/auth";
-import { UsageLimit } from "../lib/usage-store";
+import { authenticate, privateHash, type Actor } from "../lib/auth";
+import { generationErrorCode, sendGenerationError } from "../lib/generation-error";
 import { logUsage } from "../lib/usage-logger";
 import { logFunnel } from "../lib/funnel-logger";
 import { checkPlanningScope } from "../lib/scope-guard";
@@ -50,32 +50,22 @@ router.post("/lesson-plan/generate", async (req, res) => {
       return;
     }
     const prompts = buildLessonPlanPrompt(input);
-    const result = await callOpenAIForJSON({ ...prompts, actor, ip: req.ip ?? "unknown", requestKey,
+    const result = await callOpenAIForJSON({
+      validate(value) {
+        const parsed = GenerateLessonPlanResponse.safeParse(value);
+        if (!parsed.success) throw new GenerationServiceError("invalid_output");
+        return parsed.data;
+      }, ...prompts, actor, ip: req.ip ?? "unknown", requestKey,
       feature: "lesson-plan", model: MODELS.LESSON_PLAN, maxTokens: MAX_TOKENS.LESSON_PLAN });
-    const validated = GenerateLessonPlanResponse.safeParse(result);
-    if (!validated.success) throw new GenerationServiceError("invalid_output");
-    res.json(validated.data);
+    res.json(result);
   } catch (error) {
-    const reason = error instanceof UsageLimit ? error.reason : error instanceof AccessError ? "auth" : error instanceof GenerationServiceError ? error.reason : "generation_unavailable";
-    logUsage({ feature: "lesson-plan", event: "blocked", actor: actor?.id, traffic: actor ? actor.admin ? "admin_test" : "beta" : undefined, reason });
-    if (error instanceof UsageLimit) {
-      res.set("Retry-After", String(error.retryAfter));
-      res.status(error.status).json({ error: error.message, code: error.reason });
-    } else if (error instanceof AccessError) {
-      res.status(401).json({ error: error.message });
-    } else if (error instanceof GenerationServiceError) {
-      if (error.providerStatus === 401 || error.providerStatus === 403) {
-        res.status(503).json({ error: "Scaffold’s lesson service needs attention. Please contact Federico before trying again.", code: "provider_credentials" });
-      } else if (error.providerStatus === 429) {
-        res.status(503).json({ error: "Scaffold’s lesson service is temporarily at capacity. Please try again later.", code: "provider_capacity" });
-      } else if (error.reason === "invalid_output") {
-        res.status(503).json({ error: "Scaffold received an incomplete lesson response. Please try again in a moment.", code: "invalid_model_output" });
-      } else {
-        res.status(503).json({ error: "Scaffold’s lesson service is temporarily unavailable. Please try again later.", code: "provider_unavailable" });
-      }
-    } else {
-      res.status(503).json({ error: "Scaffold couldn't complete this generation. Please wait before trying again. Submitted attempts may count toward your beta allowance." });
-    }
+    logUsage({ feature: "lesson-plan", event: "blocked", actor: actor?.id,
+      traffic: actor ? actor.admin ? "admin_test" : "beta" : undefined,
+      reason: generationErrorCode(error), connection: privateHash("ip", req.ip ?? "unknown"),
+      trustedProxyHops: Number(req.app.get("trust proxy")),
+      edgeClientIpMatches: req.get("cf-connecting-ip") ? req.ip === req.get("cf-connecting-ip") : undefined,
+      forwardedForHops: (req.get("x-forwarded-for") ?? "").split(",").filter(Boolean).length });
+    sendGenerationError(res, error);
   }
 });
 export default router;

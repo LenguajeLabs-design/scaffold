@@ -70,6 +70,7 @@ Prepare the frontend release commit containing the landing preview, guided flow,
 - [ ] Confirm the `Deploy frontend to GitHub Pages` workflow succeeds.
 - [ ] Confirm the workflow used the production `VITE_API_BASE_URL` repository variable.
 - [ ] Confirm the published artifact contains `index.html` and `404.html`.
+- [ ] Confirm public-route `index.html` files, `scaffold-social.png`, `robots.txt`, and `sitemap.xml` are present.
 
 Go/no-go gate: GitHub Pages finishes successfully and the custom domain serves the new asset bundle over HTTPS.
 
@@ -87,6 +88,8 @@ Use fictional classroom content only.
 - [ ] Confirm the generated plan remains editable, saveable, shareable, and printable.
 - [ ] Confirm Google sign-in and saved-plan retrieval work.
 - [ ] Confirm `/admin`, `/classroom-copilot`, and other direct routes survive refresh.
+- [ ] Confirm the public planner, Copilot, and About directory routes return HTTP 200, and an unknown path returns HTTP 404.
+- [ ] Confirm complete content and language objectives are visible outside Edit mode, and opening a saved plan restores its planning settings.
 - [ ] Check desktop and narrow-screen layouts.
 - [ ] Check browser console and network requests for unexpected errors.
 

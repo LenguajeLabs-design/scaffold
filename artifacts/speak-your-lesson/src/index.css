@@ -916,6 +916,10 @@
 }
 
 @media print {
+  .ll-footer {
+    display: none;
+  }
+
   @page {
     margin: 1.8cm 2cm;
     size: A4;

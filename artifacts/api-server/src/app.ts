@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import pinoHttp from "pino-http";
@@ -12,13 +13,16 @@ const allowedOrigins = (process.env["CORS_ALLOWED_ORIGINS"] ?? "")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-// Render terminates TLS at one reverse proxy. This must stay explicit: trusting
-// arbitrary forwarded headers lets callers choose their own apparent IP.
+// Render public ingress was measured on both production hostnames: three
+// appended forwarding entries. Trust only the explicit hop count; trusting all
+// forwarded entries lets callers choose their own apparent IP.
 const trustedProxyHops = Number(process.env.TRUST_PROXY ?? "0");
-if (!Number.isInteger(trustedProxyHops) || trustedProxyHops < 0 || trustedProxyHops > 2) {
-  throw new Error("TRUST_PROXY must be an integer from 0 to 2");
+if (!Number.isInteger(trustedProxyHops) || trustedProxyHops < 0 || trustedProxyHops > 3) {
+  throw new Error("TRUST_PROXY must be an integer from 0 to 3");
 }
 app.set("trust proxy", trustedProxyHops);
+app.use(cookieParser(process.env.USAGE_HASH_SECRET));
+logger.info({ trustedProxyHops }, "Proxy configuration");
 
 // Security headers: X-Content-Type-Options, X-Frame-Options, HSTS, etc.
 // contentSecurityPolicy is disabled here because the frontend is served from a
@@ -49,6 +53,8 @@ app.use(
 // to approved frontend origins such as GitHub Pages.
 app.use(
   cors({
+    credentials: true,
+    exposedHeaders: ["Retry-After"],
     origin(origin, callback) {
       if (!origin || allowedOrigins.includes(origin) || (process.env.NODE_ENV !== "production" && allowedOrigins.length === 0)) {
         callback(null, true);
@@ -74,7 +80,7 @@ app.use(
     skip: (req) => req.path === "/api/healthz",
     standardHeaders: "draft-8",
     legacyHeaders: false,
-    message: { error: "Too many requests. Please try again in a few minutes." },
+    message: { error: "This network is sending too many requests. Wait a few minutes and try again.", code: "network_rate_limit" },
   }),
 );
 

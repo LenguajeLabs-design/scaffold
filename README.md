@@ -144,7 +144,9 @@ The production application is intentionally split:
 
 For Version 2.1, deploy the backward-compatible API contract and prompt changes before the frontend. This prevents the new paste-text interface from reaching an older backend that may ignore `sourceMaterial`.
 
-GitHub Pages must use **GitHub Actions** as its deployment source. The workflow publishes `artifacts/speak-your-lesson/dist/public` and adds a SPA-compatible `404.html`.
+GitHub Pages must use **GitHub Actions** as its deployment source. The workflow publishes `artifacts/speak-your-lesson/dist/public`. The frontend build creates real HTML entry points for `/planner/`, `/classroom-copilot/`, and `/about/`, with route-specific metadata. The homepage and About page include rendered informational content. Unknown routes use a separate `noindex` `404.html`; do not overwrite it with the homepage.
+
+See [FEEDBACK_FIXES.md](FEEDBACK_FIXES.md) for the planner consistency changes, instructional contract, local regression checks, and production verification steps.
 
 See [DEPLOY_RENDER_AND_PAGES.md](DEPLOY_RENDER_AND_PAGES.md) for initial infrastructure setup and [RELEASE_2_1.md](RELEASE_2_1.md) for the release sequence.
 

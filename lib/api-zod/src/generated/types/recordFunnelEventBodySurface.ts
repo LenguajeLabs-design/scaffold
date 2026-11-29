@@ -13,4 +13,6 @@ export const RecordFunnelEventBodySurface = {
   landing: "landing",
   planner: "planner",
   copilot: "copilot",
+  lesson_plan_card: "lesson_plan_card",
+  footer: "footer",
 } as const;

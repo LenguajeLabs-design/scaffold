@@ -26,9 +26,11 @@ import {
   useFirstVisitOnboarding,
 } from "@/components/OnboardingDialog";
 import { DEMO_CODE, useAccessCode } from "@/hooks/use-access-code";
-import { resolveApiUrl } from "@/lib/api-base-url";
 import { trackFunnelEvent } from "@/lib/analytics";
+import { FeedbackSurveyLink } from "@/components/FeedbackInvitation";
 import { HelpCircle, KeyRound } from "lucide-react";
+import { normalizePagePath, updatePageMetadata } from "@/lib/site-metadata";
+import { loadAccessConfig } from "@/lib/google-sign-in";
 
 const queryClient = new QueryClient({
   defaultOptions: { mutations: { retry: false } },
@@ -38,6 +40,10 @@ const ACCESS_GATE_ENABLED =
 
 const LanguagePreview = import.meta.env.DEV
   ? lazy(() => import("@/pages/LanguagePreview"))
+  : null;
+
+const UnitPlanningPreview = import.meta.env.DEV
+  ? lazy(() => import("@/pages/UnitPlanningPreview"))
   : null;
 
 function ScaffoldMark({ className }: { className?: string }) {
@@ -308,6 +314,9 @@ function Footer() {
           <Link href="/about#disclaimer">Disclaimer</Link>
           <Link href="/about#terms">Terms</Link>
           <Link href="/about#privacy">Privacy</Link>
+          <FeedbackSurveyLink surface="footer">
+            Help us improve Scaffold
+          </FeedbackSurveyLink>
         </nav>
         <span>Version 2.1 · Made for educators, with care.</span>
       </div>
@@ -321,9 +330,12 @@ function Router() {
   const [, navigate] = useLocation();
   const { open: onboardingOpen, setOnboardingOpen } = useFirstVisitOnboarding();
   const { account } = useAccountSession();
-  const [location] = useLocation();
+  const [rawLocation] = useLocation();
+  const location = normalizePagePath(rawLocation);
+  useEffect(() => updatePageMetadata(location), [location]);
   const [accountDialogOpen, setAccountDialogOpen] = useState(false);
   const adminOnly = location === "/admin" || location.endsWith("/admin");
+  const isInformationalPage = location === "/about";
   const isLanding =
     location === "/" ||
     location === "/landing-preview" ||
@@ -331,12 +343,9 @@ function Router() {
   const [requireAccessCode, setRequireAccessCode] = useState(false);
 
   useEffect(() => {
-    if (!ACCESS_GATE_ENABLED || adminOnly || isLanding) return;
+    if (!ACCESS_GATE_ENABLED || adminOnly || isLanding || isInformationalPage) return;
     let cancelled = false;
-    void fetch(resolveApiUrl("/api/access/config"), {
-      signal: AbortSignal.timeout(10_000),
-    })
-      .then((response) => (response.ok ? response.json() : null))
+    void loadAccessConfig()
       .then((config) => {
         if (!cancelled)
           setRequireAccessCode(Boolean(config?.requireAccessCode));
@@ -349,7 +358,7 @@ function Router() {
     return () => {
       cancelled = true;
     };
-  }, [adminOnly, isLanding]);
+  }, [adminOnly, isLanding, isInformationalPage]);
 
   if (isLanding) {
     return (
@@ -377,7 +386,7 @@ function Router() {
     );
   }
 
-  if (adminOnly || (ACCESS_GATE_ENABLED && requireAccessCode && !isUnlocked)) {
+  if (adminOnly || (ACCESS_GATE_ENABLED && requireAccessCode && !isUnlocked && !isInformationalPage)) {
     return (
       <AccessGate
         onUnlock={(code, admin) => {
@@ -423,13 +432,13 @@ function Router() {
       <div className="relative z-10 flex-1">
         <Switch>
           <Route
-            path="/planner"
+            path={/^\/planner\/?$/}
             component={() => (
               <Home accessCode={activeAccessCode} isDemo={isSampleMode} />
             )}
           />
           <Route
-            path="/classroom-copilot"
+            path={/^\/classroom-copilot\/?$/}
             component={() => (
               <ClassroomCopilot
                 accessCode={activeAccessCode}
@@ -447,7 +456,7 @@ function Router() {
               )}
             />
           )}
-          <Route path="/about" component={Legal} />
+          <Route path={/^\/about\/?$/} component={Legal} />
           <Route component={NotFound} />
         </Switch>
       </div>
@@ -475,6 +484,18 @@ function Router() {
 }
 
 function App() {
+  if (
+    UnitPlanningPreview &&
+    window.location.pathname ===
+      `${import.meta.env.BASE_URL}unit-planning-preview`
+  ) {
+    return (
+      <Suspense fallback={<p className="p-8">Loading unit preview…</p>}>
+        <UnitPlanningPreview />
+      </Suspense>
+    );
+  }
+
   if (
     LanguagePreview &&
     window.location.pathname === `${import.meta.env.BASE_URL}language-preview`

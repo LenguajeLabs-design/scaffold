@@ -20,4 +20,7 @@ export const RecordFunnelEventBodyEvent = {
   plan_saved: "plan_saved",
   return_visit: "return_visit",
   off_topic_redirected: "off_topic_redirected",
+  lesson_generated: "lesson_generated",
+  feedback_invitation_viewed: "feedback_invitation_viewed",
+  feedback_survey_clicked: "feedback_survey_clicked",
 } as const;

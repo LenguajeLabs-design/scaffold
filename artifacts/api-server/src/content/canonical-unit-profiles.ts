@@ -1,11 +1,5 @@
-export function getCanonicalUnitProfile(gradeLevel: string, topic: string, notes: string, unitProfile?: string): string {
-  if (!unitProfile) return "";
-  return [
-    `Selected Scaffold curriculum profile: ${unitProfile}`,
-    `Grade: ${gradeLevel}`,
-    `Topic: ${topic}`,
-    "Use only the selected reviewed curriculum context. Preserve the intellectual goal while adjusting access and language support.",
-    "Choose supports based on observable evidence from the classroom and state when the evidence is insufficient.",
-    `Teacher notes for this request: ${notes}`,
-  ].join("\n");
+// The source-library profiles remain drafts. A teacher-supplied unit label is
+// not proof of approval, and teacher notes must stay outside source context.
+export function getCanonicalUnitProfile(_gradeLevel: string, _topic: string, _notes: string, _unitProfile?: string): string {
+  return "Curriculum alignment unavailable: no human-approved unit profile is active. Provide clearly labeled general instructional suggestions. Do not claim reviewed unit alignment or cite draft profiles.";
 }

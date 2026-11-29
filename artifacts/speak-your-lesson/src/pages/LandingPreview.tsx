@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FeedbackSurveyLink } from "@/components/FeedbackInvitation";
 
 function ScaffoldMark({ className = "" }: { className?: string }) {
   return (
@@ -217,7 +218,7 @@ export default function LandingPreview({
                         Grade 4 reading · Sample plan
                       </p>
                       <h2 className="mt-2 text-lg font-semibold tracking-tight text-[var(--brand-indigo)] sm:text-xl">
-                        Scaffold prepares
+                        Your plan includes
                       </h2>
                     </div>
                     <span className="hidden rounded-full bg-[var(--brand-teal)]/12 px-3 py-1.5 text-xs font-medium text-[var(--brand-teal-strong)] sm:inline-flex">
@@ -322,12 +323,12 @@ export default function LandingPreview({
                   </span>
                 </div>
                 <h2 className="mt-4 max-w-2xl text-4xl font-semibold leading-tight tracking-[-0.045em] sm:text-5xl">
-                  Start from the lesson—not from scratch.
+                  Start with the lesson you already have.
                 </h2>
               </div>
               <div className="max-w-2xl lg:justify-self-end">
                 <p className="text-base leading-7 text-muted-foreground sm:text-lg">
-                  Upload an existing lesson PDF or paste planning notes. Scaffold would identify the lesson goal, student task, and likely language demands for you to review before it suggests support.
+                  Paste the relevant lesson text and describe what students can do and where they get stuck. Scaffold uses that context to suggest language support for you to review and adapt.
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   <Button
@@ -335,12 +336,9 @@ export default function LandingPreview({
                     onClick={onStartFromMaterials}
                     className="h-12 gap-2 rounded-xl px-5 font-semibold"
                   >
-                    Try the paste-text workflow
+                    Plan from lesson text
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <span className="text-xs font-medium text-[var(--brand-purple-strong)]">
-                    PDF extraction remains a concept.
-                  </span>
                 </div>
               </div>
             </div>
@@ -352,24 +350,10 @@ export default function LandingPreview({
                     <FileText className="h-4 w-4" aria-hidden="true" />
                     Add lesson materials
                   </div>
-                  <div className="mt-5 flex items-center gap-3 rounded-2xl border border-dashed border-[var(--brand-blue)]/35 bg-[var(--brand-blue)]/[0.04] p-4">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-blue)]/12 text-[var(--brand-blue-strong)]">
-                      <FileText className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">Reading lesson.pdf</span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">PDF or DOCX · concept only</span>
-                    </span>
-                  </div>
-                  <div className="my-4 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
-                    <span className="h-px flex-1 bg-border" aria-hidden="true" />
-                    or
-                    <span className="h-px flex-1 bg-border" aria-hidden="true" />
-                  </div>
-                  <div className="rounded-2xl border border-[var(--brand-indigo)]/10 bg-background/80 p-4">
+                  <div className="mt-5 rounded-2xl border border-[var(--brand-indigo)]/10 bg-background/80 p-4">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[var(--brand-indigo)]">
                       <ClipboardPaste className="h-4 w-4 text-[var(--brand-purple-strong)]" aria-hidden="true" />
-                      Paste planning notes
+                      Paste relevant lesson text
                     </div>
                     <p className="mt-3 text-xs leading-5 text-muted-foreground">
                       “Students will explain what a character’s action reveals and support the idea with evidence…”
@@ -423,7 +407,7 @@ export default function LandingPreview({
                   </div>
                   <div className="mt-5 flex items-start gap-2 text-xs leading-5 text-muted-foreground">
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-blue-strong)]" aria-hidden="true" />
-                    <p>Files would be temporary planning context—not additions to the curriculum library. No student records or identifiable work.</p>
+                    <p>Paste only the relevant lesson text. It is temporary planning context. Please leave out student records and identifiable work.</p>
                   </div>
                 </div>
               </div>
@@ -545,13 +529,21 @@ export default function LandingPreview({
             Scaffold
           </div>
           <p>Created by Federico Orozco · EAL educator and multilingual learning designer</p>
-          <button
-            type="button"
-            onClick={onStartPlanning}
-            className="min-h-11 text-left font-semibold text-[var(--brand-blue-strong)] hover:underline sm:text-right"
-          >
-            Open the planner
-          </button>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:justify-end">
+            <FeedbackSurveyLink
+              surface="footer"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Help us improve Scaffold
+            </FeedbackSurveyLink>
+            <button
+              type="button"
+              onClick={onStartPlanning}
+              className="min-h-11 text-left font-semibold text-[var(--brand-blue-strong)] hover:underline sm:text-right"
+            >
+              Open the planner
+            </button>
+          </div>
         </div>
       </footer>
     </div>

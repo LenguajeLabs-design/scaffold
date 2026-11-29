@@ -1,3 +1,4 @@
+import { generationErrorMessage } from "../lib/generation-error";
 import { useEffect, useState, useRef } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -273,14 +274,7 @@ export default function ClassroomCopilot({
   const isGenerating = isPending && !isDemo;
   const canSubmit = !isGenerating && cooldownSecs === 0;
 
-  const apiError = error as {
-    data?: { error?: string; code?: string };
-  };
-  const errorMsg: string | null = isError
-    ? apiError?.data?.code === "off_topic"
-      ? (apiError.data.error ?? "Please return to the lesson goal and student task.")
-      : "Something went wrong. Please try again."
-    : null;
+  const errorMsg = isError ? generationErrorMessage(error) : null;
 
   return (
     <div className="bg-background text-foreground">

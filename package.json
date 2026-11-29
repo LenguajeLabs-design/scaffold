@@ -6,11 +6,21 @@
     "preinstall": "sh -c 'rm -f package-lock.json yarn.lock; case \"$npm_config_user_agent\" in pnpm/*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
     "typecheck:libs": "tsc --build",
-    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
+    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
+    "test:planner-feedback": "node scripts/test-planner-feedback.mjs",
+    "test:google-sign-in": "node scripts/test-google-sign-in.mjs",
+    "record:demo": "node scripts/record-demo.mjs",
+    "record:agentic-demo": "bash scripts/record-product-demo.sh",
+    "record:product-demo": "node scripts/record-product-demo.mjs",
+    "produce:product-demo": "node scripts/produce-product-demo.mjs",
+    "build:product-demo": "pnpm run record:product-demo && pnpm run produce:product-demo"
   },
   "private": true,
   "devDependencies": {
-    "typescript": "~5.9.2",
-    "prettier": "^3.8.1"
+    "agent-browser": "0.39.1",
+    "agentic-demo": "0.15.4",
+    "playwright": "^1.64.1",
+    "prettier": "^3.8.1",
+    "typescript": "~5.9.2"
   }
 }

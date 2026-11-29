@@ -23,7 +23,7 @@ This is the lowest-friction path for the current codebase:
 | `USAGE_HASH_SECRET` | A random 32+-character server secret for irreversible usage identifiers |
 | `DATABASE_URL` | PostgreSQL connection string used for durable quotas, account records, and saved lessons |
 | `GENERATION_ENABLED` | Set `true` to permit generation; set `false` to stop all paid calls immediately |
-| `TRUST_PROXY` | Set `1` on Render so connection-level abuse protection sees the original client IP |
+| `TRUST_PROXY` | Set `3` on this Render service; verified on both public hostnames with forged-header probes |
 | `CORS_ALLOWED_ORIGINS` | `https://scaffolded.app` |
 
 ### Notes
@@ -55,10 +55,20 @@ This URL is public configuration, not a secret. The OpenAI API key stays only on
 
 ### Account sign-in
 
+The Pages workflow reads the public Google OAuth client ID from
+`/api/access/config` and builds it into the frontend as `VITE_GOOGLE_CLIENT_ID`.
+This lets the Google button appear while the API is still starting. For local
+or manual builds, set `VITE_GOOGLE_CLIENT_ID` to the same public ID as the API's
+`GOOGLE_CLIENT_ID`; if omitted, the browser fetches it from the API. No Google
+client secret belongs in this variable. The Google library loads asynchronously
+from Google's servers and is shared across sign-in screens, with loading and
+retry states if the connection is slow or blocked.
+
 Production opens directly into the planning experience with no account or
 school access code. Teachers can generate a useful plan first, then choose
-“Continue with Google” to save it across devices. Anonymous usage is still
-bounded by connection-level limits; verified Google accounts can retrieve
+“Continue with Google” to save it across devices. Anonymous personal usage uses
+a server-issued, signed, HttpOnly cookie that persists for one year in the same
+browser. Separate connection-level attempt limits remain; verified Google accounts can retrieve
 their saved lesson library later.
 
 For a closed school pilot, set `REQUIRE_ACCESS_CODE=true` and provide
@@ -87,10 +97,14 @@ verification for this flow: [Google Identity documentation](https://developers.g
 
 ### Beta safety defaults
 
-The API defaults to four public generations per account per UTC day, a 30-second
-public cooldown, a smaller admin cooldown, three concurrent calls, and both
-daily and lifetime emergency ceilings. These values are server-only environment
-variables: `BETA_DAILY_LIMIT`, `BETA_COOLDOWN_SECONDS`,
+The API defaults to four successful generations per guest browser and six per
+verified Google account per UTC day, shared across Planner and Copilot. Google
+account usage follows the verified account across devices. Guest and account
+allowances remain separate. A 30-second public cooldown, a smaller admin
+cooldown, three concurrent calls, and both daily and lifetime emergency ceilings
+also apply. These values are server-only environment
+variables: `BETA_DAILY_LIMIT` (guest, default 4), `BETA_ACCOUNT_DAILY_LIMIT`
+(verified Google account, default 6), `BETA_COOLDOWN_SECONDS`,
 `ADMIN_COOLDOWN_SECONDS`, `BETA_IP_DAILY_LIMIT`,
 `GLOBAL_CONCURRENT_GENERATIONS`, `GLOBAL_DAILY_GENERATION_LIMIT`,
 `GLOBAL_DAILY_TOKEN_LIMIT`, `GLOBAL_LIFETIME_GENERATION_LIMIT`,
@@ -98,8 +112,30 @@ variables: `BETA_DAILY_LIMIT`, `BETA_COOLDOWN_SECONDS`,
 `LESSON_PLAN_MAX_TOKENS` and `CLASSROOM_COPILOT_MAX_TOKENS` cap each provider
 response; their safe defaults are 3,000 and 1,200 tokens respectively.
 
-Every generation is reserved before OpenAI is called. This means a provider
-failure can still use an allowance, which prevents retry storms. Logs contain
+Every generation reserves its maximum token budget before OpenAI is called.
+Personal allowances count only successfully validated output. Provider errors,
+timeouts, malformed JSON, invalid response schemas and abandoned requests do not
+consume a personal generation. Global call/token reservations and IP attempt
+counts are never refunded: failures may still incur cost. Cooldowns, duplicate
+request keys, active-request leases and concurrency limits also remain enforced.
+A failed prompt may be retried with a new request key after the cooldown.
+
+Production must use `https://api.scaffolded.app` for `VITE_API_BASE_URL` so the
+API cookie is same-site with `https://scaffolded.app`. All API fetches that
+bootstrap or use a guest session include credentials; CORS allows credentials
+only for the configured frontend origin and exposes `Retry-After`. The cookie
+is signed with the existing `USAGE_HASH_SECRET`; preserve that secret across
+replicas and deployments. Clearing browser cookies creates a new guest identity,
+but does not reset the IP or global spending controls.
+
+Production probes on 2026-11-28 measured three appended forwarding entries on
+both `api.scaffolded.app` and the direct Render hostname. The old `TRUST_PROXY=1`
+selected a proxy address. This service now uses `TRUST_PROXY=3`; forged prefixes
+remain outside the trusted hops. Keep the count explicit, never `true`, and
+re-verify if the ingress topology changes. Privacy-safe blocked-request logs
+record hop counts and whether the resolved IP matches the edge client header; do not log raw IPs, cookies or forwarded headers. Guests no
+longer inherit old IP-based personal usage. Existing global budget totals and
+IP attempt history are retained unchanged. Logs contain
 event type, hashed account/connection IDs, beta/admin traffic type, model, and
 provider usage tokens when returned; they never contain lesson text, email,
 student data, access codes, or API keys.
@@ -119,6 +155,11 @@ CORS configuration. Code validation does not consume generation allowance.
 
 The workflow builds with the correct `/` base path and publishes
 `artifacts/speak-your-lesson/dist/public` automatically.
+
+The build emits real directory entry points for `/planner/`,
+`/classroom-copilot/`, and `/about/`, plus a separate `noindex` `404.html`.
+Keep the generated route files and metadata intact when publishing; copying the
+homepage over `404.html` would undo the distinct missing-page metadata.
 
 ## 5. Local production build
 

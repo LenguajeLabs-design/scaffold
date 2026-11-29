@@ -77,7 +77,13 @@ function isPlanningDiagnosis(value: unknown): value is PlanningDiagnosis {
     typeof diagnosis.languageDemand === "string" &&
     typeof diagnosis.likelyBarrier === "string" &&
     typeof diagnosis.chosenScaffold === "string" &&
-    isStringArray(diagnosis.selectedAlternativeIds)
+    isStringArray(diagnosis.selectedAlternativeIds) &&
+    (diagnosis.judgmentStatus === undefined ||
+      diagnosis.judgmentStatus === "supported" ||
+      diagnosis.judgmentStatus === "provisional") &&
+    ["classroomEvidence", "evidenceToGather", "studentOwnedWork", "fadeWhen", "changeOrIncreaseWhen"].every(
+      (field) => diagnosis[field] === undefined || typeof diagnosis[field] === "string",
+    )
   );
 }
 
@@ -105,7 +111,20 @@ function isLessonPlan(value: unknown): value is LessonPlan {
     stringFields.every((field) => typeof lesson[field] === "string") &&
     isStringArray(lesson.keyVocabulary) &&
     isStringArray(lesson.sentenceFrames) &&
-    isStringArray(lesson.sourcesUsed)
+    isStringArray(lesson.sourcesUsed) &&
+    (lesson.scaffoldSummary === undefined || typeof lesson.scaffoldSummary === "string") &&
+    (lesson.instructionalReasoning === undefined || isInstructionalReasoning(lesson.instructionalReasoning))
+  );
+}
+
+function isInstructionalReasoning(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const reasoning = value as Record<string, unknown>;
+  return (
+    (reasoning.judgmentStatus === "supported" || reasoning.judgmentStatus === "provisional") &&
+    ["classroomEvidence", "likelyBarrier", "evidenceToGather", "studentOwnedWork", "fadeWhen", "changeOrIncreaseWhen"].every(
+      (field) => typeof reasoning[field] === "string",
+    )
   );
 }
 

@@ -13,7 +13,7 @@ export class GenerationServiceError extends Error {
   }
 }
 
-export interface OpenAICallOptions {
+export interface OpenAICallOptions<T> {
   model: string;
   maxTokens: number;
   systemPrompt: string;
@@ -22,8 +22,9 @@ export interface OpenAICallOptions {
   ip: string;
   requestKey: string;
   feature: FeatureKey;
+  validate: (value: unknown) => T;
 }
-export async function callOpenAIForJSON<T>(options: OpenAICallOptions): Promise<T> {
+export async function callOpenAIForJSON<T>(options: OpenAICallOptions<T>): Promise<T> {
   const { model, maxTokens, systemPrompt, userPrompt, actor, feature } = options;
   // UTF-8 bytes conservatively bound text tokens; add allowance for message framing.
   const inputBound = Buffer.byteLength(systemPrompt + userPrompt, "utf8") + 1024;
@@ -31,10 +32,11 @@ export async function callOpenAIForJSON<T>(options: OpenAICallOptions): Promise<
   const reservedTokens = inputBound + maxTokens;
   const fingerprint = privateHash("prompt", JSON.stringify([feature, model, systemPrompt, userPrompt]));
   const requestId = await reserve(actor, privateHash("ip", options.ip), privateHash("key", options.requestKey), fingerprint, reservedTokens);
-  const event = { feature, actor: actor.id, traffic: actor.admin ? "admin_test" as const : "beta" as const, requestId, model };
+  const event = { feature, actor: actor.id, traffic: actor.admin ? "admin_test" as const : "beta" as const, requestId, model, connection: privateHash("ip", options.ip) };
   logUsage({ ...event, event: "reserved", reservedTokens });
   let usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number } | undefined;
   let outcome: "completed" | "failed" = "failed";
+  let failure: unknown;
   try {
     let completion;
     try {
@@ -60,18 +62,26 @@ export async function callOpenAIForJSON<T>(options: OpenAICallOptions): Promise<
     if (!raw) throw new GenerationServiceError("invalid_output");
     let result: T;
     try {
-      result = JSON.parse(raw) as T;
+      result = options.validate(JSON.parse(raw));
     } catch {
       throw new GenerationServiceError("invalid_output");
     }
+    // Finalization is part of success. A DB outage must not turn a later failure
+    // into a charge against the teacher; the durable spend reservation stays.
+    await finish(requestId, "completed", usage);
     outcome = "completed";
     return result;
+  } catch (error) {
+    failure = error;
+    throw error;
   } finally {
     // Never log prompts, output, email, IP, access codes, or provider error bodies.
     // Aggregate token counts are retained for cost monitoring.
-    logUsage({ ...event, event: outcome, reason: outcome === "failed" ? "provider_or_output_error" : undefined,
+    logUsage({ ...event, event: outcome,
+      reason: outcome === "failed" ? failure instanceof GenerationServiceError ? failure.reason : "generation_unavailable" : undefined,
+      providerStatus: failure instanceof GenerationServiceError ? failure.providerStatus : undefined,
       inputTokens: usage?.prompt_tokens, outputTokens: usage?.completion_tokens, totalTokens: usage?.total_tokens });
-    try { await finish(requestId, outcome, usage); }
+    try { if (outcome === "failed") await finish(requestId, "failed", usage); }
     catch { logUsage({ ...event, event: "failed", reason: "usage_finalize_unavailable" }); }
   }
 }

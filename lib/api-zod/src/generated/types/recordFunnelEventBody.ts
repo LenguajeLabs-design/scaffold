@@ -5,10 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { RecordFunnelEventBodyCampaign } from "./recordFunnelEventBodyCampaign";
 import type { RecordFunnelEventBodyEvent } from "./recordFunnelEventBodyEvent";
 import type { RecordFunnelEventBodySurface } from "./recordFunnelEventBodySurface";
 
 export type RecordFunnelEventBody = {
   event: RecordFunnelEventBodyEvent;
   surface: RecordFunnelEventBodySurface;
+  /** Optional campaign slugs only. Never include identities, lesson content, full URLs, or student information. */
+  campaign?: RecordFunnelEventBodyCampaign;
 };

@@ -1,8 +1,19 @@
 import { Router, type IRouter } from "express";
-import { FUNNEL_EVENTS, logFunnel, type FunnelSurface } from "../lib/funnel-logger";
+import {
+  FUNNEL_EVENTS,
+  logFunnel,
+  sanitizeCampaign,
+  type FunnelSurface,
+} from "../lib/funnel-logger";
 
 const router: IRouter = Router();
-const surfaces = new Set<FunnelSurface>(["landing", "planner", "copilot"]);
+const surfaces = new Set<FunnelSurface>([
+  "landing",
+  "planner",
+  "copilot",
+  "lesson_plan_card",
+  "footer",
+]);
 const events = new Set<string>(FUNNEL_EVENTS);
 
 router.post("/events", (req, res) => {
@@ -13,7 +24,12 @@ router.post("/events", (req, res) => {
     return;
   }
 
-  logFunnel(event as (typeof FUNNEL_EVENTS)[number], surface as FunnelSurface);
+  logFunnel(
+    event as (typeof FUNNEL_EVENTS)[number],
+    surface as FunnelSurface,
+    undefined,
+    sanitizeCampaign(req.body?.campaign),
+  );
   res.status(204).end();
 });
 

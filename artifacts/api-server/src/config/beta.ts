@@ -13,6 +13,7 @@ export const beta = {
   // true for a closed beta or private school pilot.
   requireAccessCode: process.env.REQUIRE_ACCESS_CODE === "true",
   dailyLimit: integer("BETA_DAILY_LIMIT", 4),
+  accountDailyLimit: integer("BETA_ACCOUNT_DAILY_LIMIT", 6),
   cooldownSeconds: integer("BETA_COOLDOWN_SECONDS", 30),
   adminCooldownSeconds: integer("ADMIN_COOLDOWN_SECONDS", 3),
   ipDailyLimit: integer("BETA_IP_DAILY_LIMIT", 40),
@@ -25,4 +26,9 @@ export const beta = {
 };
 export const API_TIMEOUT_MS = 90_000;
 export const LEASE_SECONDS = 180;
-export const dailyMessage = `Scaffold is in beta, and you've reached today's allowance of ${beta.dailyLimit} generations. Your allowance resets at midnight UTC. Please contact Federico at forozc1@gmail.com for additional access.`;
+export function dailyLimitFor(actor: { kind: "guest" | "google" }): number {
+  return actor.kind === "google" ? beta.accountDailyLimit : beta.dailyLimit;
+}
+export function dailyMessage(limit: number): string {
+  return `Scaffold is in beta, and you've reached today's allowance of ${limit} successful generations. Your allowance resets at midnight UTC. Please contact Federico at forozc1@gmail.com for additional access.`;
+}

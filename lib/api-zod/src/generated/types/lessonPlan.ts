@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { InstructionalReasoning } from "./instructionalReasoning";
 
 export interface LessonPlan {
   title: string;
@@ -21,6 +22,9 @@ export interface LessonPlan {
   exitTicket: string;
   teacherNotes: string;
   scaffoldPlan: string;
+  /** One complete sentence naming the main support, without truncation */
+  scaffoldSummary?: string;
+  instructionalReasoning?: InstructionalReasoning;
   scaffoldFadingPlan: string;
   formativeAssessment: string;
   sourcesUsed: string[];

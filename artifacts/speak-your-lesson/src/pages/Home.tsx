@@ -1,3 +1,4 @@
+import { generationErrorMessage } from "../lib/generation-error";
 import React, { useEffect, useState, useRef } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -7,6 +8,7 @@ import {
   GenerateLessonPlanBodyGradeLevel,
   GenerateLessonPlanBodyLanguageSupportLevel,
   type LessonPlan,
+  type GenerateLessonPlanBody,
 } from "@workspace/api-client-react";
 import {
   AlertTriangle,
@@ -16,7 +18,6 @@ import {
   BookMarked,
   CheckCircle2,
   ChevronDown,
-  Download,
   FlaskConical,
   Sparkles,
   BookOpenText,
@@ -27,21 +28,18 @@ import {
   MessageSquareQuote,
   Route,
   StickyNote,
-  Layers3,
   TrendingUp,
   ClipboardCheck,
   LibraryBig,
   Copy,
   Check,
   Plus,
-  ListTree,
   ChevronRight,
   Pencil,
   MoreHorizontal,
   Files,
   Share2,
   UserRoundPlus,
-  Mail,
   FileText,
   ClipboardPaste,
   UploadCloud,
@@ -102,7 +100,10 @@ import {
   DEMO_STUDENT_TASK,
 } from "@/data/demo-lesson";
 import { RichText } from "@/components/RichText";
+import { LessonPlanResults } from "@/components/LessonPlanResults";
+import { PrintableLesson } from "@/components/PrintableLesson";
 import { GenerationProgress } from "@/components/GenerationProgress";
+import { FeedbackInvitation } from "@/components/FeedbackInvitation";
 import { trackFunnelEvent } from "@/lib/analytics";
 import {
   isLanguage,
@@ -128,17 +129,18 @@ import {
 
 const MAX_NOTES_CHARS = 2000;
 const MAX_SOURCE_MATERIAL_CHARS = 8000;
-const LANGUAGE_PREFERENCES_KEY = "scaffold-language-preview-v1";
+// The experimental language preview must not change the planner's defaults.
+const LANGUAGE_PREFERENCES_KEY = "scaffold-planner-languages-v1";
 
 function readLanguagePreferences() {
   try {
     const saved = JSON.parse(
       localStorage.getItem(LANGUAGE_PREFERENCES_KEY) ?? "null",
-    ) as { app?: unknown; materials?: unknown } | null;
+    ) as { teacher?: unknown; studentMaterials?: unknown } | null;
     return {
-      teacher: isLanguage(saved?.app) ? saved.app : ("en" as Language),
-      studentMaterials: isLanguage(saved?.materials)
-        ? saved.materials
+      teacher: isLanguage(saved?.teacher) ? saved.teacher : ("en" as Language),
+      studentMaterials: isLanguage(saved?.studentMaterials)
+        ? saved.studentMaterials
         : ("en" as Language),
     };
   } catch {
@@ -185,18 +187,6 @@ function topicFromBrief(brief: string): string {
   return firstThought.slice(0, 90) || "Lesson support";
 }
 
-function compactLessonText(value: string, maxLength = 180): string {
-  const compact = value
-    .split(/\n+/)
-    .map((line) => line.trim().replace(/^(?:[•*\-]|\d+\.)\s+/, ""))
-    .filter(Boolean)
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (compact.length <= maxLength) return compact;
-  return `${compact.slice(0, maxLength).trimEnd()}…`;
-}
-
 interface DisplayedLesson {
   lesson: LessonPlan;
   gradeLevel: string;
@@ -210,20 +200,20 @@ function createPlanningDiagnosis(
   lesson: LessonPlan,
   classroomEvidence?: string,
 ): PlanningDiagnosis {
+  const reasoning = lesson.instructionalReasoning;
   return {
     learningGoal: lesson.integratedUnitGoal || lesson.contentObjective,
     languageDemand: lesson.languageObjective,
-    likelyBarrier: classroomEvidence?.trim() || lesson.teacherNotes,
+    likelyBarrier: reasoning?.likelyBarrier || "No barrier analysis was recorded. Check the task and current classroom evidence before choosing support.",
     chosenScaffold: lesson.scaffoldPlan || lesson.warmUp,
     selectedAlternativeIds: [],
+    judgmentStatus: reasoning?.judgmentStatus,
+    classroomEvidence: reasoning?.classroomEvidence || classroomEvidence?.trim(),
+    evidenceToGather: reasoning?.evidenceToGather,
+    studentOwnedWork: reasoning?.studentOwnedWork,
+    fadeWhen: reasoning?.fadeWhen,
+    changeOrIncreaseWhen: reasoning?.changeOrIncreaseWhen,
   };
-}
-
-function participationFor(lesson: LessonPlan): string {
-  return compactLessonText(
-    lesson.speakingActivity || lesson.warmUp,
-    180,
-  );
 }
 
 interface HomeProps {
@@ -231,383 +221,7 @@ interface HomeProps {
   isDemo: boolean;
 }
 
-// ---------------------------------------------------------------------------
-// Print-only view
-// ---------------------------------------------------------------------------
-function PrintableLesson({ displayed }: { displayed: DisplayedLesson }) {
-  const { lesson, gradeLevel, languageSupportLevel, topic, unitProfile } =
-    displayed;
-  const diagnosis =
-    displayed.planningDiagnosis ?? createPlanningDiagnosis(lesson);
-  const printDate = new Date().toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-
-  const s: Record<string, React.CSSProperties> = {
-    root: {
-      fontFamily: "'Inter', system-ui, sans-serif",
-      fontSize: "11pt",
-      color: "#111",
-      lineHeight: "1.55",
-      maxWidth: "100%",
-    },
-    header: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: "10px",
-      paddingBottom: "10px",
-      borderBottom: "1.5px solid #e2e8f0",
-    },
-    brand: { display: "flex", alignItems: "center", gap: "7px" },
-    brandName: {
-      fontWeight: 600,
-      fontSize: "12pt",
-      color: "#142550",
-      letterSpacing: "-0.01em",
-    },
-    date: { fontSize: "9pt", color: "#64748b" },
-    title: {
-      fontSize: "17pt",
-      fontWeight: 700,
-      color: "#111",
-      margin: "14px 0 6px",
-      lineHeight: "1.25",
-    },
-    meta: {
-      display: "flex",
-      gap: "10px",
-      fontSize: "9pt",
-      color: "#475569",
-      marginBottom: "14px",
-      flexWrap: "wrap" as const,
-    },
-    metaPill: {
-      background: "#f1f5f9",
-      border: "1px solid #e2e8f0",
-      borderRadius: "4px",
-      padding: "2px 8px",
-      fontWeight: 500,
-    },
-    divider: {
-      border: "none",
-      borderTop: "1px solid #e2e8f0",
-      margin: "0 0 14px",
-    },
-    sectionLabel: {
-      fontSize: "7.5pt",
-      fontWeight: 700,
-      textTransform: "uppercase" as const,
-      letterSpacing: "0.08em",
-      color: "#64748b",
-      marginBottom: "4px",
-    },
-    sectionBody: {
-      fontSize: "10.5pt",
-      color: "#1e293b",
-      margin: 0,
-      whiteSpace: "pre-wrap" as const,
-    },
-    grid2: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" },
-    box: {
-      border: "1px solid #e2e8f0",
-      borderRadius: "6px",
-      padding: "10px 12px",
-    },
-    vocabRow: { display: "flex", flexWrap: "wrap" as const, gap: "6px" },
-    vocabPill: {
-      background: "#eff6ff",
-      border: "1px solid #bfdbfe",
-      borderRadius: "4px",
-      padding: "2px 8px",
-      fontSize: "10pt",
-      fontWeight: 500,
-      color: "#1e40af",
-    },
-    frameItem: {
-      display: "flex",
-      gap: "8px",
-      alignItems: "flex-start",
-      marginBottom: "5px",
-    },
-    frameNum: {
-      minWidth: "18px",
-      height: "18px",
-      borderRadius: "50%",
-      background: "#142550",
-      color: "#fff",
-      fontSize: "8pt",
-      fontWeight: 700,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      flexShrink: 0,
-      marginTop: "1px",
-    },
-    stepBadge: {
-      display: "inline-flex",
-      alignItems: "center",
-      justifyContent: "center",
-      width: "18px",
-      height: "18px",
-      borderRadius: "3px",
-      background: "#142550",
-      color: "#fff",
-      fontSize: "8pt",
-      fontWeight: 700,
-      marginRight: "6px",
-      flexShrink: 0,
-    },
-    stepTitle: {
-      fontWeight: 600,
-      fontSize: "10.5pt",
-      color: "#111",
-      display: "flex",
-      alignItems: "center",
-      marginBottom: "4px",
-    },
-  };
-
-  return (
-    <div className="hidden print:block" style={s.root}>
-      <div style={s.header}>
-        <div style={s.brand}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M3 21 L3 16 L9 16 L9 11 L15 11 L15 6 L21 6"
-              stroke="#142550"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M3 21 L21 21"
-              stroke="#142550"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span style={s.brandName}>Scaffold</span>
-        </div>
-        <span style={s.date}>Generated {printDate}</span>
-      </div>
-      <h1 style={s.title}>{lesson.title}</h1>
-      <div style={s.meta}>
-        <span style={s.metaPill}>{gradeLevel}</span>
-        <span style={s.metaPill}>Support Level {languageSupportLevel}</span>
-        {topic && <span style={s.metaPill}>{topic}</span>}
-        {unitProfile && <span style={s.metaPill}>{unitProfile}</span>}
-      </div>
-      <hr style={s.divider} />
-      <div style={{ ...s.box, marginBottom: "12px", background: "#f8fafc" }}>
-        <div style={s.sectionLabel}>Planning Diagnosis — Teacher Review</div>
-        <p style={s.sectionBody}>
-          <strong>Learning goal (preserve target): </strong>
-          {diagnosis.learningGoal}
-        </p>
-        <p style={{ ...s.sectionBody, marginTop: "5px" }}>
-          <strong>Language demand: </strong>
-          {diagnosis.languageDemand}
-        </p>
-        <p style={{ ...s.sectionBody, marginTop: "5px" }}>
-          <strong>Likely barrier: </strong>
-          {diagnosis.likelyBarrier}
-        </p>
-        <p style={{ ...s.sectionBody, marginTop: "5px" }}>
-          <strong>Chosen scaffold: </strong>
-          {diagnosis.chosenScaffold}
-        </p>
-        <p style={{ ...s.sectionBody, marginTop: "5px" }}>
-          <strong>Participation: </strong>
-          {participationFor(lesson)}
-        </p>
-      </div>
-      {lesson.integratedUnitGoal && (
-        <div style={{ ...s.box, marginBottom: "12px", background: "#f8fafc" }}>
-          <div style={s.sectionLabel}>Integrated Unit Goal</div>
-          <p style={s.sectionBody}>{lesson.integratedUnitGoal}</p>
-        </div>
-      )}
-      <div style={{ ...s.grid2, marginBottom: "12px" }}>
-        <div style={s.box}>
-          <div style={s.sectionLabel}>Content Objective</div>
-          <p style={s.sectionBody}>{lesson.contentObjective}</p>
-        </div>
-        <div style={s.box}>
-          <div style={s.sectionLabel}>Language Objective</div>
-          <p style={s.sectionBody}>{lesson.languageObjective}</p>
-        </div>
-      </div>
-      {(lesson.languageFunctionObjective ||
-        lesson.languageFeatureObjective) && (
-        <div style={{ ...s.grid2, marginBottom: "12px" }}>
-          <div style={s.box}>
-            <div style={s.sectionLabel}>Language Function</div>
-            <p style={s.sectionBody}>{lesson.languageFunctionObjective}</p>
-          </div>
-          <div style={s.box}>
-            <div style={s.sectionLabel}>Language Feature</div>
-            <p style={s.sectionBody}>{lesson.languageFeatureObjective}</p>
-          </div>
-        </div>
-      )}
-      <div style={{ ...s.box, marginBottom: "12px" }}>
-        <div style={s.sectionLabel}>Key Vocabulary</div>
-        <div style={s.vocabRow}>
-          {lesson.keyVocabulary.map((v: string, i: number) => (
-            <span key={i} style={s.vocabPill}>
-              {v}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div style={{ ...s.box, marginBottom: "12px", background: "#f8fafc" }}>
-        <div style={s.sectionLabel}>Sentence Frames</div>
-        {lesson.sentenceFrames.map((frame: string, i: number) => (
-          <div key={i} style={s.frameItem}>
-            <div style={s.frameNum}>{i + 1}</div>
-            <span style={s.sectionBody}>{frame}</span>
-          </div>
-        ))}
-      </div>
-      <div style={{ ...s.sectionLabel, marginBottom: "8px" }}>Lesson Flow</div>
-      {[
-        { step: "1", label: "Warm-Up", content: lesson.warmUp },
-        { step: "2", label: "Main Activity", content: lesson.mainActivity },
-        {
-          step: "3",
-          label: "Speaking Activity",
-          content: lesson.speakingActivity,
-        },
-        { step: "4", label: "Exit Ticket", content: lesson.exitTicket },
-      ].map(({ step, label, content }) => (
-        <div key={step} style={{ ...s.box, marginBottom: "8px" }}>
-          <div style={s.stepTitle}>
-            <span style={s.stepBadge}>{step}</span>
-            {label}
-          </div>
-          <p style={s.sectionBody}>{content}</p>
-        </div>
-      ))}
-      <div style={{ ...s.box, marginTop: "4px", background: "#f8fafc" }}>
-        <div style={s.sectionLabel}>Teacher Notes</div>
-        <p style={s.sectionBody}>{lesson.teacherNotes}</p>
-      </div>
-      {lesson.scaffoldPlan && (
-        <div style={{ ...s.box, marginTop: "8px" }}>
-          <div style={s.sectionLabel}>Scaffold Plan</div>
-          <p style={s.sectionBody}>{lesson.scaffoldPlan}</p>
-        </div>
-      )}
-      {lesson.scaffoldFadingPlan && (
-        <div style={{ ...s.box, marginTop: "8px" }}>
-          <div style={s.sectionLabel}>Scaffold Fading</div>
-          <p style={s.sectionBody}>{lesson.scaffoldFadingPlan}</p>
-        </div>
-      )}
-      {lesson.formativeAssessment && (
-        <div style={{ ...s.box, marginTop: "8px" }}>
-          <div style={s.sectionLabel}>Formative Assessment</div>
-          <p style={s.sectionBody}>{lesson.formativeAssessment}</p>
-        </div>
-      )}
-      {lesson.sourcesUsed?.length > 0 && (
-        <div style={{ ...s.box, marginTop: "8px" }}>
-          <div style={s.sectionLabel}>Planning Basis</div>
-          <p style={s.sectionBody}>
-            {`Scaffold instructional guidance at Language Support Level ${languageSupportLevel}${
-              unitProfile ? ` and ${unitProfile}` : ""
-            }.`}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Main page
-// ---------------------------------------------------------------------------
-function GuidanceDetails({
-  icon: Icon,
-  title,
-  description,
-  content,
-  tone,
-  copied,
-  onCopy,
-  isEditing,
-  onChange,
-}: {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  content?: string;
-  tone: string;
-  copied: boolean;
-  onCopy: () => void;
-  isEditing: boolean;
-  onChange: (value: string) => void;
-}) {
-  if (!content && !isEditing) return null;
-
-  return (
-    <details className="scaffold-guidance group border-t border-border/70 first:border-t-0">
-      <summary className="flex min-h-20 cursor-pointer list-none items-center gap-3 px-4 py-4 transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden sm:px-5">
-        <span
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${tone}`}
-          aria-hidden="true"
-        >
-          <Icon className="h-4 w-4" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-foreground">
-            {title}
-          </span>
-          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground sm:text-sm">
-            {description}
-          </span>
-        </span>
-        <ChevronDown
-          className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
-          aria-hidden="true"
-        />
-      </summary>
-      <div className="px-5 pb-5 pl-[4.25rem] text-sm leading-relaxed text-muted-foreground">
-        <div className="mb-2 flex justify-end">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-9 min-h-9 gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-            onClick={onCopy}
-            aria-label={`Copy ${title}`}
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-[var(--brand-teal-strong)]" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            {copied ? "Copied" : "Copy"}
-          </Button>
-        </div>
-        {isEditing ? (
-          <Textarea
-            value={content}
-            onChange={(event) => onChange(event.target.value)}
-            aria-label={`Edit ${title}`}
-            className="min-h-32 resize-y bg-background text-sm leading-relaxed text-foreground"
-          />
-        ) : (
-          <RichText text={content ?? ""} />
-        )}
-      </div>
-    </details>
-  );
-}
-
+// Shared plan actions and teacher-review controls.
 function formatLessonForCopy(displayed: DisplayedLesson): string {
   const lesson = displayed.lesson;
   const diagnosis =
@@ -628,6 +242,14 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
       ? `LANGUAGE FEATURE\n${lesson.languageFeatureObjective}`
       : null,
     `PLANNING DIAGNOSIS\nLearning goal (preserve target): ${diagnosis.learningGoal}\n\nLanguage demand: ${diagnosis.languageDemand}\n\nLikely barrier: ${diagnosis.likelyBarrier}\n\nChosen scaffold: ${diagnosis.chosenScaffold}`,
+    `EVIDENCE JUDGMENT\n${diagnosis.judgmentStatus === "supported" ? "Linked to supplied observations; teacher review required." : diagnosis.judgmentStatus === "provisional" ? "Provisional; check the barrier." : "Not recorded in this saved plan."}`,
+    ...([
+      ["classroomEvidence", "CLASSROOM EVIDENCE"],
+      ["evidenceToGather", "EVIDENCE TO GATHER"],
+      ["studentOwnedWork", "WHAT STUDENTS OWN"],
+      ["fadeWhen", "FADE SUPPORT WHEN"],
+      ["changeOrIncreaseWhen", "CHANGE OR INCREASE SUPPORT WHEN"],
+    ] as const).map(([key, label]) => diagnosis[key] ? `${label}\n${diagnosis[key]}` : null),
     diagnosis.selectedAlternativeIds.length > 0
       ? `KEPT SUPPORT ALTERNATIVES\n${SCAFFOLD_ALTERNATIVES.filter((alternative) => diagnosis.selectedAlternativeIds.includes(alternative.id)).map((alternative) => alternative.title).join("\n")}`
       : null,
@@ -648,34 +270,6 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
   ]
     .filter((section): section is string => Boolean(section))
     .join("\n\n");
-}
-
-function CopyAction({
-  copied,
-  label,
-  onClick,
-}: {
-  copied: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      className="h-9 min-h-9 gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-      onClick={onClick}
-      aria-label={`Copy ${label}`}
-    >
-      {copied ? (
-        <Check className="h-3.5 w-3.5 text-[var(--brand-teal-strong)]" />
-      ) : (
-        <Copy className="h-3.5 w-3.5" />
-      )}
-      {copied ? "Copied" : "Copy"}
-    </Button>
-  );
 }
 
 function PlanningDiagnosisCard({
@@ -762,6 +356,24 @@ function PlanningDiagnosisCard({
         </Button>
       </CardHeader>
       <CardContent className="space-y-5 px-5 pb-5 sm:px-6 sm:pb-6">
+        <div className="space-y-2 rounded-xl border border-border bg-background/80 p-4">
+          <p className="text-sm font-semibold text-foreground">
+            {diagnosis.judgmentStatus === "supported"
+              ? "Linked to supplied observations"
+              : diagnosis.judgmentStatus === "provisional"
+                ? "Provisional — check the barrier"
+                : "Evidence judgment not recorded"}
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {diagnosis.judgmentStatus
+              ? "This is a generated interpretation for your review. It does not verify effectiveness or determine a learner’s proficiency."
+              : "This saved plan has no recorded evidence judgment. Review it against current classroom observations before adapting the support."}
+          </p>
+          <p className="pt-1 text-xs font-semibold text-foreground">Classroom evidence to review</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {diagnosis.classroomEvidence || "No separate classroom evidence was recorded with this plan."}
+          </p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {fields.map(({ key, label, tone, preserveTarget }) => (
             <div key={key} className={`rounded-xl border p-4 ${tone}`}>
@@ -788,6 +400,26 @@ function PlanningDiagnosisCard({
               ) : (
                 <p className="text-sm leading-relaxed text-foreground">
                   {diagnosis[key]}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-4 border-t border-border/70 pt-4">
+          {([
+            ["evidenceToGather", "Evidence to gather"],
+            ["studentOwnedWork", "What students own"],
+            ["fadeWhen", "Fade support when"],
+            ["changeOrIncreaseWhen", "Change or increase support when"],
+          ] as const).map(([key, label]) => (
+            <div key={key}>
+              <p className="mb-1 text-sm font-semibold text-foreground">{label}</p>
+              {isEditing ? (
+                <Textarea value={diagnosis[key] ?? ""} onChange={(event) => onChange({ [key]: event.target.value })} aria-label={`Edit ${label.toLowerCase()}`} className="min-h-20" />
+              ) : (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {diagnosis[key] || "Not recorded in this saved plan. Review with your current classroom evidence."}
                 </p>
               )}
             </div>
@@ -1029,17 +661,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   );
   useEffect(() => {
     try {
-      const saved = JSON.parse(
-        localStorage.getItem(LANGUAGE_PREFERENCES_KEY) ?? "{}",
-      ) as Record<string, unknown>;
       localStorage.setItem(
         LANGUAGE_PREFERENCES_KEY,
-        JSON.stringify({
-          ...saved,
-          app: languagePreferences.teacher,
-          guidance: languagePreferences.teacher,
-          materials: languagePreferences.studentMaterials,
-        }),
+        JSON.stringify(languagePreferences),
       );
     } catch {
       // The planner remains usable if browser storage is unavailable.
@@ -1052,17 +676,21 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     ) {
       return;
     }
-    setDisplayed((current) =>
-      current
-        ? {
-            ...current,
-            lesson: getPreviewLessonPlan(
-              languagePreferences.teacher,
-              languagePreferences.studentMaterials,
-            ),
-          }
-        : current,
-    );
+    setDisplayed((current) => {
+      if (!current) return current;
+      const lesson = getPreviewLessonPlan(
+        languagePreferences.teacher,
+        languagePreferences.studentMaterials,
+      );
+      return {
+        ...current,
+        lesson,
+        planningDiagnosis: {
+          ...createPlanningDiagnosis(lesson, DEMO_CLASSROOM_PROBLEM),
+          selectedAlternativeIds: current.planningDiagnosis?.selectedAlternativeIds ?? [],
+        },
+      };
+    });
   }, [isDemo, languagePreferences]);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -1078,6 +706,41 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       sourceMaterial: "",
     },
   });
+  const [recoverableDraft, setRecoverableDraft] = useState<
+    z.infer<typeof formSchema> | null
+  >(null);
+  const [planningNotice, setPlanningNotice] = useState<string | null>(null);
+
+  function matchFormToPlan(plan: DisplayedLesson) {
+    const draft = form.getValues();
+    if (draft.notes.trim() || draft.sourceMaterial?.trim()) {
+      setRecoverableDraft({ ...draft });
+    }
+    form.reset({
+      gradeLevel: plan.gradeLevel as GenerateLessonPlanBodyGradeLevel,
+      languageSupportLevel:
+        plan.languageSupportLevel as GenerateLessonPlanBodyLanguageSupportLevel,
+      topic: plan.topic,
+      notes: "",
+      sourceMaterial: "",
+    });
+    setPlanningNotice(
+      "Planning settings match the opened plan. Add current classroom evidence to create an adapted plan.",
+    );
+  }
+
+  function restoreUnfinishedDraft() {
+    if (!recoverableDraft) return;
+    form.reset(recoverableDraft);
+    setRecoverableDraft(null);
+    setPlanningNotice("Your unfinished draft has been restored.");
+    setDisplayed(null);
+    setSavedId(null);
+    setIsSharedPlan(false);
+    setIsEditing(false);
+    setIsEditingDiagnosis(false);
+    clearSharedPlanFromUrl(true);
+  }
 
   const notesValue = form.watch("notes");
   const notesLength = notesValue.length;
@@ -1086,13 +749,18 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
 
   const {
     mutate: generateLessonPlan,
-    data: result,
     isPending,
     isError,
     error,
-  } = useGenerateLessonPlan();
+  } = useGenerateLessonPlan({
+    mutation: {
+      onSuccess: (lesson, variables) =>
+        handleGeneratedLesson(lesson, variables.data),
+    },
+  });
   const [displayed, setDisplayed] = useState<DisplayedLesson | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [feedbackPlanId, setFeedbackPlanId] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [renamingLesson, setRenamingLesson] = useState<SavedLesson | null>(
     null,
@@ -1152,6 +820,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         return;
       }
       setDisplayed(shared);
+      matchFormToPlan(shared);
       setSavedId(null);
       setIsEditing(false);
       setIsSharedPlan(true);
@@ -1314,6 +983,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     setIsSharedPlan(false);
     setShareError(false);
     clearSharedPlanFromUrl(true);
+    setPlanningNotice(null);
     if (isDemo) {
       setSavedId(null);
       setDisplayed({
@@ -1336,6 +1006,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       return;
     }
     setSavedId(null);
+    setDisplayed(null);
     generateLessonPlan({
       data: {
         ...values,
@@ -1346,14 +1017,29 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     });
   }
 
-  useEffect(() => {
-    if (!result) return;
-    const vals = form.getValues() as {
-      gradeLevel: string;
-      languageSupportLevel: string;
-      topic: string;
-      notes: string;
-    };
+  function handleGeneratedLesson(result: LessonPlan, vals: GenerateLessonPlanBody) {
+    const currentDraft = form.getValues();
+    if (
+      currentDraft.gradeLevel !== vals.gradeLevel ||
+      currentDraft.languageSupportLevel !== vals.languageSupportLevel ||
+      currentDraft.topic !== vals.topic ||
+      currentDraft.notes !== vals.notes ||
+      (currentDraft.sourceMaterial ?? "") !== (vals.sourceMaterial ?? "")
+    ) {
+      // Browsing a saved plan clears its unsaved inputs. Keep the draft that
+      // browsing already preserved rather than replacing it with that blank form.
+      if (currentDraft.notes.trim() || currentDraft.sourceMaterial?.trim()) {
+        setRecoverableDraft({ ...currentDraft });
+      }
+      form.reset({
+        gradeLevel: vals.gradeLevel,
+        languageSupportLevel: vals.languageSupportLevel,
+        topic: vals.topic,
+        notes: vals.notes,
+        sourceMaterial: vals.sourceMaterial ?? "",
+      });
+      setPlanningNotice("This plan uses the settings you submitted. Your unfinished changes are available to restore.");
+    }
     const planningDiagnosis = createPlanningDiagnosis(result, vals.notes);
     const id = save(result, {
       gradeLevel: vals.gradeLevel,
@@ -1362,6 +1048,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       planningDiagnosis,
     });
     setSavedId(id);
+    setFeedbackPlanId(id);
+    trackFunnelEvent("lesson_generated", "planner");
     trackFunnelEvent("plan_saved", "planner");
     setDisplayed({
       lesson: result,
@@ -1395,7 +1083,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         .querySelector('[data-testid="section-results"]')
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 50);
-  }, [result]);
+  }
 
   // Parse cooldown from API error
   useEffect(() => {
@@ -1414,6 +1102,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     setShareError(false);
     clearSharedPlanFromUrl(true);
     setSavedId(entry.id);
+    setIsEditingDiagnosis(false);
+    matchFormToPlan(entry);
     setDisplayed({
       lesson: entry.lesson,
       gradeLevel: entry.gradeLevel,
@@ -1464,11 +1154,23 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
 
   function updateLesson(changes: Partial<LessonPlan>) {
     if (!displayed) return;
-    const lesson = { ...displayed.lesson, ...changes };
-    setDisplayed({ ...displayed, lesson });
-    if (savedId) {
-      update(savedId, { lesson, title: lesson.title });
+    const previous = displayed.lesson;
+    const lesson = { ...previous, ...changes };
+    if (changes.scaffoldPlan !== undefined && changes.scaffoldPlan !== previous.scaffoldPlan && changes.scaffoldSummary === undefined) {
+      lesson.scaffoldSummary = undefined;
     }
+    const oldDiagnosis = displayed.planningDiagnosis ?? createPlanningDiagnosis(previous);
+    const planningDiagnosis = {
+      ...oldDiagnosis,
+      learningGoal: oldDiagnosis.learningGoal === (previous.integratedUnitGoal || previous.contentObjective)
+        ? lesson.integratedUnitGoal || lesson.contentObjective : oldDiagnosis.learningGoal,
+      languageDemand: oldDiagnosis.languageDemand === previous.languageObjective
+        ? lesson.languageObjective : oldDiagnosis.languageDemand,
+      chosenScaffold: oldDiagnosis.chosenScaffold === (previous.scaffoldPlan || previous.warmUp)
+        ? lesson.scaffoldPlan || lesson.warmUp : oldDiagnosis.chosenScaffold,
+    };
+    setDisplayed({ ...displayed, lesson, planningDiagnosis });
+    if (savedId) update(savedId, { lesson, title: lesson.title, planningDiagnosis });
   }
 
   function updatePlanningDiagnosis(changes: Partial<PlanningDiagnosis>) {
@@ -1543,6 +1245,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       sourceMaterial: "",
     });
     setDisplayed(null);
+    setPlanningNotice(null);
     setSavedId(null);
     setIsEditing(false);
     setIsEditingDiagnosis(false);
@@ -1586,40 +1289,27 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     languagePreferences.studentMaterials,
   );
 
-  const apiError = error as {
-    data?: { error?: string; code?: string };
-  };
-  const isScopeRedirect = apiError?.data?.code === "off_topic";
-  const rawErrorMsg: string | null = isError
-    ? (apiError?.data?.error ??
-      (error as Error)?.message ??
-      "Failed to generate lesson plan. Please try again.")
-    : null;
-
-  // API responses include useful, actionable messages such as a beta allowance
-  // or cooldown. Only replace a genuine browser/network failure with the
-  // connection guidance; words like "reached" also occur in server messages.
-  const isNetworkError =
-    !apiError?.data?.error &&
-    /network|failed to fetch|fetch failed|connection/i.test(rawErrorMsg ?? "");
-
-  const errorMsg = rawErrorMsg
-    ? isScopeRedirect
-      ? rawErrorMsg
-      : isNetworkError
-        ? "We couldn’t reach the lesson service. Check your connection and try again."
-        : rawErrorMsg
-    : null;
+  const errorMsg = isError ? generationErrorMessage(error) : null;
   const displayedDiagnosis = displayed
     ? displayed.planningDiagnosis ?? createPlanningDiagnosis(displayed.lesson)
     : undefined;
 
   return (
     <div className="planner-page text-foreground">
-      {displayed && <PrintableLesson displayed={displayed} />}
+      {displayed && <PrintableLesson displayed={displayed} diagnosis={displayed.planningDiagnosis ?? createPlanningDiagnosis(displayed.lesson)} />}
 
       <main className="mx-auto max-w-5xl space-y-10 px-5 py-10 sm:space-y-12 sm:py-16 print:hidden">
         <section className="mx-auto max-w-4xl" aria-labelledby="home-heading">
+          {(planningNotice || recoverableDraft) && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm" role="status">
+              {planningNotice && <p className="max-w-2xl text-muted-foreground">{planningNotice}</p>}
+              {recoverableDraft && (
+                <Button type="button" variant="outline" size="sm" onClick={restoreUnfinishedDraft}>
+                  Restore unfinished draft
+                </Button>
+              )}
+            </div>
+          )}
           <div className="mb-5 flex justify-end">
             {lessons.length > 0 && (
               <Button
@@ -2812,719 +2502,36 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         {displayed && (
           <section
             data-testid="section-results"
-            className="scroll-mt-28 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500"
+            className="lesson-results"
           >
-            <div
-              className="flex items-start gap-3 rounded-2xl border border-[var(--brand-teal)]/35 bg-[var(--brand-teal)]/10 px-4 py-3.5 text-[var(--brand-teal-strong)]"
-              role="status"
-              aria-live="polite"
-            >
-              <CheckCircle2
-                className="mt-0.5 h-5 w-5 shrink-0"
-                aria-hidden="true"
-              />
-              <div>
-                <p className="text-sm font-semibold">
-                  {isSharedPlan
-                    ? "A lesson plan was shared with you"
-                    : "Your lesson plan is ready"}
-                </p>
-                <p className="mt-0.5 text-sm leading-relaxed">
-                  {isSharedPlan
-                    ? "Review the plan, then save your own copy before making changes."
-                    : "Review the supports below, adapt them for your learners, and print when you’re ready."}
-                </p>
-              </div>
-            </div>
-            {isDemo && !isSharedPlan && (
-              <ActivationSummary
-                displayed={displayed}
-                isDemo
-                onUseWithLesson={useSampleWithLesson}
-              />
-            )}
-            <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--brand-blue-strong)]">
-                  Ready to use
-                </p>
-                {isEditing ? (
-                  <Input
-                    value={displayed.lesson.title}
-                    onChange={(event) =>
-                      updateLesson({ title: event.target.value })
-                    }
-                    aria-label="Edit lesson title"
-                    className="h-11 max-w-xl bg-card text-lg font-semibold"
-                  />
-                ) : (
-                  <h2 className="text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl">
-                    {displayed.lesson.title}
-                  </h2>
-                )}
-                <div className="flex flex-wrap gap-2 mt-2 items-center">
-                  <Badge variant="secondary" className="text-xs font-medium">
-                    {displayed.gradeLevel}
-                  </Badge>
-                  <Badge variant="outline" className="text-xs font-medium">
-                    Student support: Level {displayed.languageSupportLevel}
-                  </Badge>
-                  {displayed.unitProfile && (
-                    <Badge
-                      variant="outline"
-                      className="text-xs font-medium border-primary/20 bg-primary/5 text-primary"
-                    >
-                      {displayed.unitProfile}
-                    </Badge>
-                  )}
-                  {isSharedPlan && (
-                    <Badge
-                      variant="outline"
-                      className="border-[var(--brand-blue)]/30 bg-[var(--brand-blue)]/10 text-xs font-medium text-[var(--brand-blue-strong)]"
-                    >
-                      Shared
-                    </Badge>
-                  )}
-                  {isDemo && !isSharedPlan && (
-                    <Badge
-                      variant="outline"
-                      className="text-xs font-medium text-amber-700 border-amber-200 bg-amber-50"
-                    >
-                      Sample
-                    </Badge>
-                  )}
-                  {savedId && (
-                    <span className="inline-flex items-center gap-1 text-xs text-[var(--brand-teal-strong)] font-medium">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-teal-strong)]" />
-                      {isEditing ? "Saved automatically" : "Saved to library"}
-                    </span>
-                  )}
-                </div>
-                <div className="mt-4 grid max-w-3xl gap-2.5 sm:grid-cols-2">
-                  <div className="rounded-xl border border-[var(--brand-teal)]/20 bg-[var(--brand-teal)]/10 px-3.5 py-3">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-teal-strong)]">
-                      Goal
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-foreground">
-                      {compactLessonText(displayed.lesson.contentObjective)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-[var(--brand-purple)]/20 bg-[var(--brand-purple)]/10 px-3.5 py-3">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-purple-strong)]">
-                      Use this support
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-foreground">
-                      {compactLessonText(displayedDiagnosis?.chosenScaffold ?? displayed.lesson.scaffoldPlan)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
-                {isSharedPlan && !savedId && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="min-h-10 flex-1 gap-1.5 font-medium sm:flex-none"
-                    onClick={saveSharedCopy}
-                  >
-                    <UserRoundPlus className="h-3.5 w-3.5" />
-                    Save my copy
-                  </Button>
-                )}
-                {(!isSharedPlan || savedId) && (
-                  <Button
-                    type="button"
-                    variant={isEditing ? "default" : "outline"}
-                    size="sm"
-                    className="min-h-10 flex-1 gap-1.5 font-medium sm:flex-none"
-                    onClick={toggleEditing}
-                  >
-                    {isEditing ? (
-                      <Check className="h-3.5 w-3.5" />
-                    ) : (
-                      <Pencil className="h-3.5 w-3.5" />
-                    )}
-                    {isEditing ? "Done" : "Edit"}
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-10 flex-1 gap-1.5 font-medium sm:flex-none"
-                  onClick={() =>
-                    copySection("full-plan", formatLessonForCopy(displayed))
-                  }
-                >
-                  {copiedSection === "full-plan" ? (
-                    <Check className="h-3.5 w-3.5 text-[var(--brand-teal-strong)]" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  {copiedSection === "full-plan" ? "Copied" : "Copy plan"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-10 flex-1 gap-1.5 font-medium sm:flex-none"
-                  onClick={shareCurrentPlan}
-                >
-                  <Share2 className="h-3.5 w-3.5" />
-                  Share
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-10 flex-1 gap-1.5 font-medium sm:flex-none"
-                  onClick={() => window.print()}
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Print
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="min-h-10 flex-1 gap-1.5 font-medium text-muted-foreground sm:flex-none"
-                  onClick={startNewPlan}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  New plan
-                </Button>
-              </div>
-            </div>
-
-            {isEditing && (
-              <div
-                className="flex items-start gap-3 rounded-2xl border border-[var(--brand-purple)]/25 bg-[var(--brand-purple)]/10 px-4 py-3 text-sm text-foreground"
-                role="status"
-              >
-                <Pencil
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-purple-strong)]"
-                  aria-hidden="true"
+            <LessonPlanResults
+              displayed={displayed}
+              diagnosis={displayedDiagnosis!}
+              isDemo={isDemo}
+              isSharedPlan={isSharedPlan}
+              savedId={savedId}
+              isEditing={isEditing}
+              copiedSection={copiedSection}
+              onCopy={copySection}
+              onCopyPlan={() => copySection("full-plan", formatLessonForCopy(displayed))}
+              onUpdateLesson={updateLesson}
+              onToggleEditing={toggleEditing}
+              onShare={shareCurrentPlan}
+              onPrint={() => window.print()}
+              onNewPlan={startNewPlan}
+              onSaveSharedCopy={saveSharedCopy}
+              rationale={
+                <PlanningDiagnosisCard
+                  diagnosis={displayedDiagnosis!}
+                  isEditing={isEditingDiagnosis}
+                  onToggleEditing={() => setIsEditingDiagnosis((current) => !current)}
+                  onChange={updatePlanningDiagnosis}
                 />
-                <p>
-                  Edit the plan below. Changes save automatically in this
-                  browser.
-                </p>
-              </div>
-            )}
-
-            <nav
-              aria-label="Lesson plan sections"
-              className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
-            >
-              <span className="flex shrink-0 items-center px-2 text-xs font-medium text-muted-foreground">
-                <ListTree className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                Jump to
-              </span>
-              {[
-                ["#plan-supports", "Language supports"],
-                ["#lesson-flow", "Lesson flow"],
-                ["#plan-assessment", "Next steps"],
-              ].map(([href, label]) => (
-                <a
-                  key={href}
-                  href={href}
-                  className="shrink-0 rounded-full border border-border bg-card px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {label}
-                </a>
-              ))}
-            </nav>
-
-            {isEditing && (
-              <Card className="border border-primary/20 bg-primary/[0.035] shadow-none">
-                <CardHeader className="pb-2 pt-4 px-4">
-                  <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-                    <Target className="h-4 w-4" aria-hidden="true" />
-                    Integrated Unit Goal
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="px-4 pb-4 text-sm leading-relaxed">
-                  {isEditing ? (
-                    <Textarea
-                      value={displayed.lesson.integratedUnitGoal}
-                      onChange={(event) =>
-                        updateLesson({ integratedUnitGoal: event.target.value })
-                      }
-                      aria-label="Edit integrated unit goal"
-                      className="min-h-24 resize-y bg-background"
-                    />
-                  ) : (
-                    displayed.lesson.integratedUnitGoal
-                  )}
-                </CardContent>
-              </Card>
-            )}
-
-            {isEditing && (
-            <Card id="plan-overview" className="lesson-card scroll-mt-24">
-              <CardHeader className="flex flex-row items-start justify-between gap-3 px-5 pb-4 pt-5">
-                <div>
-                  <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
-                    <BookOpenCheck
-                      className="h-4 w-4 text-[var(--brand-teal-strong)]"
-                      aria-hidden="true"
-                    />
-                    At a glance
-                  </CardTitle>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    The learning and language goals for this lesson.
-                  </p>
-                </div>
-                <CopyAction
-                  copied={copiedSection === "overview"}
-                  label="lesson overview"
-                  onClick={() =>
-                    copySection(
-                      "overview",
-                      `Content objective\n${displayed.lesson.contentObjective}\n\nLanguage objective\n${displayed.lesson.languageObjective}`,
-                    )
-                  }
-                />
-              </CardHeader>
-              <CardContent className="space-y-4 px-5 pb-5">
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="rounded-2xl border border-[var(--brand-teal)]/25 bg-[var(--brand-teal)]/10 p-4">
-                    <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--brand-teal-strong)]">
-                      <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
-                      Content objective
-                    </p>
-                    {isEditing ? (
-                      <Textarea
-                        value={displayed.lesson.contentObjective}
-                        onChange={(event) =>
-                          updateLesson({ contentObjective: event.target.value })
-                        }
-                        aria-label="Edit content objective"
-                        className="min-h-28 resize-y border-[var(--brand-teal)]/30 bg-background/80 text-sm leading-relaxed"
-                      />
-                    ) : (
-                      <p className="text-sm leading-relaxed text-foreground">
-                        {displayed.lesson.contentObjective}
-                      </p>
-                    )}
-                  </div>
-                  <div className="rounded-2xl border border-[var(--brand-purple)]/25 bg-[var(--brand-purple)]/10 p-4">
-                    <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--brand-purple-strong)]">
-                      <Languages className="h-4 w-4" aria-hidden="true" />
-                      Language objective
-                    </p>
-                    {isEditing ? (
-                      <Textarea
-                        value={displayed.lesson.languageObjective}
-                        onChange={(event) =>
-                          updateLesson({
-                            languageObjective: event.target.value,
-                          })
-                        }
-                        aria-label="Edit language objective"
-                        className="min-h-28 resize-y border-[var(--brand-purple)]/30 bg-background/80 text-sm leading-relaxed"
-                      />
-                    ) : (
-                      <p className="text-sm leading-relaxed text-foreground">
-                        {displayed.lesson.languageObjective}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                  <span className="rounded-full bg-muted px-3 py-1.5">
-                    4 lesson stages
-                  </span>
-                  <span className="rounded-full bg-muted px-3 py-1.5">
-                    {displayed.lesson.keyVocabulary.length} vocabulary words
-                  </span>
-                  <span className="rounded-full bg-muted px-3 py-1.5">
-                    {displayed.lesson.sentenceFrames.length} sentence frames
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-            )}
-
-            {isEditing &&
-              (displayed.lesson.languageFunctionObjective ||
-                displayed.lesson.languageFeatureObjective) && (
-              <div className="grid md:grid-cols-2 gap-4">
-                <Card className="lesson-card lesson-card--blue">
-                  <CardHeader className="pb-2 pt-4 px-4">
-                    <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      <Languages
-                        className="h-4 w-4 text-[var(--brand-blue-strong)]"
-                        aria-hidden="true"
-                      />
-                      Language Function
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4 text-sm leading-relaxed">
-                    {isEditing ? (
-                      <Textarea
-                        value={displayed.lesson.languageFunctionObjective}
-                        onChange={(event) =>
-                          updateLesson({
-                            languageFunctionObjective: event.target.value,
-                          })
-                        }
-                        aria-label="Edit language function"
-                        className="min-h-24 resize-y bg-background"
-                      />
-                    ) : (
-                      displayed.lesson.languageFunctionObjective
-                    )}
-                  </CardContent>
-                </Card>
-                <Card className="lesson-card lesson-card--purple">
-                  <CardHeader className="pb-2 pt-4 px-4">
-                    <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      <MessageSquareQuote
-                        className="h-4 w-4 text-[var(--brand-purple-strong)]"
-                        aria-hidden="true"
-                      />
-                      Language Feature
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4 text-sm leading-relaxed">
-                    {isEditing ? (
-                      <Textarea
-                        value={displayed.lesson.languageFeatureObjective}
-                        onChange={(event) =>
-                          updateLesson({
-                            languageFeatureObjective: event.target.value,
-                          })
-                        }
-                        aria-label="Edit language feature"
-                        className="min-h-24 resize-y bg-background"
-                      />
-                    ) : (
-                      displayed.lesson.languageFeatureObjective
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
-            <Card
-              id="plan-supports"
-              className="lesson-card lesson-card--blue scroll-mt-24"
-            >
-              <CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pb-2 pt-4">
-                <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <Tags
-                    className="h-4 w-4 text-[var(--brand-blue-strong)]"
-                    aria-hidden="true"
-                  />
-                  Key Vocabulary
-                </CardTitle>
-                <CopyAction
-                  copied={copiedSection === "vocabulary"}
-                  label="key vocabulary"
-                  onClick={() =>
-                    copySection(
-                      "vocabulary",
-                      displayed.lesson.keyVocabulary.join(", "),
-                    )
-                  }
-                />
-              </CardHeader>
-              <CardContent className="px-4 pb-4">
-                {isEditing ? (
-                  <div>
-                    <p className="mb-2 text-xs text-muted-foreground">
-                      Enter one word or phrase per line.
-                    </p>
-                    <Textarea
-                      value={displayed.lesson.keyVocabulary.join("\n")}
-                      onChange={(event) =>
-                        updateLesson({
-                          keyVocabulary: event.target.value.split("\n"),
-                        })
-                      }
-                      aria-label="Edit key vocabulary"
-                      className="min-h-32 resize-y bg-background"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {displayed.lesson.keyVocabulary.map(
-                      (vocab: string, i: number) => (
-                        <span
-                          key={i}
-                          className="inline-flex items-center px-2.5 py-1 rounded-md bg-primary/8 text-primary text-sm font-medium border border-primary/15"
-                        >
-                          {vocab}
-                        </span>
-                      ),
-                    )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="overflow-hidden rounded-[1.35rem] border border-primary/20 bg-[linear-gradient(145deg,hsl(var(--primary)),#282262)] text-primary-foreground shadow-[0_18px_42px_-26px_rgba(30,27,75,0.65)]">
-              <CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pb-2 pt-4 [&_button]:text-primary-foreground/75 [&_button:hover]:bg-white/10 [&_button:hover]:text-primary-foreground">
-                <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary-foreground/60">
-                  <MessageSquareQuote className="h-4 w-4" aria-hidden="true" />
-                  Sentence Frames
-                </CardTitle>
-                <CopyAction
-                  copied={copiedSection === "sentence-frames"}
-                  label="sentence frames"
-                  onClick={() =>
-                    copySection(
-                      "sentence-frames",
-                      displayed.lesson.sentenceFrames
-                        .map((frame, index) => `${index + 1}. ${frame}`)
-                        .join("\n"),
-                    )
-                  }
-                />
-              </CardHeader>
-              <CardContent className="px-4 pb-4">
-                {isEditing ? (
-                  <div>
-                    <p className="mb-2 text-xs text-primary-foreground/65">
-                      Enter one sentence frame per line.
-                    </p>
-                    <Textarea
-                      value={displayed.lesson.sentenceFrames.join("\n")}
-                      onChange={(event) =>
-                        updateLesson({
-                          sentenceFrames: event.target.value.split("\n"),
-                        })
-                      }
-                      aria-label="Edit sentence frames"
-                      className="min-h-32 resize-y border-white/25 bg-white/10 text-primary-foreground placeholder:text-primary-foreground/50"
-                    />
-                  </div>
-                ) : (
-                  <ul className="space-y-2.5">
-                    {displayed.lesson.sentenceFrames.map(
-                      (frame: string, i: number) => (
-                        <li key={i} className="flex gap-3 items-start text-sm">
-                          <span className="shrink-0 w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-xs font-semibold mt-0.5">
-                            {i + 1}
-                          </span>
-                          <span className="leading-relaxed">{frame}</span>
-                        </li>
-                      ),
-                    )}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-
-            <div id="lesson-flow" className="scroll-mt-24 space-y-3">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Route
-                  className="h-4 w-4 text-[var(--brand-teal-strong)]"
-                  aria-hidden="true"
-                />
-                Lesson Flow
-              </h3>
-              {[
-                {
-                  step: "1",
-                  label: "Warm-Up",
-                  field: "warmUp" as const,
-                  content: displayed.lesson.warmUp,
-                },
-                {
-                  step: "2",
-                  label: "Main Activity",
-                  field: "mainActivity" as const,
-                  content: displayed.lesson.mainActivity,
-                },
-                {
-                  step: "3",
-                  label: "Speaking Activity",
-                  field: "speakingActivity" as const,
-                  content: displayed.lesson.speakingActivity,
-                },
-                {
-                  step: "4",
-                  label: "Exit Ticket",
-                  field: "exitTicket" as const,
-                  content: displayed.lesson.exitTicket,
-                },
-              ].map(({ step, label, field, content }) => (
-                <Card
-                  key={step}
-                  className={`lesson-card ${Number(step) % 2 === 0 ? "lesson-card--blue" : ""}`}
-                >
-                  <CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pb-2 pt-4">
-                    <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
-                      <span className="w-5 h-5 rounded bg-primary text-primary-foreground text-xs flex items-center justify-center font-semibold">
-                        {step}
-                      </span>
-                      {label}
-                    </CardTitle>
-                    <CopyAction
-                      copied={copiedSection === `lesson-step-${step}`}
-                      label={label}
-                      onClick={() =>
-                        copySection(
-                          `lesson-step-${step}`,
-                          `${label}\n${content}`,
-                        )
-                      }
-                    />
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4 text-muted-foreground">
-                    {isEditing ? (
-                      <Textarea
-                        value={content}
-                        onChange={(event) =>
-                          updateLesson({ [field]: event.target.value })
-                        }
-                        aria-label={`Edit ${label}`}
-                        className="min-h-40 resize-y bg-background text-foreground"
-                      />
-                    ) : (
-                      <RichText text={content} />
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            <Card
-              id="plan-assessment"
-              className="lesson-card lesson-card--purple scroll-mt-24 bg-[linear-gradient(145deg,rgba(255,255,255,0.96),rgba(167,139,250,0.055))]"
-            >
-              <CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pb-2 pt-4">
-                <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <span className="lesson-icon bg-[var(--brand-purple)]/12 text-[var(--brand-purple-strong)]">
-                    <StickyNote className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  Teacher Notes
-                </CardTitle>
-                <CopyAction
-                  copied={copiedSection === "teacher-notes"}
-                  label="teacher notes"
-                  onClick={() =>
-                    copySection("teacher-notes", displayed.lesson.teacherNotes)
-                  }
-                />
-              </CardHeader>
-              <CardContent className="px-4 pb-4 text-muted-foreground">
-                {isEditing ? (
-                  <Textarea
-                    value={displayed.lesson.teacherNotes}
-                    onChange={(event) =>
-                      updateLesson({ teacherNotes: event.target.value })
-                    }
-                    aria-label="Edit teacher notes"
-                    className="min-h-40 resize-y bg-background text-foreground"
-                  />
-                ) : (
-                  <RichText text={displayed.lesson.teacherNotes} />
-                )}
-              </CardContent>
-            </Card>
-
-            {(isEditing ||
-              displayed.lesson.scaffoldPlan ||
-              displayed.lesson.scaffoldFadingPlan ||
-              displayed.lesson.formativeAssessment) && (
-              <Card className="lesson-card lesson-card--sun">
-                <CardHeader className="px-5 pb-4 pt-5">
-                  <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
-                    <Layers3
-                      className="h-4 w-4 text-[var(--brand-teal-strong)]"
-                      aria-hidden="true"
-                    />
-                    Support, fade, and check
-                  </CardTitle>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    Open one section when you need it. Each gives you a clear
-                    next move.
-                  </p>
-                </CardHeader>
-                <CardContent className="border-t border-border/70 p-0">
-                  <GuidanceDetails
-                    icon={Layers3}
-                    title="Support to use now"
-                    description="Practical scaffolds for this lesson"
-                    content={displayed.lesson.scaffoldPlan}
-                    tone="bg-[var(--brand-teal)]/20 text-[var(--brand-teal-strong)]"
-                    copied={copiedSection === "scaffold-plan"}
-                    onCopy={() =>
-                      copySection(
-                        "scaffold-plan",
-                        displayed.lesson.scaffoldPlan ?? "",
-                      )
-                    }
-                    isEditing={isEditing}
-                    onChange={(value) => updateLesson({ scaffoldPlan: value })}
-                  />
-                  <GuidanceDetails
-                    icon={TrendingUp}
-                    title="Fade toward independence"
-                    description="When and how to reduce support"
-                    content={displayed.lesson.scaffoldFadingPlan}
-                    tone="bg-[var(--brand-purple)]/20 text-[var(--brand-purple-strong)]"
-                    copied={copiedSection === "scaffold-fading"}
-                    onCopy={() =>
-                      copySection(
-                        "scaffold-fading",
-                        displayed.lesson.scaffoldFadingPlan ?? "",
-                      )
-                    }
-                    isEditing={isEditing}
-                    onChange={(value) =>
-                      updateLesson({ scaffoldFadingPlan: value })
-                    }
-                  />
-                  <GuidanceDetails
-                    icon={ClipboardCheck}
-                    title="Check for understanding"
-                    description="Evidence to collect while students work"
-                    content={displayed.lesson.formativeAssessment}
-                    tone="bg-[var(--brand-blue)]/20 text-[var(--brand-blue-strong)]"
-                    copied={copiedSection === "formative-assessment"}
-                    onCopy={() =>
-                      copySection(
-                        "formative-assessment",
-                        displayed.lesson.formativeAssessment ?? "",
-                      )
-                    }
-                    isEditing={isEditing}
-                    onChange={(value) =>
-                      updateLesson({ formativeAssessment: value })
-                    }
-                  />
-                </CardContent>
-              </Card>
-            )}
-
-            {displayedDiagnosis && (
-              <details className="group overflow-hidden rounded-2xl border border-[var(--brand-blue)]/20 bg-white/70">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden sm:px-5">
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span className="planner-label-icon h-8 w-8 bg-[var(--brand-blue)]/12 text-[var(--brand-blue-strong)]">
-                      <Sparkles className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-foreground">Why this plan?</span>
-                      <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">Review the generated reasoning and adjust it with your classroom evidence.</span>
-                    </span>
-                  </span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-                </summary>
-                <div className="border-t border-[var(--brand-blue)]/15 p-3 sm:p-4">
-                  <PlanningDiagnosisCard
-                    diagnosis={displayedDiagnosis}
-                    isEditing={isEditingDiagnosis}
-                    onToggleEditing={() => setIsEditingDiagnosis((current) => !current)}
-                    onChange={updatePlanningDiagnosis}
-                  />
-                </div>
-              </details>
-            )}
+              }
+              sampleDetails={isDemo && !isSharedPlan ? (
+                <ActivationSummary displayed={displayed} isDemo onUseWithLesson={useSampleWithLesson} />
+              ) : undefined}
+            />
 
             {displayed.lesson.sourcesUsed?.length > 0 && (
               <div className="flex items-center gap-2 px-1 text-xs leading-relaxed text-muted-foreground">
@@ -3539,6 +2546,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                 </span>
               </div>
             )}
+            <p className="px-1 text-xs leading-relaxed text-muted-foreground">
+              General instructional suggestions. No approved unit curriculum profile is linked to this plan.
+            </p>
             <p className="rounded-xl border border-[var(--brand-sun)]/30 bg-[var(--brand-sun)]/10 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
               Teacher review required: Scaffold generates instructional
               suggestions, not official proficiency determinations or
@@ -3546,6 +2556,11 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
               your students, curriculum, school policies, and professional
               judgment.
             </p>
+            {feedbackPlanId &&
+              savedId === feedbackPlanId &&
+              !isDemo &&
+              !isSharedPlan &&
+              !isGenerating && <FeedbackInvitation key={feedbackPlanId} />}
             {!isSharedPlan && (
               <details className="group overflow-hidden rounded-2xl border border-[var(--brand-purple)]/25 bg-[var(--brand-purple)]/[0.045] shadow-none">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
@@ -3575,33 +2590,6 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                   )}
                 </div>
               </details>
-            )}
-            {!isSharedPlan && (
-              <Card className="border-[var(--brand-teal)]/25 bg-[var(--brand-teal)]/[0.045] shadow-none">
-                <CardContent className="p-5 sm:p-6">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-teal)]/15 text-[var(--brand-teal-strong)]">
-                      <Mail className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[var(--brand-teal-strong)]">
-                        Help shape the next release
-                      </p>
-                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                        If you try this with a real class, send one line about
-                        what helped or got in the way. Please leave out student
-                        names and private student information.
-                      </p>
-                      <a
-                        href="mailto:forozc1@gmail.com?subject=Scaffold%20beta%20feedback&body=What%20I%20tried%3A%20%0A%0AWhat%20helped%3A%20%0A%0AWhat%20got%20in%20the%20way%3A%20"
-                        className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-[var(--brand-teal-strong)] px-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        Send quick feedback
-                      </a>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
             )}
           </section>
         )}

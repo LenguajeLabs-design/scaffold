@@ -10,6 +10,8 @@ services:
     domains:
       - api.scaffolded.app
     envVars:
+      - key: NODE_ENV
+        value: production
       - key: NODE_VERSION
         value: 20
       - key: OPENAI_API_KEY
@@ -29,6 +31,6 @@ services:
       - key: GENERATION_ENABLED
         value: "true"
       - key: TRUST_PROXY
-        value: "1"
+        value: "3"
       - key: CORS_ALLOWED_ORIGINS
         sync: false
