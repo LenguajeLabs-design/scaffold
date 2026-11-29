@@ -102,6 +102,7 @@ import {
 import { RichText } from "@/components/RichText";
 import { LessonPlanResults } from "@/components/LessonPlanResults";
 import { PrintableLesson } from "@/components/PrintableLesson";
+import { judgmentLabel } from "@/lib/lesson-presentation";
 import { GenerationProgress } from "@/components/GenerationProgress";
 import { FeedbackInvitation } from "@/components/FeedbackInvitation";
 import { trackFunnelEvent } from "@/lib/analytics";
@@ -204,7 +205,7 @@ function createPlanningDiagnosis(
   return {
     learningGoal: lesson.integratedUnitGoal || lesson.contentObjective,
     languageDemand: lesson.languageObjective,
-    likelyBarrier: reasoning?.likelyBarrier || "No barrier analysis was recorded. Check the task and current classroom evidence before choosing support.",
+    likelyBarrier: reasoning?.likelyBarrier || "",
     chosenScaffold: lesson.scaffoldPlan || lesson.warmUp,
     selectedAlternativeIds: [],
     judgmentStatus: reasoning?.judgmentStatus,
@@ -241,8 +242,11 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
     lesson.languageFeatureObjective
       ? `LANGUAGE FEATURE\n${lesson.languageFeatureObjective}`
       : null,
+    lesson.scaffoldSummary
+      ? `TRY THIS FIRST\n${lesson.scaffoldSummary}`
+      : null,
     `PLANNING DIAGNOSIS\nLearning goal (preserve target): ${diagnosis.learningGoal}\n\nLanguage demand: ${diagnosis.languageDemand}\n\nLikely barrier: ${diagnosis.likelyBarrier}\n\nChosen scaffold: ${diagnosis.chosenScaffold}`,
-    `EVIDENCE JUDGMENT\n${diagnosis.judgmentStatus === "supported" ? "Linked to supplied observations; teacher review required." : diagnosis.judgmentStatus === "provisional" ? "Provisional; check the barrier." : "Not recorded in this saved plan."}`,
+    `BEFORE TEACHING\n${judgmentLabel(diagnosis)}`,
     ...([
       ["classroomEvidence", "CLASSROOM EVIDENCE"],
       ["evidenceToGather", "EVIDENCE TO GATHER"],
@@ -322,6 +326,15 @@ function PlanningDiagnosisCard({
     onChange({ selectedAlternativeIds });
   }
 
+  const followUpFields = (
+    [
+      ["evidenceToGather", "Evidence to gather"],
+      ["studentOwnedWork", "What students own"],
+      ["fadeWhen", "Fade support when"],
+      ["changeOrIncreaseWhen", "Change or increase support when"],
+    ] as const
+  ).filter(([key]) => isEditing || diagnosis[key]?.trim());
+
   return (
     <Card
       className="border-primary/20 bg-card shadow-[0_14px_34px_rgba(15,45,74,0.06)]"
@@ -356,75 +369,94 @@ function PlanningDiagnosisCard({
         </Button>
       </CardHeader>
       <CardContent className="space-y-5 px-5 pb-5 sm:px-6 sm:pb-6">
-        <div className="space-y-2 rounded-xl border border-border bg-background/80 p-4">
-          <p className="text-sm font-semibold text-foreground">
-            {diagnosis.judgmentStatus === "supported"
-              ? "Linked to supplied observations"
-              : diagnosis.judgmentStatus === "provisional"
-                ? "Provisional — check the barrier"
-                : "Evidence judgment not recorded"}
-          </p>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {diagnosis.judgmentStatus
-              ? "This is a generated interpretation for your review. It does not verify effectiveness or determine a learner’s proficiency."
-              : "This saved plan has no recorded evidence judgment. Review it against current classroom observations before adapting the support."}
-          </p>
-          <p className="pt-1 text-xs font-semibold text-foreground">Classroom evidence to review</p>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {diagnosis.classroomEvidence || "No separate classroom evidence was recorded with this plan."}
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {fields.map(({ key, label, tone, preserveTarget }) => (
-            <div key={key} className={`rounded-xl border p-4 ${tone}`}>
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                  {label}
+        {(diagnosis.judgmentStatus || diagnosis.classroomEvidence?.trim()) && (
+          <div className="space-y-2 rounded-xl border border-border bg-background/80 p-4">
+            {diagnosis.judgmentStatus && (
+              <>
+                <p className="text-sm font-semibold text-foreground">
+                  {diagnosis.judgmentStatus === "supported"
+                    ? "Linked to supplied observations"
+                    : "Provisional — check the barrier"}
                 </p>
-                {preserveTarget && (
-                  <Badge
-                    variant="outline"
-                    className="border-primary/30 bg-background/70 text-[10px] font-semibold uppercase tracking-wide text-primary"
-                  >
-                    Preserve target
-                  </Badge>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  This is a suggested interpretation for your review. Check it
+                  against your students' responses before using the support.
+                </p>
+              </>
+            )}
+            {diagnosis.classroomEvidence?.trim() && (
+              <>
+                <p className="pt-1 text-xs font-semibold text-foreground">
+                  Classroom evidence to review
+                </p>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {diagnosis.classroomEvidence}
+                </p>
+              </>
+            )}
+          </div>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {fields
+            .filter(({ key }) => isEditing || diagnosis[key]?.trim())
+            .map(({ key, label, tone, preserveTarget }) => (
+              <div key={key} className={`rounded-xl border p-4 ${tone}`}>
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                    {label}
+                  </p>
+                  {preserveTarget && (
+                    <Badge
+                      variant="outline"
+                      className="border-primary/30 bg-background/70 text-[10px] font-semibold uppercase tracking-wide text-primary"
+                    >
+                      Preserve target
+                    </Badge>
+                  )}
+                </div>
+                {isEditing ? (
+                  <Textarea
+                    value={diagnosis[key]}
+                    onChange={(event) =>
+                      onChange({ [key]: event.target.value })
+                    }
+                    aria-label={`Edit ${label.toLowerCase()}`}
+                    className="min-h-28 resize-y bg-background/90 text-sm leading-relaxed text-foreground"
+                  />
+                ) : (
+                  <p className="text-sm leading-relaxed text-foreground">
+                    {diagnosis[key]}
+                  </p>
                 )}
               </div>
-              {isEditing ? (
-                <Textarea
-                  value={diagnosis[key]}
-                  onChange={(event) => onChange({ [key]: event.target.value })}
-                  aria-label={`Edit ${label.toLowerCase()}`}
-                  className="min-h-28 resize-y bg-background/90 text-sm leading-relaxed text-foreground"
-                />
-              ) : (
-                <p className="text-sm leading-relaxed text-foreground">
-                  {diagnosis[key]}
-                </p>
-              )}
-            </div>
-          ))}
+            ))}
         </div>
 
-        <div className="space-y-4 border-t border-border/70 pt-4">
-          {([
-            ["evidenceToGather", "Evidence to gather"],
-            ["studentOwnedWork", "What students own"],
-            ["fadeWhen", "Fade support when"],
-            ["changeOrIncreaseWhen", "Change or increase support when"],
-          ] as const).map(([key, label]) => (
-            <div key={key}>
-              <p className="mb-1 text-sm font-semibold text-foreground">{label}</p>
-              {isEditing ? (
-                <Textarea value={diagnosis[key] ?? ""} onChange={(event) => onChange({ [key]: event.target.value })} aria-label={`Edit ${label.toLowerCase()}`} className="min-h-20" />
-              ) : (
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {diagnosis[key] || "Not recorded in this saved plan. Review with your current classroom evidence."}
+        {followUpFields.length > 0 && (
+          <div className="space-y-4 border-t border-border/70 pt-4">
+            {followUpFields.map(([key, label]) => (
+              <div key={key}>
+                <p className="mb-1 text-sm font-semibold text-foreground">
+                  {label}
                 </p>
-              )}
-            </div>
-          ))}
-        </div>
+                {isEditing ? (
+                  <Textarea
+                    value={diagnosis[key] ?? ""}
+                    onChange={(event) =>
+                      onChange({ [key]: event.target.value })
+                    }
+                    aria-label={`Edit ${label.toLowerCase()}`}
+                    className="min-h-20"
+                  />
+                ) : (
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {diagnosis[key]}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="border-t border-border/70 pt-4">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
@@ -2371,11 +2403,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                           {entry.lesson.title}
                         </span>
                         <span className="mt-1 block truncate text-xs text-muted-foreground">
-                          {entry.gradeLevel} ·{" "}
-                          {entry.languageSupportLevel
-                            ? `Level ${entry.languageSupportLevel}`
-                            : "Support reference not recorded"}{" "}
-                          · {formatDate(entry.savedAt)}
+                          {entry.gradeLevel}
+                          {entry.languageSupportLevel && ` · Level ${entry.languageSupportLevel}`}
+                          {" · "}{formatDate(entry.savedAt)}
                         </span>
                       </span>
                       <ChevronRight
@@ -2481,9 +2511,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                       {entry.lesson.title}
                     </span>
                     <span className="mt-1 block truncate text-xs text-muted-foreground">
-                      {entry.gradeLevel} · {entry.languageSupportLevel
-                        ? `Level ${entry.languageSupportLevel}`
-                        : "Support reference not recorded"} · {formatDate(entry.savedAt)}
+                      {entry.gradeLevel}
+                      {entry.languageSupportLevel && ` · Level ${entry.languageSupportLevel}`}
+                      {" · "}{formatDate(entry.savedAt)}
                     </span>
                   </span>
                   <ChevronRight
@@ -2649,12 +2679,10 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                         )}
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           <span>{entry.gradeLevel}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {entry.languageSupportLevel
-                              ? `Support Level ${entry.languageSupportLevel}`
-                              : "Support reference not recorded"}
-                          </span>
+                          {entry.languageSupportLevel && <>
+                            <span aria-hidden="true">·</span>
+                            <span>Support Level {entry.languageSupportLevel}</span>
+                          </>}
                           <span aria-hidden="true">·</span>
                           <time dateTime={entry.savedAt}>
                             {formatDate(entry.savedAt)}

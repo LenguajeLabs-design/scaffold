@@ -195,7 +195,7 @@ try {
   );
   assert.ok(
     (await results.getByTestId("first-teaching-move").innerText()).includes(
-      sample.scaffoldPlan,
+      sample.scaffoldSummary,
     ),
   );
   await teacherLanguage.selectOption("es");
@@ -208,7 +208,7 @@ try {
     .waitFor();
   assert.ok(
     (await results.getByTestId("first-teaching-move").innerText()).includes(
-      "Un paso útil:",
+      "Señalen una acción del personaje",
     ),
   );
   assert.ok(
@@ -232,7 +232,7 @@ try {
     .getByTestId("first-teaching-move")
     .innerText();
   assert.ok(
-    firstMoveText.includes(sample.scaffoldPlan),
+    firstMoveText.includes(sample.scaffoldSummary),
     "switching back restores the English recommended move, not a stale Spanish diagnosis",
   );
   assert.ok(!firstMoveText.includes("Un paso útil"));
@@ -242,7 +242,7 @@ try {
     .click();
   const diagnosis = results.getByTestId("planning-diagnosis");
   assert.ok(
-    (await diagnosis.innerText()).includes(sample.scaffoldPlan),
+    (await diagnosis.innerText()).replace(/\s+/g, " ").includes(sample.scaffoldPlan.replace(/\s+/g, " ")),
     "rationale matches the selected language too",
   );
   await results
@@ -255,7 +255,7 @@ try {
     .waitFor();
   assert.ok(
     (await results.getByTestId("first-teaching-move").innerText()).includes(
-      sample.scaffoldPlan,
+      sample.scaffoldSummary,
     ),
   );
   checks.push(
@@ -325,6 +325,12 @@ try {
     if (Array.isArray(value)) {
       for (const item of value)
         assert.ok(fullCopy.includes(item), `copy includes ${field}`);
+    } else if (field === "instructionalReasoning") {
+      for (const [key, text] of Object.entries(value)) {
+        if (key === "judgmentStatus")
+          assert.ok(fullCopy.includes("Linked to supplied observations"));
+        else assert.ok(fullCopy.includes(text), `copy includes reasoning ${key}`);
+      }
     } else assert.ok(fullCopy.includes(value), `copy includes full ${field}`);
   }
   await results
@@ -542,6 +548,8 @@ try {
   await screenshotSection(generatedPage, "#lesson-flow", "long-text-390.png");
   const minimal = {
     ...sample,
+    scaffoldSummary: undefined,
+    instructionalReasoning: undefined,
     title: "A plan without optional supports",
     integratedUnitGoal: "",
     languageFunctionObjective: "",
@@ -582,7 +590,7 @@ try {
   );
   assert.ok(
     await generatedPage
-      .getByText("No sentence frames recorded in this plan.")
+      .getByText("Add a frame in Edit plan if students need a language cue.")
       .isVisible(),
   );
   await generatedPage

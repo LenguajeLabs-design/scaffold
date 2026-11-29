@@ -42,7 +42,7 @@ export function judgmentLabel(diagnosis: PlanningDiagnosis): string {
     return "Linked to supplied observations; teacher review required.";
   if (diagnosis.judgmentStatus === "provisional")
     return "Provisional; check the barrier.";
-  return "Not recorded in this saved plan. Review against current classroom evidence.";
+  return "Before teaching, check this support against what students can do now.";
 }
 
 /** Use an existing summary or an explicitly delimited first move; never cut prose by length. */

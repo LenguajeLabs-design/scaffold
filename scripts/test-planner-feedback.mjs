@@ -16,7 +16,10 @@ const bundled = await build({
   bundle: true, platform: "node", format: "esm", write: false,
 });
 const { DEMO_LESSON_PLAN } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
-const legacy = { ...DEMO_LESSON_PLAN, title: "Legacy science plan", contentObjective: `${"Students will connect observations, compare explanations, and justify their reasoning with a relevant detail. ".repeat(3)}They retain the final decision about which explanation is best supported.` };
+// Omit newer optional fields deliberately: spreading the completed sample alone
+// would stop testing plans saved before those fields existed.
+const { scaffoldSummary: _summary, instructionalReasoning: _reasoning, ...legacyFields } = DEMO_LESSON_PLAN;
+const legacy = { ...legacyFields, title: "Legacy science plan", contentObjective: `${"Students will connect observations, compare explanations, and justify their reasoning with a relevant detail. ".repeat(3)}They retain the final decision about which explanation is best supported.` };
 const generated = {
   ...DEMO_LESSON_PLAN, title: "Submitted Grade 5 support plan",
   scaffoldSummary: "Have students justify their own interpretation with one text detail during partner rehearsal.",
@@ -32,7 +35,7 @@ const generated = {
 };
 const entries = [
   { id: "legacy-1", savedAt: "2026-11-28T04:00:00Z", title: legacy.title, gradeLevel: "Grade 4", languageSupportLevel: "1", topic: "Reading evidence", lesson: legacy },
-  { id: "legacy-2", savedAt: "2026-11-27T04:00:00Z", title: "Grade 5 writing plan", gradeLevel: "Grade 5", languageSupportLevel: "4", topic: "Writing explanations", lesson: { ...DEMO_LESSON_PLAN, title: "Grade 5 writing plan" } },
+  { id: "legacy-2", savedAt: "2026-11-27T04:00:00Z", title: "Grade 5 writing plan", gradeLevel: "Grade 5", languageSupportLevel: "4", topic: "Writing explanations", lesson: { ...legacyFields, title: "Grade 5 writing plan" } },
 ];
 
 const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain" };
@@ -79,6 +82,10 @@ try {
   await context.addInitScript((saved) => {
     if (!localStorage.getItem("scaffold-lesson-library")) localStorage.setItem("scaffold-lesson-library", JSON.stringify(saved));
     localStorage.setItem("scaffold-onboarding-seen-v1", "true");
+    window.__copied = [];
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text) => window.__copied.push(text) },
+    });
   }, entries);
   let releaseGeneration;
   let submitted;
@@ -108,6 +115,34 @@ try {
   page.setDefaultNavigationTimeout(20_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  await mkdir(screenshots, { recursive: true });
+  const samplePage = await context.newPage();
+  samplePage.on("pageerror", (error) => errors.push(error.message));
+  await samplePage.goto(`${origin}/`);
+  await samplePage.getByRole("button", { name: "Open the complete sample", exact: true }).click();
+  const sampleResults = samplePage.getByTestId("section-results");
+  await sampleResults.getByRole("heading", { name: DEMO_LESSON_PLAN.title, exact: true }).waitFor();
+  await sampleResults.locator("summary").filter({ hasText: "Why this support fits" }).click();
+  const sampleReasoning = await sampleResults.getByTestId("planning-diagnosis").innerText();
+  for (const [key, value] of Object.entries(DEMO_LESSON_PLAN.instructionalReasoning)) {
+    if (key !== "judgmentStatus") assert.ok(sampleReasoning.includes(value), `sample reasoning: ${key}`);
+  }
+  assert.ok((await sampleResults.getByTestId("first-teaching-move").innerText()).includes(DEMO_LESSON_PLAN.scaffoldSummary));
+  assert.ok(!/not recorded/i.test(await sampleResults.innerText()));
+  await sampleResults.getByRole("button", { name: "Copy plan", exact: true }).click();
+  const sampleCopy = await samplePage.evaluate(() => window.__copied.at(-1));
+  assert.ok(sampleCopy.includes(DEMO_LESSON_PLAN.instructionalReasoning.studentOwnedWork));
+  await samplePage.emulateMedia({ media: "print" });
+  const samplePrint = await samplePage.locator(".lesson-print").innerText();
+  assert.ok(!/not recorded/i.test(samplePrint));
+  for (const [key, value] of Object.entries(DEMO_LESSON_PLAN.instructionalReasoning)) {
+    if (key !== "judgmentStatus") assert.ok(samplePrint.includes(value), `sample print: ${key}`);
+  }
+  await samplePage.emulateMedia({ media: "screen" });
+  await sampleResults.getByTestId("planning-diagnosis").scrollIntoViewIfNeeded();
+  await samplePage.screenshot({ path: path.join(screenshots, "sample-why-desktop.png") });
+  await samplePage.close();
+  console.log("PASS: complete fictional sample opens from homepage, with rationale, ownership and adjustment guidance in screen, copy and print");
   await page.goto(`${origin}/planner/`);
   const notes = page.getByTestId("input-notes").first();
   await notes.fill("My unfinished draft: students need help connecting evidence to a claim.");
@@ -155,7 +190,27 @@ try {
   assert.ok((await results.innerText()).includes(legacy.contentObjective), "complete goal appears without truncation");
   assert.ok((await results.innerText()).includes(legacy.languageObjective), "language objective appears outside Edit mode");
   await results.locator("summary").filter({ hasText: "Why this support fits" }).click();
-  assert.ok((await results.innerText()).includes("Evidence judgment not recorded"));
+  assert.ok((await results.innerText()).includes("Before teaching, check this support against what students can do now."));
+  assert.ok(!/not recorded/i.test(await results.innerText()));
+  assert.equal(await results.getByText("What students own", { exact: true }).count(), 0, "missing reasoning rows are hidden");
+  await results.getByRole("button", { name: "Copy plan", exact: true }).click();
+  const legacyCopy = await page.evaluate(() => window.__copied.at(-1));
+  assert.ok(legacyCopy.includes(legacy.contentObjective));
+  assert.ok(legacyCopy.includes(legacy.scaffoldPlan));
+  assert.ok(!/not recorded/i.test(legacyCopy));
+  await page.emulateMedia({ media: "print" });
+  const legacyPrint = await page.locator(".lesson-print").innerText();
+  assert.ok(legacyPrint.includes(legacy.contentObjective));
+  assert.ok(!/not recorded/i.test(legacyPrint));
+  await page.emulateMedia({ media: "screen" });
+  assert.ok(!(await page.evaluate(() => JSON.parse(localStorage.getItem("scaffold-lesson-library")).find((entry) => entry.id === "legacy-1"))).lesson.instructionalReasoning, "opening an old plan does not add sample reasoning");
+  const legacyReview = results.getByTestId("planning-diagnosis");
+  await legacyReview.getByRole("button", { name: "Edit diagnosis", exact: true }).click();
+  const ownership = "Students choose an explanation and the evidence that supports it.";
+  await legacyReview.getByRole("textbox", { name: "Edit what students own", exact: true }).fill(ownership);
+  await legacyReview.getByRole("button", { name: "Done", exact: true }).click();
+  assert.ok((await legacyReview.innerText()).includes(ownership), "a hidden optional field can still be edited");
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("scaffold-lesson-library")).find((entry) => entry.id === "legacy-1").planningDiagnosis.studentOwnedWork), ownership, "legacy edits still save");
   assert.ok((await results.innerText()).includes(legacy.scaffoldFadingPlan.split("\n")[0].replace(/^\d+\.\s*/, "")));
 
   await page.getByTestId("select-grade-level").first().click();
@@ -214,6 +269,7 @@ try {
   assert.match(await page.getByTestId("select-grade-level").first().innerText(), /Grade 4/);
   await page.reload();
   await page.getByTestId("section-results").getByRole("heading", { name: legacy.title, exact: true }).waitFor();
+  assert.ok(!/not recorded/i.test(await page.getByTestId("section-results").innerText()));
 
   await page.goto(`${origin}/classroom-copilot/`);
   const need = page.getByTestId("input-need").first();

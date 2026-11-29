@@ -191,9 +191,8 @@ export function LessonPlanResults({
       | "formativeAssessment"
     >,
     label: string,
-    emptyText?: string,
   ) {
-    if (!lesson[key]?.trim() && !isEditing && !emptyText) return null;
+    if (!lesson[key]?.trim() && !isEditing) return null;
     return (
       <div className="lesson-result-field">
         <div className="lesson-result-field__heading">
@@ -209,7 +208,7 @@ export function LessonPlanResults({
             className="min-h-28 resize-y"
           />
         ) : (
-          <RichText text={lesson[key] || emptyText || ""} />
+          <RichText text={lesson[key] || ""} />
         )}
       </div>
     );
@@ -303,9 +302,7 @@ export function LessonPlanResults({
         </div>
       </header>
 
-      <p className="lesson-result-judgment">
-        <strong>Evidence judgment:</strong> {judgmentLabel(diagnosis)}
-      </p>
+      <p className="lesson-result-judgment">{judgmentLabel(diagnosis)}</p>
 
       {mismatch && (
         <aside
@@ -357,17 +354,19 @@ export function LessonPlanResults({
         </p>
       )}
 
-      <section
-        className="lesson-result-goal"
-        aria-labelledby="lesson-goal-heading"
-        data-testid="lesson-goal"
-      >
-        <div className="lesson-result-field__heading">
-          <h3 id="lesson-goal-heading">Lesson goal</h3>
-          {copyButton("lesson-goal", "lesson goal", guide.goal)}
-        </div>
-        <p>{guide.goal}</p>
-      </section>
+      {guide.goal.trim() && (
+        <section
+          className="lesson-result-goal"
+          aria-labelledby="lesson-goal-heading"
+          data-testid="lesson-goal"
+        >
+          <div className="lesson-result-field__heading">
+            <h3 id="lesson-goal-heading">Lesson goal</h3>
+            {copyButton("lesson-goal", "lesson goal", guide.goal)}
+          </div>
+          <p>{guide.goal}</p>
+        </section>
+      )}
 
       <section
         className="lesson-result-first"
@@ -437,16 +436,8 @@ export function LessonPlanResults({
         id="plan-overview"
       >
         {field("integratedUnitGoal", "Integrated unit goal")}
-        {field(
-          "contentObjective",
-          "Content objective",
-          "Learning goal not recorded in this saved plan.",
-        )}
-        {field(
-          "languageObjective",
-          "Language objective",
-          "Language objective not recorded in this saved plan.",
-        )}
+        {field("contentObjective", "Content objective")}
+        {field("languageObjective", "Language objective")}
         {field("languageFunctionObjective", "Language function")}
         {field("languageFeatureObjective", "Language feature")}
       </SupportingDetail>
@@ -559,7 +550,7 @@ export function LessonPlanResults({
               ))}
             </ol>
           ) : (
-            <p>No sentence frames recorded in this plan.</p>
+            <p>Add a frame in Edit plan if students need a language cue.</p>
           )}
         </div>
         <div className="lesson-result-field">
@@ -595,7 +586,7 @@ export function LessonPlanResults({
               ))}
             </ul>
           ) : (
-            <p>No vocabulary recorded in this plan.</p>
+            <p>Add key words in Edit plan if students need a word bank.</p>
           )}
         </div>
       </SupportingDetail>

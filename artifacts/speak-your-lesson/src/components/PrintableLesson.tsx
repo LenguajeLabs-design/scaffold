@@ -95,7 +95,7 @@ export function PrintableLesson({
           for this task · Level {displayed.languageSupportLevel}
         </p>
         <p className="lesson-print-judgment">
-          <strong>Evidence judgment:</strong> {judgmentLabel(diagnosis)}
+          {judgmentLabel(diagnosis)}
         </p>
         {mismatch && (
           <aside className="lesson-print-review">

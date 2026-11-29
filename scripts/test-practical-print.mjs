@@ -155,7 +155,7 @@ assert.equal(
     { ...sample, scaffoldSummary: undefined },
     { chosenScaffold: sample.scaffoldPlan },
   ).move,
-  sample.scaffoldPlan,
+  sample.scaffoldPlan.split("\n\n")[0],
 );
 
 await mkdir(output, { recursive: true });
