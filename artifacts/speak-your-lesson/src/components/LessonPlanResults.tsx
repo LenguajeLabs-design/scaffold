@@ -16,7 +16,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { RichText } from "@/components/RichText";
 import type { SharedPlanSnapshot } from "@/lib/shared-plan";
 import type { PlanningDiagnosis } from "@/lib/planning-diagnosis";
-import { matchingSentenceFrame } from "@/lib/lesson-presentation";
+import {
+  expectationMismatch,
+  judgmentLabel,
+  lessonQuickGuide,
+  lessonSupportLabels,
+} from "@/lib/lesson-presentation";
+import { LessonPlanText } from "./LessonPlanText";
 import "./lesson-plan-results.css";
 
 function SupportingDetail({
@@ -84,7 +90,15 @@ export function LessonPlanResults({
 }) {
   const { lesson } = displayed;
   const actionsSlot = useRef<HTMLDivElement>(null);
+  const objectiveEditor = useRef<HTMLTextAreaElement>(null);
+  const focusObjectiveAfterEditing = useRef(false);
   const [actionsDocked, setActionsDocked] = useState(false);
+  useEffect(() => {
+    if (isEditing && focusObjectiveAfterEditing.current) {
+      objectiveEditor.current?.focus();
+      focusObjectiveAfterEditing.current = false;
+    }
+  }, [isEditing]);
   useEffect(() => {
     const slot = actionsSlot.current;
     const results = slot?.closest(".lesson-results");
@@ -112,13 +126,10 @@ export function LessonPlanResults({
       resizeObserver.disconnect();
     };
   }, []);
-  const teachingMove =
-    diagnosis.chosenScaffold?.trim() || lesson.scaffoldPlan || lesson.warmUp;
-  const firstMove =
-    teachingMove === lesson.scaffoldPlan
-      ? lesson.scaffoldSummary?.trim() || teachingMove
-      : teachingMove;
-  const frame = matchingSentenceFrame(teachingMove, lesson.sentenceFrames);
+  const guide = lessonQuickGuide(lesson, diagnosis);
+  const firstMove = guide.move;
+  const frame = guide.frame;
+  const mismatch = expectationMismatch(lesson);
   const hasFadingGuidance = Boolean(
     lesson.scaffoldFadingPlan?.trim() ||
     diagnosis.fadeWhen ||
@@ -191,6 +202,7 @@ export function LessonPlanResults({
         </div>
         {isEditing ? (
           <Textarea
+            ref={key === "contentObjective" ? objectiveEditor : undefined}
             value={lesson[key] ?? ""}
             onChange={(event) => onUpdateLesson({ [key]: event.target.value })}
             aria-label={`Edit ${label.toLowerCase()}`}
@@ -250,7 +262,11 @@ export function LessonPlanResults({
       <header className="lesson-result-header">
         <div className="lesson-result-meta">
           <span>{displayed.gradeLevel}</span>
-          <span>Support Level {displayed.languageSupportLevel}</span>
+          <span>
+            {lessonSupportLabels[displayed.languageSupportLevel] ||
+              "Language support"}{" "}
+            for this task · Level {displayed.languageSupportLevel}
+          </span>
           {displayed.unitProfile && <span>{displayed.unitProfile}</span>}
           {isSharedPlan ? (
             <span className="lesson-result-tag">Shared plan</span>
@@ -287,6 +303,52 @@ export function LessonPlanResults({
         </div>
       </header>
 
+      <p className="lesson-result-judgment">
+        <strong>Evidence judgment:</strong> {judgmentLabel(diagnosis)}
+      </p>
+
+      {mismatch && (
+        <aside
+          className="lesson-result-review"
+          data-testid="expectation-review"
+          aria-labelledby="expectation-review-heading"
+        >
+          <h3 id="expectation-review-heading">Check expected work</h3>
+          <p>{mismatch.message}</p>
+          <p className="lesson-result-proposal">
+            <strong>Proposed drafting goal:</strong> {mismatch.draftingGoal}
+          </p>
+          {isSharedPlan && !savedId ? (
+            <p>Save your own copy before editing the expected work.</p>
+          ) : (
+            <div className="lesson-result-review-actions">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  onUpdateLesson({ contentObjective: mismatch.draftingGoal })
+                }
+              >
+                Use this drafting goal
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  if (isEditing) objectiveEditor.current?.focus();
+                  else {
+                    focusObjectiveAfterEditing.current = true;
+                    onToggleEditing();
+                  }
+                }}
+              >
+                Edit expectations
+              </Button>
+            </div>
+          )}
+        </aside>
+      )}
+
       {isEditing && (
         <p role="status" className="lesson-result-edit-notice">
           {savedId
@@ -296,12 +358,24 @@ export function LessonPlanResults({
       )}
 
       <section
+        className="lesson-result-goal"
+        aria-labelledby="lesson-goal-heading"
+        data-testid="lesson-goal"
+      >
+        <div className="lesson-result-field__heading">
+          <h3 id="lesson-goal-heading">Lesson goal</h3>
+          {copyButton("lesson-goal", "lesson goal", guide.goal)}
+        </div>
+        <p>{guide.goal}</p>
+      </section>
+
+      <section
         className="lesson-result-first"
         aria-labelledby="lesson-first-heading"
         data-testid="first-teaching-move"
       >
         <h3 id="lesson-first-heading">Try this first</h3>
-        <RichText text={firstMove} />
+        <LessonPlanText text={firstMove} />
         {frame && (
           <div className="lesson-result-frame" data-testid="recommended-frame">
             <p className="lesson-result-frame__label">Sentence frame</p>
@@ -309,7 +383,47 @@ export function LessonPlanResults({
             {copyButton("recommended-frame", "frame", frame, true)}
           </div>
         )}
+        {!frame && lesson.sentenceFrames.length > 0 && (
+          <a
+            className="lesson-result-frame-link"
+            href="#plan-supports"
+            onClick={() => {
+              const supports = document.getElementById("plan-supports");
+              if (supports instanceof HTMLDetailsElement) supports.open = true;
+            }}
+          >
+            Choose a sentence frame
+          </a>
+        )}
       </section>
+
+      {(guide.watch || guide.fade || guide.change) && (
+        <section
+          className="lesson-result-watch"
+          aria-labelledby="lesson-watch-heading"
+          data-testid="evidence-to-watch"
+        >
+          <h3 id="lesson-watch-heading">Evidence to watch</h3>
+          {guide.watch && (
+            <div>
+              <h4>Listen for</h4>
+              <LessonPlanText text={guide.watch} />
+            </div>
+          )}
+          {guide.fade && (
+            <div>
+              <h4>Fade when</h4>
+              <LessonPlanText text={guide.fade} />
+            </div>
+          )}
+          {guide.change && (
+            <div>
+              <h4>Change support when</h4>
+              <LessonPlanText text={guide.change} />
+            </div>
+          )}
+        </section>
+      )}
 
       <nav className="lesson-result-jumps" aria-label="Lesson plan sections">
         <a href="#lesson-flow">Lesson flow</a>
@@ -368,7 +482,7 @@ export function LessonPlanResults({
                     className="min-h-40 resize-y"
                   />
                 ) : (
-                  <RichText text={lesson[key]} />
+                  <LessonPlanText text={lesson[key]} />
                 )}
               </div>
             </li>

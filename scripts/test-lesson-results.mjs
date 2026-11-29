@@ -428,7 +428,7 @@ try {
   await page.emulateMedia({ media: "print" });
   const printable = page.locator(".planner-page > .print\\:block");
   assert.ok(await printable.isVisible());
-  const printText = await printable.innerText();
+  const printText = (await printable.textContent()).replace(/\s+/g, " ");
   for (const value of [
     updatedTitle,
     sample.integratedUnitGoal,
@@ -447,10 +447,16 @@ try {
     sample.scaffoldFadingPlan,
     sample.formativeAssessment,
   ]) {
-    assert.ok(
-      printText.includes(value),
-      `full print contains ${value.slice(0, 30)}`,
-    );
+    for (const line of value.split("\n").filter((line) => line.trim())) {
+      const content = line
+        .replace(/^\s*(?:[•*\-]|\d+\.)\s+/, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      assert.ok(
+        printText.includes(content),
+        `full print contains ${content.slice(0, 50)}`,
+      );
+    }
   }
   assert.ok(printText.includes("My evidence is ___."));
   await page.pdf({
