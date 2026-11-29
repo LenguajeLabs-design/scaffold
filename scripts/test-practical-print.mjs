@@ -189,7 +189,7 @@ try {
   await page.getByTestId("select-grade-level").first().click();
   await page.getByRole("option", { name: "Grade 5", exact: true }).click();
   await page.getByTestId("select-language-support-level").first().click();
-  await page.getByRole("option", { name: /Level 2/ }).click();
+  await page.getByRole("option", { name: "High language support", exact: true }).click();
   await page
     .getByTestId("input-topic")
     .first()
@@ -208,17 +208,19 @@ try {
     .getByRole("button", { name: "Edit expectations", exact: true })
     .click();
   await page.waitForFunction(
-    () => document.activeElement.getAttribute("aria-label") === "Edit content objective",
+    () => document.activeElement.getAttribute("aria-label") === "Edit lesson goal",
   );
   assert.equal(
     await page.evaluate(() =>
       document.activeElement.getAttribute("aria-label"),
     ),
-    "Edit content objective",
+    "Edit lesson goal",
   );
   await results.getByRole("button", { name: "Done", exact: true }).click();
+  await results.locator("#plan-rationale > summary").press("Enter");
+  await results.locator("#plan-rationale summary").filter({ hasText: "Full support notes" }).press("Enter");
   assert.ok(
-    (await results.locator(".lesson-result-judgment").innerText()).includes(
+    (await results.locator("#plan-rationale").innerText()).includes(
       "Provisional",
     ),
   );
@@ -232,7 +234,7 @@ try {
     .focus();
   await page.keyboard.press("Enter");
   assert.equal(
-    await results.locator("#plan-supports").evaluate((node) => node.open),
+    await results.locator("#plan-supports").isVisible(),
     true,
   );
   assert.ok(
@@ -247,7 +249,7 @@ try {
     proposal,
   );
   assert.equal(
-    await results.locator("#lesson-flow h5.lesson-plan-phase").count(),
+    await results.locator("#lesson-flow h4.lesson-plan-phase").count(),
     3,
   );
   assert.ok(

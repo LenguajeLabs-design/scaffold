@@ -1,0 +1,45 @@
+.student-print {
+  display: none;
+}
+@media print {
+  .planner-page[data-print-target="student"] .lesson-print {
+    display: none !important;
+  }
+  .planner-page[data-print-target="student"] .student-print {
+    display: block;
+    font-family: "Instrument Sans", system-ui, sans-serif;
+    color: var(--brand-indigo);
+    font-size: 16pt;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .student-print h1 {
+    font-size: 24pt;
+    line-height: 1.2;
+    margin-bottom: 22pt;
+  }
+  .student-print h2 {
+    font-size: 17pt;
+    margin: 18pt 0 10pt;
+    break-after: avoid;
+  }
+  .student-print ol {
+    list-style: decimal;
+    padding-left: 22pt;
+  }
+  .student-print ol li {
+    margin-bottom: 20pt;
+    break-inside: avoid;
+  }
+  .student-print ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8pt;
+  }
+  .student-print ul li {
+    border: 1px solid currentColor;
+    border-radius: 4pt;
+    padding: 3pt 8pt;
+  }
+}
