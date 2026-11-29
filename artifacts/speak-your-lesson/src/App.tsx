@@ -26,7 +26,7 @@ import {
   useFirstVisitOnboarding,
 } from "@/components/OnboardingDialog";
 import { DEMO_CODE, useAccessCode } from "@/hooks/use-access-code";
-import { resolveApiUrl } from "@/lib/api-base-url";
+import { loadAccessConfig } from "@/lib/google-sign-in";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { FeedbackSurveyLink } from "@/components/FeedbackInvitation";
 import { HelpCircle, KeyRound } from "lucide-react";
@@ -341,11 +341,7 @@ function Router() {
   useEffect(() => {
     if (!ACCESS_GATE_ENABLED || adminOnly || isLanding || isInformationalPage) return;
     let cancelled = false;
-    void fetch(resolveApiUrl("/api/access/config"), {
-      credentials: "include",
-      signal: AbortSignal.timeout(10_000),
-    })
-      .then((response) => (response.ok ? response.json() : null))
+    void loadAccessConfig()
       .then((config) => {
         if (!cancelled)
           setRequireAccessCode(Boolean(config?.requireAccessCode));

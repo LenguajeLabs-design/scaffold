@@ -25,31 +25,8 @@ import { resolveApiUrl } from "@/lib/api-base-url";
 import { trackFunnelEvent } from "@/lib/analytics";
 
 import { setCredential } from "@/lib/auth-session";
-
-declare global {
-  interface Window {
-    google?: {
-      accounts: {
-        id: {
-          initialize(options: {
-            client_id: string;
-            callback: (response: { credential: string }) => void;
-            auto_select: boolean;
-          }): void;
-          renderButton(
-            element: HTMLElement,
-            options: {
-              theme: string;
-              size: string;
-              text?: string;
-              width?: string;
-            },
-          ): void;
-        };
-      };
-    };
-  }
-}
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
+import { loadAccessConfig } from "@/lib/google-sign-in";
 
 function ScaffoldMark() {
   return (
@@ -80,70 +57,32 @@ export function AccessGate({
   const [credential, setGoogleCredential] = useState<string | null>(null);
   const [dailyLimit, setDailyLimit] = useState<number | null>(null);
   const [requireAccessCode, setRequireAccessCode] = useState(false);
-  const googleButton = useRef<HTMLDivElement>(null);
   const accessCodeInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     let cancelled = false;
-    let script: HTMLScriptElement | undefined;
     async function initialize() {
       try {
-        const response = await fetch(resolveApiUrl("/api/access/config"), {
-      credentials: "include",
-          signal: AbortSignal.timeout(30_000),
-        });
-        if (!response.ok) throw new Error();
-        const config = await response.json();
-        if (!config.googleClientId) throw new Error();
+        const config = await loadAccessConfig();
         if (cancelled) return;
         setDailyLimit(config.accountDailyLimit ?? config.dailyLimit);
         setRequireAccessCode(Boolean(config.requireAccessCode));
-        const render = () => {
-          if (
-            cancelled ||
-            (!showAccessForm && !adminOnly) ||
-            !googleButton.current
-          )
-            return;
-          window.google?.accounts.id.initialize({
-            client_id: config.googleClientId,
-            auto_select: false,
-            callback: ({ credential }) => {
-              setGoogleCredential(credential);
-              setError(null);
-            },
-          });
-          window.google?.accounts.id.renderButton(googleButton.current, {
-            theme: "outline",
-            size: "large",
-          });
-        };
-        if (window.google) render();
-        else {
-          script = document.createElement("script");
-          script.src = "https://accounts.google.com/gsi/client";
-          script.async = true;
-          script.onload = render;
-          script.onerror = () => {
-            if (!cancelled)
-              setError(
-                "Google sign-in could not load. Please check your connection or try a sample lesson.",
-              );
-          };
-          document.head.appendChild(script);
-        }
       } catch {
         if (!cancelled)
           setError(
-            "Sign-in is temporarily unavailable. You can still try a sample lesson.",
+            "Access settings could not load. Please refresh the page and try again.",
           );
       }
     }
     void initialize();
     return () => {
       cancelled = true;
-      script?.remove();
     };
-  }, [adminOnly, showAccessForm]);
+  }, []);
+
+  function handleGoogleCredential(credential: string) {
+    setGoogleCredential(credential);
+    setError(null);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -452,9 +391,9 @@ export function AccessGate({
                     account. Your email is used for account access, not placed
                     in lesson prompts or student records.
                   </p>
-                  <div
-                    ref={googleButton}
-                    aria-label="Sign in with Google to start planning"
+                  <GoogleSignInButton
+                    onCredential={handleGoogleCredential}
+                    label="Sign in with Google to start planning"
                   />
                   {credential && (
                     <p className="text-xs text-[var(--brand-teal-strong)]">
@@ -528,9 +467,9 @@ export function AccessGate({
                   <p className="text-xs text-muted-foreground">
                     Google admin sign-in
                   </p>
-                  <div
-                    ref={googleButton}
-                    aria-label="Sign in with Google for admin testing"
+                  <GoogleSignInButton
+                    onCredential={handleGoogleCredential}
+                    label="Sign in with Google for admin testing"
                   />
                   {credential && (
                     <p className="text-xs text-muted-foreground">

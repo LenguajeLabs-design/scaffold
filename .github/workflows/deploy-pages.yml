@@ -79,6 +79,21 @@ jobs:
           echo "Deploy the Render API with signed guest cookies and credentialed CORS before the frontend."
           exit 1
 
+      - name: Load public Google sign-in client ID
+        env:
+          API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          url = os.environ["API_BASE_URL"].rstrip("/") + "/api/access/config"
+          with urllib.request.urlopen(url, timeout=30) as response:
+              client_id = json.load(response).get("googleClientId")
+          if not isinstance(client_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]+\.apps\.googleusercontent\.com", client_id):
+              raise SystemExit("The API must provide a valid public Google OAuth client ID before publishing.")
+          with open(os.environ["GITHUB_ENV"], "a") as environment:
+              environment.write("VITE_GOOGLE_CLIENT_ID=" + client_id + "\n")
+          PY
+
       - name: Build frontend
         env:
           BASE_PATH: /

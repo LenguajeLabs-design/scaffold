@@ -55,6 +55,15 @@ This URL is public configuration, not a secret. The OpenAI API key stays only on
 
 ### Account sign-in
 
+The Pages workflow reads the public Google OAuth client ID from
+`/api/access/config` and builds it into the frontend as `VITE_GOOGLE_CLIENT_ID`.
+This lets the Google button appear while the API is still starting. For local
+or manual builds, set `VITE_GOOGLE_CLIENT_ID` to the same public ID as the API's
+`GOOGLE_CLIENT_ID`; if omitted, the browser fetches it from the API. No Google
+client secret belongs in this variable. The Google library loads asynchronously
+from Google's servers and is shared across sign-in screens, with loading and
+retry states if the connection is slow or blocked.
+
 Production opens directly into the planning experience with no account or
 school access code. Teachers can generate a useful plan first, then choose
 “Continue with Google” to save it across devices. Anonymous personal usage uses

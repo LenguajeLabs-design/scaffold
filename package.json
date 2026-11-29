@@ -7,7 +7,8 @@
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
-    "test:planner-feedback": "node scripts/test-planner-feedback.mjs"
+    "test:planner-feedback": "node scripts/test-planner-feedback.mjs",
+    "test:google-sign-in": "node scripts/test-google-sign-in.mjs"
   },
   "private": true,
   "devDependencies": {

@@ -1,30 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { resolveApiUrl } from "@/lib/api-base-url";
+import { useEffect, useId, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { loadGoogleSignIn } from "@/lib/google-sign-in";
 
-declare global {
-  interface Window {
-    google?: {
-      accounts: {
-        id: {
-          initialize(options: {
-            client_id: string;
-            callback: (response: { credential: string }) => void;
-            auto_select: boolean;
-          }): void;
-          renderButton(
-            element: HTMLElement,
-            options: {
-              theme: string;
-              size: string;
-              text?: string;
-              width?: string;
-            },
-          ): void;
-        };
-      };
-    };
-  }
-}
+let initializedClientId: string | undefined;
+const credentialCallbacks = new Map<string, (credential: string) => void>();
 
 interface GoogleSignInButtonProps {
   onCredential: (credential: string) => void | Promise<void>;
@@ -35,81 +14,110 @@ export function GoogleSignInButton({
   onCredential,
   label = "Continue with Google",
 }: GoogleSignInButtonProps) {
+  const state = useId();
   const button = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onCredential);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   callbackRef.current = onCredential;
 
   useEffect(() => {
     let cancelled = false;
-    let script: HTMLScriptElement | undefined;
+    const container = button.current;
+    setLoading(true);
+    setError(null);
 
     async function initialize() {
       try {
-        const response = await fetch(resolveApiUrl("/api/access/config"), {
-      credentials: "include",
-          signal: AbortSignal.timeout(15_000),
+        const { identity, clientId } = await loadGoogleSignIn();
+        if (cancelled || !container) return;
+        credentialCallbacks.set(state, (credential) => {
+          void Promise.resolve()
+            .then(() => callbackRef.current(credential))
+            .catch(() => {
+              if (!cancelled) {
+                setError(
+                  "We couldn’t connect that Google account. Please try again.",
+                );
+              }
+            });
         });
-        if (!response.ok) throw new Error("config");
-        const config = await response.json();
-        if (!config.googleClientId) throw new Error("missing-client-id");
-
-        const render = () => {
-          if (cancelled || !button.current || !window.google) return;
-          window.google.accounts.id.initialize({
-            client_id: config.googleClientId,
+        if (initializedClientId !== clientId) {
+          identity.initialize({
+            client_id: clientId,
             auto_select: false,
-            callback: ({ credential }) => {
-              void Promise.resolve(callbackRef.current(credential)).catch(() => {
-                if (!cancelled) {
-                  setError("We couldn’t connect that Google account. Please try again.");
-                }
-              });
+            callback: ({ credential, state: responseState }) => {
+              if (responseState)
+                credentialCallbacks.get(responseState)?.(credential);
             },
           });
-          window.google.accounts.id.renderButton(button.current, {
-            theme: "outline",
-            size: "large",
-            text: "continue_with",
-            width: "300",
-          });
-        };
-
-        if (window.google) {
-          render();
-          return;
+          initializedClientId = clientId;
         }
-
-        script = document.createElement("script");
-        script.src = "https://accounts.google.com/gsi/client";
-        script.async = true;
-        script.onload = render;
-        script.onerror = () => {
-          if (!cancelled) setError("Google sign-in could not load. Please try again.");
-        };
-        document.head.appendChild(script);
-      } catch {
+        container.replaceChildren();
+        identity.renderButton(container, {
+          theme: "outline",
+          size: "large",
+          text: "continue_with",
+          width: String(
+            Math.floor(Math.min(300, container.clientWidth || 300)),
+          ),
+          state,
+        });
+      } catch (caught) {
         if (!cancelled) {
-          setError("Google sign-in is not available in this preview yet.");
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : "Google sign-in could not load. Please try again.",
+          );
         }
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     }
 
     void initialize();
     return () => {
       cancelled = true;
-      script?.remove();
+      credentialCallbacks.delete(state);
+      container?.replaceChildren();
     };
-  }, []);
+  }, [attempt, state]);
 
   return (
-    <div className="space-y-2">
-      <div ref={button} aria-label={label} />
+    <div className="space-y-2" aria-busy={loading}>
+      {loading && (
+        <div
+          className="flex min-h-10 items-center gap-2 text-sm text-muted-foreground"
+          role="status"
+        >
+          <Loader2
+            className="h-4 w-4 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          Loading Google sign-in…
+        </div>
+      )}
+      <div
+        ref={button}
+        aria-label={label}
+        className={loading ? "h-0 overflow-hidden" : "min-h-10 max-w-full"}
+      />
       {error && (
-        <p className="text-xs leading-relaxed text-destructive" role="alert">
-          {error}
-        </p>
+        <div className="space-y-2">
+          <p className="text-xs leading-relaxed text-destructive" role="alert">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={() => setAttempt((previous) => previous + 1)}
+            className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Retry Google sign-in
+          </button>
+        </div>
       )}
     </div>
   );
