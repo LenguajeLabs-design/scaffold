@@ -1,22 +1,9 @@
-@font-face {
-  font-family: "Instrument Sans";
-  src: url("../assets/fonts/instrument-sans-latin.woff2") format("woff2");
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 .lesson-results {
-  --result-ink: #111b2e;
-  --result-muted: #526071;
-  --result-line: #d7dbdf;
-  --result-purple: #4930a4;
-  font-family:
-    "Instrument Sans",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  --result-ink: var(--scaffold-ink);
+  --result-muted: var(--scaffold-muted);
+  --result-line: var(--scaffold-control-line);
+  --result-purple: var(--scaffold-accent);
+  font-family: var(--app-font-sans);
   color: var(--result-ink);
   max-width: 52rem;
   margin-inline: auto;
@@ -32,7 +19,7 @@
 .lesson-results h1,
 .lesson-results h2,
 .lesson-results h3,
-.lesson-results h3 {
+.lesson-results h4 {
   color: var(--result-ink);
 }
 .lesson-results h2 {
@@ -54,7 +41,7 @@
   font-size: 1rem;
   line-height: 1.65;
   color: var(--result-ink);
-  background: white;
+  background: var(--scaffold-white);
 }
 .lesson-results :is(button, a, summary) {
   -webkit-tap-highlight-color: transparent;
@@ -85,21 +72,21 @@
   font-size: 0.75rem;
   line-height: 1.3;
   white-space: normal;
-  background: #fffefa;
+  background: var(--scaffold-white);
   border-color: transparent;
   box-shadow: none;
   color: var(--result-purple);
 }
 .lesson-result-actions button:hover {
-  background: #ede9f7;
+  background: var(--scaffold-goal);
 }
 .lesson-result-header h1 {
-  font-size: clamp(1.95rem, 5.7vw, 2.75rem);
+  font-size: clamp(1.9rem, 5vw, 2.35rem);
   line-height: 1.12;
   font-weight: 700;
   letter-spacing: -0.045em;
   margin-block: 0.65rem;
-  max-width: 24ch;
+  max-width: 32ch;
   text-wrap: balance;
 }
 .lesson-result-meta {
@@ -118,7 +105,7 @@
 .lesson-result-tag {
   padding: 0.1rem 0.55rem;
   border-radius: 5px;
-  background: #f0ece3;
+  background: var(--scaffold-hover);
   font-size: 0.75rem;
 }
 .lesson-result-save-state {
@@ -128,7 +115,7 @@
 .lesson-result-edit-notice {
   border-left: 3px solid var(--result-purple);
   padding: 0.5rem 0.8rem;
-  background: #eee8fa;
+  background: var(--scaffold-goal);
 }
 
 .lesson-result-first,
@@ -137,7 +124,7 @@
   border-radius: 16px;
 }
 .lesson-result-first {
-  background: #d8f0e4;
+  background: var(--scaffold-language);
 }
 .lesson-result-first > h3,
 .lesson-result-fade > h2 {
@@ -148,7 +135,7 @@
   margin-top: 1.25rem;
   padding: 1rem;
   border-radius: 12px;
-  background: #ffffffed;
+  background: var(--scaffold-white);
 }
 .lesson-result-frame__label {
   font-size: 0.85rem;
@@ -188,14 +175,14 @@
   color: var(--result-purple);
   font-size: 0.85rem;
   text-decoration: underline;
-  text-decoration-color: #4930a455;
+  text-decoration-color: var(--scaffold-accent);
   text-underline-offset: 4px;
 }
 
 .lesson-result-detail {
   border: 1px solid var(--result-line);
   border-radius: 12px;
-  background: #fffefa;
+  background: var(--scaffold-white);
   scroll-margin-top: 6rem;
 }
 .lesson-result-detail > summary {
@@ -213,7 +200,7 @@
   display: none;
 }
 .lesson-result-detail > summary:hover {
-  background: #f3f2ef;
+  background: var(--scaffold-hover);
 }
 .lesson-result-detail > summary > h2 {
   font-size: 1rem;
@@ -275,14 +262,14 @@
   height: 1.6rem;
   flex-shrink: 0;
   margin-top: 0.55rem;
-  border: 1px solid #cad3d0;
+  border: 1px solid var(--scaffold-control-line);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #3a5650;
+  color: var(--scaffold-muted);
 }
 .lesson-result-step-content {
   min-width: 0;
@@ -292,7 +279,7 @@
   font-size: 1.18rem;
 }
 .lesson-result-fade {
-  background: #eae2f8;
+  background: var(--scaffold-goal);
   scroll-margin-top: 6rem;
 }
 .lesson-result-fade .lesson-result-field__heading h3 {
@@ -324,7 +311,7 @@
 }
 .lesson-result-vocabulary li {
   padding: 0.25rem 0.7rem;
-  background: #edf1ef;
+  background: var(--scaffold-hover);
   border-radius: 6px;
   font-size: 0.95rem;
 }
@@ -381,8 +368,8 @@
     padding: 0.35rem;
     border: 1px solid var(--result-line);
     border-radius: 14px;
-    background: #fffefa;
-    box-shadow: 0 4px 24px #111b2e1a;
+    background: var(--scaffold-white);
+    box-shadow: var(--scaffold-soft-shadow);
   }
   .lesson-result-actions[data-docked="true"] button {
     border-radius: 8px;
@@ -404,22 +391,22 @@
     display: block;
     overflow: visible;
     min-height: 0;
-    background: white;
+    background: var(--scaffold-white);
   }
   #root > div:has(.lesson-results) > .flex-1 {
     display: block;
   }
   .planner-page:has(.lesson-results) {
     min-height: 0;
-    background: white;
+    background: var(--scaffold-white);
   }
 }
 
 .lesson-result-goal {
-  border-left: 4px solid #659bc1;
+  border-left: 4px solid var(--scaffold-goal-ink);
   border-radius: 12px;
   padding: 1rem 1.25rem;
-  background: #e9f3fc;
+  background: var(--scaffold-goal);
 }
 .lesson-result-frame-link {
   display: inline-flex;
@@ -427,9 +414,9 @@
   min-height: 44px;
   margin-top: 1rem;
   padding: 0.45rem 0.8rem;
-  border: 1px solid #aacfb9;
+  border: 1px solid var(--scaffold-language-ink);
   border-radius: 8px;
-  background: #ffffffc9;
+  background: var(--scaffold-white);
   color: var(--result-purple);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -439,7 +426,7 @@
 }
 .lesson-result-watch {
   border-radius: 14px;
-  background: #eee7f8;
+  background: var(--scaffold-goal);
   padding: 1.25rem;
 }
 .lesson-result-watch > * + * {
@@ -450,14 +437,14 @@
 }
 .lesson-result-judgment {
   font-size: 0.85rem;
-  color: #405366;
+  color: var(--scaffold-muted);
   padding-left: 0.8rem;
-  border-left: 3px solid #8196a9;
+  border-left: 3px solid var(--scaffold-control-line);
 }
 .lesson-result-review {
-  border-left: 4px solid #a76c13;
+  border-left: 4px solid var(--scaffold-warning-ink);
   border-radius: 12px;
-  background: #fff3d6;
+  background: var(--scaffold-warning);
   padding: 1.1rem 1.25rem;
 }
 .lesson-result-review h3 {
@@ -468,9 +455,9 @@
 }
 .lesson-result-proposal {
   padding: 0.8rem;
-  border: 1px solid #dcca9b;
+  border: 1px solid var(--scaffold-control-line);
   border-radius: 8px;
-  background: #fffdf5;
+  background: var(--scaffold-paper);
 }
 .lesson-result-review-actions {
   display: flex;
@@ -483,38 +470,38 @@
   white-space: normal;
 }
 .lesson-result-detail#plan-overview {
-  border-color: #b8d2e6;
+  border-color: var(--scaffold-control-line);
 }
 .lesson-result-detail#plan-overview > summary {
-  background: #eaf3fc;
+  background: var(--scaffold-goal);
 }
 .lesson-result-detail#plan-supports {
-  border-color: #e4d6a6;
+  border-color: var(--scaffold-control-line);
 }
 .lesson-result-detail#plan-supports > summary {
-  background: #fff5d6;
+  background: var(--scaffold-materials);
 }
 .lesson-result-detail#plan-supports .lesson-result-field:first-child {
-  border-left: 3px solid #a08bc7;
+  border-left: 3px solid var(--scaffold-flow-ink);
   padding-left: 0.85rem;
 }
 .lesson-result-vocabulary li {
-  background: #fff0be;
+  background: var(--scaffold-materials);
 }
 .lesson-result-detail:has([data-testid="planning-diagnosis"]) {
-  border-color: #d3c4e8;
+  border-color: var(--scaffold-control-line);
 }
 .lesson-result-detail:has([data-testid="planning-diagnosis"]) > summary {
-  background: #f1ebf9;
+  background: var(--scaffold-goal);
 }
 
 /* Plan-page reading order: materials, goals, lesson flow, then review. */
 .lesson-results {
-  --result-materials-tint: #fff3e8;
-  --result-materials-line: #e5bc98;
-  --result-goal-tint: #f0eafa;
-  --result-language-tint: #e3f3ea;
-  --result-flow-tint: #efecfa;
+  --result-materials-tint: var(--scaffold-materials);
+  --result-materials-line: var(--scaffold-materials-ink);
+  --result-goal-tint: var(--scaffold-goal);
+  --result-language-tint: var(--scaffold-language);
+  --result-flow-tint: var(--scaffold-flow);
 }
 .lesson-results :is(h2, h3) > svg {
   flex-shrink: 0;
@@ -529,10 +516,11 @@
   flex: 1;
 }
 .lesson-result-materials {
-  border: 2px solid var(--result-materials-line);
+  border: 1px solid var(--scaffold-line);
+  border-top: 4px solid var(--result-materials-line);
   border-radius: 16px;
   padding: 1.25rem;
-  background: var(--result-materials-tint);
+  background: var(--scaffold-white);
   scroll-margin-top: 6rem;
 }
 .lesson-result-materials-heading {
@@ -554,8 +542,8 @@
   margin-block: 0.8rem;
 }
 .lesson-result-materials .lesson-result-vocabulary li {
-  background: white;
-  border: 1px solid var(--result-materials-line);
+  background: var(--result-materials-tint);
+  border: 1px solid var(--scaffold-line);
 }
 .lesson-result-detail#plan-overview > summary {
   background: var(--result-goal-tint);
@@ -662,4 +650,82 @@
   font-weight: 400;
   font-size: 0.9rem;
   line-height: 1.6;
+}
+
+/* The label and icon carry the section color; body text stays navy. */
+.lesson-result-materials-heading > h2 > svg,
+.lesson-result-flow > h2 > svg,
+.lesson-result-detail > summary > h2 > svg,
+#plan-overview .lesson-result-field__heading h3 > svg {
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 8px;
+  border-radius: 9px;
+  background: var(--scaffold-goal);
+  color: var(--scaffold-goal-ink);
+}
+.lesson-result-materials-heading > h2 > svg {
+  background: var(--scaffold-materials);
+  color: var(--scaffold-materials-ink);
+}
+.lesson-result-flow > h2 > svg {
+  background: var(--scaffold-flow);
+  color: var(--scaffold-flow-ink);
+}
+#plan-overview [data-field="languageObjective"] h3 > svg {
+  background: var(--scaffold-language);
+  color: var(--scaffold-language-ink);
+}
+.lesson-result-materials-heading > h2 {
+  font-size: 1.3rem;
+}
+.lesson-result-materials-heading > button {
+  background: var(--scaffold-primary);
+  color: var(--scaffold-white);
+  border-radius: 999px;
+}
+.lesson-result-materials-heading > button:hover {
+  background: var(--scaffold-primary-hover);
+}
+.lesson-result-flow > h2 {
+  font-size: 1.65rem;
+}
+.lesson-result-detail#plan-overview > summary {
+  background: var(--scaffold-white);
+}
+#plan-overview .lesson-result-field[data-field="contentObjective"],
+#plan-overview .lesson-result-field[data-field="languageObjective"] {
+  padding: 0.75rem 0;
+  background: transparent;
+}
+.lesson-request-bar {
+  background: var(--scaffold-white);
+  border-color: var(--scaffold-line);
+}
+.lesson-request-bar button {
+  border-color: var(--scaffold-control-line);
+  color: var(--scaffold-ink);
+}
+.lesson-result-actions button {
+  border: 1px solid var(--scaffold-control-line);
+  color: var(--scaffold-ink);
+}
+.lesson-result-actions button:hover {
+  background: var(--scaffold-hover);
+}
+.lesson-result-tag {
+  background: var(--scaffold-goal);
+  color: var(--scaffold-goal-ink);
+}
+.lesson-result-header .planner-kicker {
+  margin-bottom: 0.6rem;
+}
+.lesson-result-fade {
+  background: var(--scaffold-goal);
+}
+.lesson-result-flow .lesson-result-step-number {
+  border-color: var(--scaffold-flow-ink);
+  color: var(--scaffold-flow-ink);
+  background: var(--scaffold-flow);
 }

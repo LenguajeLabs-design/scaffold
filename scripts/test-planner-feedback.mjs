@@ -8,7 +8,7 @@ import { chromium } from "playwright";
 
 const workspace = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(workspace, "artifacts/speak-your-lesson/dist/public");
-const screenshots = path.join(workspace, "test-results/feedback");
+const screenshots = path.resolve(workspace, process.env.PLANNER_SCREENSHOTS_DIR || "test-results/feedback");
 const requireApi = createRequire(path.join(workspace, "artifacts/api-server/package.json"));
 const { build } = requireApi("esbuild");
 const bundled = await build({
@@ -33,6 +33,54 @@ const generated = {
     changeOrIncreaseWhen: "If a student cannot locate a relevant detail, check text understanding and add a focused reread.",
   },
 };
+// Read rendered colors so alpha placeholders and themed controls are checked too.
+async function checkBrandContrast(page, plan = false) {
+  const measurements = await page.evaluate((plan) => {
+    const context = document.createElement("canvas").getContext("2d");
+    function rgb(color, background = "white") {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = "white";
+      context.fillRect(0, 0, 1, 1);
+      context.fillStyle = background;
+      context.fillRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3);
+    }
+    function luminance(color, background) {
+      const values = rgb(color, background).map((value) => {
+        value /= 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return values[0] * 0.2126 + values[1] * 0.7152 + values[2] * 0.0722;
+    }
+    const pairs = plan ? [
+      ["copy action", ".lesson-result-copy", ".lesson-result-materials"],
+      ["primary print action", ".lesson-result-materials-heading button", ".lesson-result-materials-heading button"],
+      ["materials icon", ".lesson-result-materials-heading h2 svg"],
+      ["goal icon", '#plan-overview [data-field="contentObjective"] h3 svg'],
+      ["language icon", '#plan-overview [data-field="languageObjective"] h3 svg'],
+      ["flow icon", ".lesson-result-flow > h2 > svg"],
+    ] : [
+      ["body text", "#classroom-need-guidance", ".planner-surface"],
+      ["step label", ".planner-kicker", ".planner-page"],
+      ["title accent", ".planner-title > span", ".planner-page"],
+      ["placeholder", '[data-testid="input-notes"]', '[data-testid="input-notes"]', "placeholder"],
+      ["input boundary", '[data-testid="input-notes"]', '[data-testid="input-notes"]', "border"],
+    ];
+    return pairs.map(([name, selector, backgroundSelector, kind]) => {
+      const element = document.querySelector(selector);
+      const style = getComputedStyle(element, kind === "placeholder" ? "::placeholder" : null);
+      const foreground = kind === "border" ? style.borderTopColor : style.color;
+      const background = getComputedStyle(backgroundSelector ? document.querySelector(backgroundSelector) : element).backgroundColor;
+      const a = luminance(foreground, background), b = luminance(background);
+      return { name, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), minimum: kind === "border" ? 3 : 4.5 };
+    });
+  }, plan);
+  for (const { name, ratio, minimum } of measurements) assert.ok(ratio >= minimum, `${name}: ${ratio.toFixed(2)}:1 contrast (minimum ${minimum}:1)`);
+  console.log(`PASS: rendered brand contrast (${measurements.map(({ name, ratio }) => `${name} ${ratio.toFixed(2)}:1`).join(", ")})`);
+}
+
 const entries = [
   { id: "legacy-1", savedAt: "2026-11-28T04:00:00Z", title: legacy.title, gradeLevel: "Grade 4", languageSupportLevel: "1", topic: "Reading evidence", lesson: legacy },
   { id: "legacy-2", savedAt: "2026-11-27T04:00:00Z", title: "Grade 5 writing plan", gradeLevel: "Grade 5", languageSupportLevel: "4", topic: "Writing explanations", lesson: { ...legacyFields, title: "Grade 5 writing plan" } },
@@ -134,6 +182,7 @@ try {
   assert.deepEqual(await sampleResults.locator("#plan-supports, #plan-overview, #lesson-flow, #plan-assessment, #plan-rationale").evaluateAll((nodes) => nodes.map((node) => node.id)), ["plan-supports", "plan-overview", "lesson-flow", "plan-assessment", "plan-rationale"]);
   assert.equal(await sampleResults.locator("#plan-rationale").evaluate((node) => node.open), false);
   assert.ok(!/\blevel\s*[1-6]|planning diagnosis|evidence judgment|canonical/i.test(await samplePage.locator("main").innerText()));
+  await checkBrandContrast(samplePage, true);
   await samplePage.screenshot({ path: path.join(screenshots, "plan-page-top-desktop.png") });
   await samplePage.getByRole("button", { name: "Edit your request", exact: true }).press("Enter");
   await samplePage.waitForFunction(() => document.activeElement?.getAttribute("data-testid") === "input-topic");
@@ -190,7 +239,23 @@ try {
   await samplePage.close();
   console.log("PASS: complete fictional sample opens from homepage, with rationale, ownership and adjustment guidance in screen, copy and print");
   await page.goto(`${origin}/planner/`);
+  await page.screenshot({ path: path.join(screenshots, "planner-input-desktop.png") });
   const notes = page.getByTestId("input-notes").first();
+  await page.evaluate(() => document.fonts.ready);
+  await checkBrandContrast(page);
+  assert.ok(await page.evaluate(() => Array.from(document.fonts).some((font) => font.family === "Instrument Sans" && font.status === "loaded")), "bundled Instrument Sans is loaded");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 1100 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `paste step reflows at ${width}px`);
+    await page.screenshot({ path: path.join(screenshots, `planner-input-${width}.png`), fullPage: true });
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 1100 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `paste step reflows with enlarged text at ${width}px`);
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  await page.setViewportSize({ width: 1440, height: 1100 });
   await notes.fill("My unfinished draft: students need help connecting evidence to a claim.");
   await page.locator("summary").filter({ hasText: "More options" }).click();
   await page.getByTestId("input-source-material").first().fill("Temporary lesson text for my unfinished draft.");
@@ -270,7 +335,15 @@ try {
   const generationRequest = page.waitForRequest("**/api/lesson-plan/generate");
   await page.getByTestId("button-generate").first().click();
   await generationRequest;
-  await page.getByTestId("select-grade-level").first().press("ArrowDown");
+  await page.getByTestId("generation-progress").waitFor();
+  await page.getByTestId("generation-progress").evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: path.join(screenshots, "generating-desktop.png") });
+  await page.setViewportSize({ width: 320, height: 1100 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "generating state reflows at 320px");
+  await page.screenshot({ path: path.join(screenshots, "generating-mobile.png"), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.getByTestId("select-grade-level").first().scrollIntoViewIfNeeded();
+  await page.getByTestId("select-grade-level").first().press("Enter");
   await page.getByRole("option", { name: "Grade 1", exact: true }).press("Enter");
   assert.match(await page.getByTestId("select-grade-level").first().innerText(), /Grade 1/);
   await notes.fill("A different unfinished draft entered while generation was pending.");

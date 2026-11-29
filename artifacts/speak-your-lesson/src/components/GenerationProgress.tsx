@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ClipboardList, Languages, Pencil, Route } from "lucide-react";
 
 type GenerationProgressMode = "lesson" | "support";
 
@@ -55,7 +56,9 @@ const progressContent: Record<
   },
 };
 
-export function GenerationProgress({ mode = "lesson" }: GenerationProgressProps) {
+export function GenerationProgress({
+  mode = "lesson",
+}: GenerationProgressProps) {
   const content = progressContent[mode];
   const [activeStage, setActiveStage] = useState(0);
 
@@ -71,75 +74,71 @@ export function GenerationProgress({ mode = "lesson" }: GenerationProgressProps)
 
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-[var(--brand-blue)]/25 bg-card text-center shadow-[0_16px_40px_rgba(30,27,75,0.06)] animate-in fade-in duration-300"
+      className={`generation-progress${mode === "support" ? " generation-progress--support" : ""}`}
       aria-labelledby="generation-progress-heading"
       aria-busy="true"
       aria-live="polite"
       data-testid="generation-progress"
     >
-      <div className="relative h-1 w-full overflow-hidden bg-gradient-to-r from-[var(--brand-teal)]/30 via-[var(--brand-blue)]/30 to-[var(--brand-purple)]/30">
-        <span className="scaffold-progress-sheen absolute inset-y-0 left-0 w-1/3 rounded-full bg-gradient-to-r from-transparent via-white/90 to-transparent" />
-      </div>
-      <div className="px-5 py-8 sm:px-8 sm:py-10">
-        <div className="mx-auto max-w-xl">
-          <div className="text-center">
-            <div className="scaffold-assembly-frame mx-auto" aria-hidden="true">
-              <div className="scaffold-assembly-mark">
-                {["purple", "green", "yellow"].map((color, index) => (
-                  <span
-                    key={color}
-                    className={`scaffold-assembly-bar scaffold-assembly-bar-${color} ${
-                      index <= activeStage ? "is-visible" : ""
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-            <h2
-              id="generation-progress-heading"
-              className="mt-5 font-semibold text-foreground"
-            >
-              {content.title}
-            </h2>
-            <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
-              {content.description}
-            </p>
-          </div>
-
-          <div className="mt-7 flex items-start justify-center gap-5 sm:gap-10" aria-hidden="true">
-            {content.stages.map((stage, index) => (
-              <div
-                key={stage.label}
-                className={`max-w-[8rem] text-[11px] leading-snug transition-colors duration-500 sm:text-xs ${
-                  index === activeStage
-                    ? "font-semibold text-foreground"
-                    : "text-muted-foreground"
-                }`}
-              >
-                <span
-                  className={`mx-auto mb-2 block h-1.5 w-1.5 rounded-full transition-colors duration-500 ${
-                    index <= activeStage
-                      ? index === 0
-                        ? "bg-[var(--brand-blue-strong)]"
-                        : index === 1
-                          ? "bg-[var(--brand-teal-strong)]"
-                          : "bg-amber-500"
-                      : "bg-border"
-                  }`}
-                />
-                {stage.label}
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-7 rounded-xl border border-border/70 bg-background/60 px-3.5 py-3 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">
-              {content.stages[activeStage].detail}
-            </span>
-            <span className="ml-1">Your notes stay here while this runs.</span>
-          </div>
+      <div className="generation-progress__main">
+        <p className="planner-kicker">
+          {mode === "lesson"
+            ? "Step 2 of 3 · Prepare your support"
+            : "Preparing your support"}
+        </p>
+        <h2 id="generation-progress-heading">{content.title}</h2>
+        <p className="generation-progress__description">
+          {content.description}
+        </p>
+        <div className="generation-progress__track" aria-hidden="true">
+          <span />
         </div>
+        <ol className="generation-progress__stages" aria-hidden="true">
+          {content.stages.map((stage, index) => (
+            <li key={stage.label} data-active={index === activeStage}>
+              {stage.label}
+            </li>
+          ))}
+        </ol>
+        <p className="generation-progress__detail">
+          <strong>{content.stages[activeStage].detail}</strong>
+          Your notes stay here while this runs.
+        </p>
       </div>
+      {mode === "lesson" && (
+        <div className="generation-progress__includes">
+          <h3>Your plan includes</h3>
+          <ul>
+            {[
+              { label: "Lesson goal", color: "goal", Icon: Pencil },
+              {
+                label: "Language objective",
+                color: "language",
+                Icon: Languages,
+              },
+              {
+                label: "Sentence frames and vocabulary",
+                color: "materials",
+                Icon: ClipboardList,
+              },
+              {
+                label: "Teacher moves and lesson flow",
+                color: "flow",
+                Icon: Route,
+              },
+            ].map(({ label, color, Icon }) => (
+              <li key={color}>
+                <span
+                  className={`generation-plan-icon generation-plan-icon--${color}`}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                </span>
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

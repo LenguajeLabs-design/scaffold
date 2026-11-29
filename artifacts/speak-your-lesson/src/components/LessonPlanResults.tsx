@@ -7,7 +7,6 @@ import {
   Lightbulb,
   Languages,
   Route,
-  Target,
   ChevronDown,
   Copy,
   Pencil,
@@ -245,6 +244,7 @@ export function LessonPlanResults({
   return (
     <>
       <header className="lesson-result-header">
+        <p className="planner-kicker">Step 3 of 3 · Check and print</p>
         <div className="lesson-result-meta">
           <span>{displayed.gradeLevel}</span>
           <span>
@@ -494,7 +494,7 @@ export function LessonPlanResults({
         isEditing={isEditing}
         id="plan-overview"
         defaultOpen
-        icon={<Target size={22} aria-hidden="true" />}
+        icon={<Pencil size={22} aria-hidden="true" />}
       >
         {field("contentObjective", "Lesson goal")}
         {field("languageObjective", "Language objective")}

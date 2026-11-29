@@ -1,3 +1,4 @@
+import { PlannerSteps } from "@/components/PlannerSteps";
 import { generationErrorMessage } from "../lib/generation-error";
 import React, { useEffect, useState, useRef } from "react";
 import { z } from "zod";
@@ -950,7 +951,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-11 shrink-0 rounded-full border-black/[0.08] bg-white px-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:bg-[#f5f5f7]"
+                className="min-h-11 shrink-0 rounded-full border-black/[0.08] bg-white px-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:bg-[var(--scaffold-hover)]"
                 onClick={() => setIsRecentPlansOpen(true)}
                 data-testid="button-open-recent-plans"
               >
@@ -974,16 +975,18 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
               </Button>
             </div>
           ) : <>
+          <p className="planner-kicker">{isGenerating ? "Step 2 of 3 · Prepare your support" : "Step 1 of 3 · Paste your lesson"}</p>
           <h1
             id="home-heading"
-            className="max-w-2xl text-4xl font-semibold tracking-[-0.045em] text-[#1d1d1f] sm:text-5xl"
+            className="planner-title"
           >
-            Plan a lesson
+            Plan a <span>lesson</span>
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#6e6e73] sm:text-lg">
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-[var(--scaffold-muted)] sm:text-lg">
             Turn rough notes into a ready-to-teach plan for multilingual
             learners.
           </p>
+          <PlannerSteps />
           </>}
         </section>
 
@@ -1004,8 +1007,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         )}
 
         <div className="mx-auto w-full max-w-4xl" hidden={Boolean(displayed && !isEditingRequest)}>
-          <Card className="planner-surface overflow-hidden rounded-[28px] border border-black/[0.08] bg-white/95 shadow-[0_18px_55px_rgba(0,0,0,0.08)] backdrop-blur-sm">
-            <div className="h-1 bg-gradient-to-r from-[var(--brand-teal)] via-[var(--brand-blue)] to-[var(--brand-sun)]" aria-hidden="true" />
+          <Card className="planner-surface overflow-hidden">
             <CardContent className="p-6 sm:p-8 lg:p-10">
               <Form {...form}>
                 <form
@@ -1031,7 +1033,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel className="flex items-center gap-2 text-sm font-semibold">
-                              <span className="planner-label-icon bg-[var(--brand-blue)]/13 text-[var(--brand-blue-strong)]">
+                              <span className="planner-label-icon bg-[var(--scaffold-goal)] text-[var(--scaffold-goal-ink)]">
                                 <BookOpenText className="h-3.5 w-3.5" aria-hidden="true" />
                               </span>
                               Lesson focus <span className="font-normal text-muted-foreground">(optional)</span>
@@ -1041,7 +1043,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                                 {...field}
                                 data-testid="input-topic"
                                 placeholder="e.g. Fractions, photosynthesis"
-                                className="planner-control min-h-11 rounded-xl border-black/[0.10] bg-[#f5f5f7] shadow-none"
+                                className="planner-control min-h-11 rounded-xl border-black/[0.10] bg-[var(--scaffold-white)] shadow-none"
                               />
                             </FormControl>
                             <FormMessage />
@@ -1055,14 +1057,14 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel className="flex items-center gap-2 text-sm font-semibold">
-                              <span className="planner-label-icon bg-[var(--brand-teal)]/16 text-[var(--brand-teal-strong)]">
+                              <span className="planner-label-icon bg-[var(--scaffold-language)] text-[var(--scaffold-language-ink)]">
                                 <Target className="h-3.5 w-3.5" aria-hidden="true" />
                               </span>
                               Grade
                             </FormLabel>
                             <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl>
-                                <SelectTrigger data-testid="select-grade-level" className="planner-control min-h-11 rounded-xl border-black/[0.10] bg-[#f5f5f7] text-sm shadow-none">
+                                <SelectTrigger data-testid="select-grade-level" className="planner-control min-h-11 rounded-xl border-black/[0.10] bg-[var(--scaffold-white)] text-sm shadow-none">
                                   <SelectValue placeholder="Select a grade" />
                                 </SelectTrigger>
                               </FormControl>
@@ -1083,14 +1085,14 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel className="flex items-center gap-2 text-sm font-semibold">
-                              <span className="planner-label-icon bg-[var(--brand-purple)]/18 text-[var(--brand-purple-strong)]">
+                              <span className="planner-label-icon bg-[var(--scaffold-language)] text-[var(--scaffold-language-ink)]">
                                 <Languages className="h-3.5 w-3.5" aria-hidden="true" />
                               </span>
                               Language support
                             </FormLabel>
                             <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl>
-                                <SelectTrigger data-testid="select-language-support-level" className="planner-control min-h-11 rounded-xl border-black/[0.10] bg-[#f5f5f7] text-sm shadow-none">
+                                <SelectTrigger data-testid="select-language-support-level" className="planner-control min-h-11 rounded-xl border-black/[0.10] bg-[var(--scaffold-white)] text-sm shadow-none">
                                   <SelectValue placeholder="Choose support" />
                                 </SelectTrigger>
                               </FormControl>
@@ -1117,7 +1119,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                           <div className="flex items-end justify-between gap-3">
                             <div>
                               <FormLabel className="flex items-center gap-2 text-base font-semibold text-foreground">
-                                <span className="planner-label-icon h-7 w-7 bg-[var(--brand-sun)]/25 text-[#8a6100]">
+                                <span className="planner-label-icon h-7 w-7 bg-[var(--brand-sun)]/25 text-[var(--scaffold-warning-ink)]">
                                   <MessageSquareQuote className="h-4 w-4" aria-hidden="true" />
                                 </span>
                                 What are students learning, and where do they need support?
@@ -1137,7 +1139,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                               aria-describedby="classroom-need-guidance classroom-need-privacy"
                               maxLength={MAX_NOTES_CHARS}
                               placeholder="Paste a goal, task, notes, or describe what students can do and where they get stuck."
-                              className="planner-control min-h-[190px] resize-y rounded-2xl border-black/[0.10] bg-[#f5f5f7] text-base leading-relaxed shadow-none"
+                              className="planner-control min-h-[190px] resize-y rounded-2xl border-black/[0.10] bg-[var(--scaffold-white)] text-base leading-relaxed shadow-none"
                               onChange={(event) => {
                                 field.onChange(event);
                                 if (!form.getValues("topic").trim()) {
@@ -1159,7 +1161,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                       )}
                     />
 
-                    <details className="group rounded-2xl border border-black/[0.07] bg-[#f5f5f7]">
+                    <details className="planner-options group rounded-xl border">
                       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                         <span className="flex items-center gap-2">
                           <span className="planner-label-icon bg-[var(--brand-blue)]/12 text-[var(--brand-blue-strong)]">
@@ -1199,7 +1201,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                               <select value={languagePreferences.teacher} onChange={(event) => {
                                 const language = event.target.value;
                                 if (isLanguage(language)) setLanguagePreferences((current) => ({ ...current, teacher: language }));
-                              }} className="planner-control min-h-11 w-full rounded-xl border border-black/[0.10] bg-white px-3 text-sm shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]/30">
+                              }} className="planner-control min-h-11 w-full rounded-xl border border-black/[0.10] bg-white px-3 text-sm shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                 {supportedLanguages.map((language) => <option key={language.code} value={language.code}>{language.name}</option>)}
                               </select>
                             </label>
@@ -1208,7 +1210,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                               <select value={languagePreferences.studentMaterials} onChange={(event) => {
                                 const language = event.target.value;
                                 if (isLanguage(language)) setLanguagePreferences((current) => ({ ...current, studentMaterials: language }));
-                              }} className="planner-control min-h-11 w-full rounded-xl border border-black/[0.10] bg-white px-3 text-sm shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]/30">
+                              }} className="planner-control min-h-11 w-full rounded-xl border border-black/[0.10] bg-white px-3 text-sm shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                 {supportedLanguages.map((language) => <option key={language.code} value={language.code}>{language.name}</option>)}
                               </select>
                             </label>
@@ -1232,7 +1234,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                       <p className="text-xs leading-relaxed text-muted-foreground">
                         {isDemo ? "Sample mode shows a prepared example without using AI." : "You’ll get a reviewable starting point to adapt for your classroom."}
                       </p>
-                      <Button type="submit" disabled={!canSubmit} data-testid="button-generate" className="min-h-12 w-full shrink-0 rounded-full bg-[#0071e3] px-5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,113,227,0.22)] hover:bg-[#0077ed] focus-visible:ring-[#0071e3]/35 sm:w-auto">
+                      <Button type="submit" disabled={!canSubmit} data-testid="button-generate" className="planner-primary min-h-12 w-full shrink-0 rounded-full px-5 text-sm font-semibold sm:w-auto">
                         {isGenerating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Building your plan...</> : cooldownSecs > 0 ? `Wait ${cooldownSecs}s` : "Create my support plan"}
                       </Button>
                     </div>
@@ -1496,7 +1498,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                           >
                             <UploadCloud className="h-4 w-4" aria-hidden="true" />
                             PDF upload
-                            <span className="rounded-full bg-[var(--brand-sun)]/25 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-[#805b06]">
+                            <span className="rounded-full bg-[var(--brand-sun)]/25 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-[var(--scaffold-warning-ink)]">
                               Concept
                             </span>
                           </button>
