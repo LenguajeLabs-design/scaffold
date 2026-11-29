@@ -412,7 +412,97 @@
     min-height: 0;
     background: white;
   }
-  .planner-page:has(.lesson-results) > .print\:block > div {
-    break-inside: avoid;
-  }
+}
+
+.lesson-result-goal {
+  border-left: 4px solid #659bc1;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  background: #e9f3fc;
+}
+.lesson-result-frame-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 1rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #aacfb9;
+  border-radius: 8px;
+  background: #ffffffc9;
+  color: var(--result-purple);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lesson-result-goal h3 {
+  font-size: 1.1rem;
+}
+.lesson-result-watch {
+  border-radius: 14px;
+  background: #eee7f8;
+  padding: 1.25rem;
+}
+.lesson-result-watch > * + * {
+  margin-top: 1rem;
+}
+.lesson-result-watch h4 {
+  margin-bottom: 0.35rem;
+}
+.lesson-result-judgment {
+  font-size: 0.85rem;
+  color: #405366;
+  padding-left: 0.8rem;
+  border-left: 3px solid #8196a9;
+}
+.lesson-result-review {
+  border-left: 4px solid #a76c13;
+  border-radius: 12px;
+  background: #fff3d6;
+  padding: 1.1rem 1.25rem;
+}
+.lesson-result-review h3 {
+  font-size: 1.2rem;
+}
+.lesson-result-review > * + * {
+  margin-top: 0.85rem;
+}
+.lesson-result-proposal {
+  padding: 0.8rem;
+  border: 1px solid #dcca9b;
+  border-radius: 8px;
+  background: #fffdf5;
+}
+.lesson-result-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.lesson-result-review-actions button {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}
+.lesson-result-detail#plan-overview {
+  border-color: #b8d2e6;
+}
+.lesson-result-detail#plan-overview > summary {
+  background: #eaf3fc;
+}
+.lesson-result-detail#plan-supports {
+  border-color: #e4d6a6;
+}
+.lesson-result-detail#plan-supports > summary {
+  background: #fff5d6;
+}
+.lesson-result-detail#plan-supports .lesson-result-field:first-child {
+  border-left: 3px solid #a08bc7;
+  padding-left: 0.85rem;
+}
+.lesson-result-vocabulary li {
+  background: #fff0be;
+}
+.lesson-result-detail:has([data-testid="planning-diagnosis"]) {
+  border-color: #d3c4e8;
+}
+.lesson-result-detail:has([data-testid="planning-diagnosis"]) > summary {
+  background: #f1ebf9;
 }

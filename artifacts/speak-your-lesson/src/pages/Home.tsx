@@ -101,6 +101,7 @@ import {
 } from "@/data/demo-lesson";
 import { RichText } from "@/components/RichText";
 import { LessonPlanResults } from "@/components/LessonPlanResults";
+import { PrintableLesson } from "@/components/PrintableLesson";
 import { GenerationProgress } from "@/components/GenerationProgress";
 import { FeedbackInvitation } from "@/components/FeedbackInvitation";
 import { trackFunnelEvent } from "@/lib/analytics";
@@ -186,18 +187,6 @@ function topicFromBrief(brief: string): string {
   return firstThought.slice(0, 90) || "Lesson support";
 }
 
-function compactLessonText(value: string, maxLength = 180): string {
-  const compact = value
-    .split(/\n+/)
-    .map((line) => line.trim().replace(/^(?:[•*\-]|\d+\.)\s+/, ""))
-    .filter(Boolean)
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (compact.length <= maxLength) return compact;
-  return `${compact.slice(0, maxLength).trimEnd()}…`;
-}
-
 interface DisplayedLesson {
   lesson: LessonPlan;
   gradeLevel: string;
@@ -227,330 +216,12 @@ function createPlanningDiagnosis(
   };
 }
 
-function participationFor(lesson: LessonPlan): string {
-  return compactLessonText(
-    lesson.speakingActivity || lesson.warmUp,
-    180,
-  );
-}
-
 interface HomeProps {
   accessCode: string;
   isDemo: boolean;
 }
 
-// ---------------------------------------------------------------------------
-// Print-only view
-// ---------------------------------------------------------------------------
-function PrintableLesson({ displayed }: { displayed: DisplayedLesson }) {
-  const { lesson, gradeLevel, languageSupportLevel, topic, unitProfile } =
-    displayed;
-  const diagnosis =
-    displayed.planningDiagnosis ?? createPlanningDiagnosis(lesson);
-  const printDate = new Date().toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-
-  const s: Record<string, React.CSSProperties> = {
-    root: {
-      fontFamily: "'Inter', system-ui, sans-serif",
-      fontSize: "11pt",
-      color: "#111",
-      lineHeight: "1.55",
-      maxWidth: "100%",
-    },
-    header: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: "10px",
-      paddingBottom: "10px",
-      borderBottom: "1.5px solid #e2e8f0",
-    },
-    brand: { display: "flex", alignItems: "center", gap: "7px" },
-    brandName: {
-      fontWeight: 600,
-      fontSize: "12pt",
-      color: "#142550",
-      letterSpacing: "-0.01em",
-    },
-    date: { fontSize: "9pt", color: "#64748b" },
-    title: {
-      fontSize: "17pt",
-      fontWeight: 700,
-      color: "#111",
-      margin: "14px 0 6px",
-      lineHeight: "1.25",
-    },
-    meta: {
-      display: "flex",
-      gap: "10px",
-      fontSize: "9pt",
-      color: "#475569",
-      marginBottom: "14px",
-      flexWrap: "wrap" as const,
-    },
-    metaPill: {
-      background: "#f1f5f9",
-      border: "1px solid #e2e8f0",
-      borderRadius: "4px",
-      padding: "2px 8px",
-      fontWeight: 500,
-    },
-    divider: {
-      border: "none",
-      borderTop: "1px solid #e2e8f0",
-      margin: "0 0 14px",
-    },
-    sectionLabel: {
-      fontSize: "7.5pt",
-      fontWeight: 700,
-      textTransform: "uppercase" as const,
-      letterSpacing: "0.08em",
-      color: "#64748b",
-      marginBottom: "4px",
-    },
-    sectionBody: {
-      fontSize: "10.5pt",
-      color: "#1e293b",
-      margin: 0,
-      whiteSpace: "pre-wrap" as const,
-    },
-    grid2: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" },
-    box: {
-      border: "1px solid #e2e8f0",
-      borderRadius: "6px",
-      padding: "10px 12px",
-    },
-    vocabRow: { display: "flex", flexWrap: "wrap" as const, gap: "6px" },
-    vocabPill: {
-      background: "#eff6ff",
-      border: "1px solid #bfdbfe",
-      borderRadius: "4px",
-      padding: "2px 8px",
-      fontSize: "10pt",
-      fontWeight: 500,
-      color: "#1e40af",
-    },
-    frameItem: {
-      display: "flex",
-      gap: "8px",
-      alignItems: "flex-start",
-      marginBottom: "5px",
-    },
-    frameNum: {
-      minWidth: "18px",
-      height: "18px",
-      borderRadius: "50%",
-      background: "#142550",
-      color: "#fff",
-      fontSize: "8pt",
-      fontWeight: 700,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      flexShrink: 0,
-      marginTop: "1px",
-    },
-    stepBadge: {
-      display: "inline-flex",
-      alignItems: "center",
-      justifyContent: "center",
-      width: "18px",
-      height: "18px",
-      borderRadius: "3px",
-      background: "#142550",
-      color: "#fff",
-      fontSize: "8pt",
-      fontWeight: 700,
-      marginRight: "6px",
-      flexShrink: 0,
-    },
-    stepTitle: {
-      fontWeight: 600,
-      fontSize: "10.5pt",
-      color: "#111",
-      display: "flex",
-      alignItems: "center",
-      marginBottom: "4px",
-    },
-  };
-
-  return (
-    <div className="hidden print:block" style={s.root}>
-      <div style={s.header}>
-        <div style={s.brand}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M3 21 L3 16 L9 16 L9 11 L15 11 L15 6 L21 6"
-              stroke="#142550"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M3 21 L21 21"
-              stroke="#142550"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span style={s.brandName}>Scaffold</span>
-        </div>
-        <span style={s.date}>Generated {printDate}</span>
-      </div>
-      <h1 style={s.title}>{lesson.title}</h1>
-      <div style={s.meta}>
-        <span style={s.metaPill}>{gradeLevel}</span>
-        <span style={s.metaPill}>Support Level {languageSupportLevel}</span>
-        {topic && <span style={s.metaPill}>{topic}</span>}
-        {unitProfile && <span style={s.metaPill}>{unitProfile}</span>}
-      </div>
-      <hr style={s.divider} />
-      <div style={{ ...s.box, marginBottom: "12px", background: "#f8fafc" }}>
-        <div style={s.sectionLabel}>Planning Diagnosis — Teacher Review</div>
-        <p style={s.sectionBody}>
-          <strong>Learning goal (preserve target): </strong>
-          {diagnosis.learningGoal}
-        </p>
-        <p style={{ ...s.sectionBody, marginTop: "5px" }}>
-          <strong>Language demand: </strong>
-          {diagnosis.languageDemand}
-        </p>
-        <p style={{ ...s.sectionBody, marginTop: "5px" }}>
-          <strong>Likely barrier: </strong>
-          {diagnosis.likelyBarrier}
-        </p>
-        <p style={{ ...s.sectionBody, marginTop: "5px" }}>
-          <strong>Chosen scaffold: </strong>
-          {diagnosis.chosenScaffold}
-        </p>
-        <p style={{ ...s.sectionBody, marginTop: "5px" }}>
-          <strong>Participation: </strong>
-          {participationFor(lesson)}
-        </p>
-        <p style={{ ...s.sectionBody, marginTop: "5px" }}>
-          <strong>Evidence judgment: </strong>
-          {diagnosis.judgmentStatus === "supported" ? "Linked to supplied observations; teacher review required." : diagnosis.judgmentStatus === "provisional" ? "Provisional; check the barrier." : "Not recorded in this saved plan."}
-        </p>
-        {([
-          ["classroomEvidence", "Classroom evidence"],
-          ["evidenceToGather", "Evidence to gather"],
-          ["studentOwnedWork", "What students own"],
-          ["fadeWhen", "Fade support when"],
-          ["changeOrIncreaseWhen", "Change or increase support when"],
-        ] as const).map(([key, label]) => diagnosis[key] ? (
-          <p key={key} style={{ ...s.sectionBody, marginTop: "5px" }}><strong>{label}: </strong>{diagnosis[key]}</p>
-        ) : null)}
-      </div>
-      {lesson.integratedUnitGoal && (
-        <div style={{ ...s.box, marginBottom: "12px", background: "#f8fafc" }}>
-          <div style={s.sectionLabel}>Integrated Unit Goal</div>
-          <p style={s.sectionBody}>{lesson.integratedUnitGoal}</p>
-        </div>
-      )}
-      <div style={{ ...s.grid2, marginBottom: "12px" }}>
-        <div style={s.box}>
-          <div style={s.sectionLabel}>Content Objective</div>
-          <p style={s.sectionBody}>{lesson.contentObjective}</p>
-        </div>
-        <div style={s.box}>
-          <div style={s.sectionLabel}>Language Objective</div>
-          <p style={s.sectionBody}>{lesson.languageObjective}</p>
-        </div>
-      </div>
-      {(lesson.languageFunctionObjective ||
-        lesson.languageFeatureObjective) && (
-        <div style={{ ...s.grid2, marginBottom: "12px" }}>
-          <div style={s.box}>
-            <div style={s.sectionLabel}>Language Function</div>
-            <p style={s.sectionBody}>{lesson.languageFunctionObjective}</p>
-          </div>
-          <div style={s.box}>
-            <div style={s.sectionLabel}>Language Feature</div>
-            <p style={s.sectionBody}>{lesson.languageFeatureObjective}</p>
-          </div>
-        </div>
-      )}
-      <div style={{ ...s.box, marginBottom: "12px" }}>
-        <div style={s.sectionLabel}>Key Vocabulary</div>
-        <div style={s.vocabRow}>
-          {lesson.keyVocabulary.map((v: string, i: number) => (
-            <span key={i} style={s.vocabPill}>
-              {v}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div style={{ ...s.box, marginBottom: "12px", background: "#f8fafc" }}>
-        <div style={s.sectionLabel}>Sentence Frames</div>
-        {lesson.sentenceFrames.map((frame: string, i: number) => (
-          <div key={i} style={s.frameItem}>
-            <div style={s.frameNum}>{i + 1}</div>
-            <span style={s.sectionBody}>{frame}</span>
-          </div>
-        ))}
-      </div>
-      <div style={{ ...s.sectionLabel, marginBottom: "8px" }}>Lesson Flow</div>
-      {[
-        { step: "1", label: "Warm-Up", content: lesson.warmUp },
-        { step: "2", label: "Main Activity", content: lesson.mainActivity },
-        {
-          step: "3",
-          label: "Speaking Activity",
-          content: lesson.speakingActivity,
-        },
-        { step: "4", label: "Exit Ticket", content: lesson.exitTicket },
-      ].map(({ step, label, content }) => (
-        <div key={step} style={{ ...s.box, marginBottom: "8px" }}>
-          <div style={s.stepTitle}>
-            <span style={s.stepBadge}>{step}</span>
-            {label}
-          </div>
-          <p style={s.sectionBody}>{content}</p>
-        </div>
-      ))}
-      <div style={{ ...s.box, marginTop: "4px", background: "#f8fafc" }}>
-        <div style={s.sectionLabel}>Teacher Notes</div>
-        <p style={s.sectionBody}>{lesson.teacherNotes}</p>
-      </div>
-      {lesson.scaffoldPlan && (
-        <div style={{ ...s.box, marginTop: "8px" }}>
-          <div style={s.sectionLabel}>Scaffold Plan</div>
-          <p style={s.sectionBody}>{lesson.scaffoldPlan}</p>
-        </div>
-      )}
-      {lesson.scaffoldFadingPlan && (
-        <div style={{ ...s.box, marginTop: "8px" }}>
-          <div style={s.sectionLabel}>Scaffold Fading</div>
-          <p style={s.sectionBody}>{lesson.scaffoldFadingPlan}</p>
-        </div>
-      )}
-      {lesson.formativeAssessment && (
-        <div style={{ ...s.box, marginTop: "8px" }}>
-          <div style={s.sectionLabel}>Formative Assessment</div>
-          <p style={s.sectionBody}>{lesson.formativeAssessment}</p>
-        </div>
-      )}
-      {lesson.sourcesUsed?.length > 0 && (
-        <div style={{ ...s.box, marginTop: "8px" }}>
-          <div style={s.sectionLabel}>Planning Basis</div>
-          <p style={s.sectionBody}>
-            {`Scaffold instructional guidance at Language Support Level ${languageSupportLevel}${
-              unitProfile ? ` and ${unitProfile}` : ""
-            }.`}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Main page
-// ---------------------------------------------------------------------------
+// Shared plan actions and teacher-review controls.
 function formatLessonForCopy(displayed: DisplayedLesson): string {
   const lesson = displayed.lesson;
   const diagnosis =
@@ -1483,11 +1154,23 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
 
   function updateLesson(changes: Partial<LessonPlan>) {
     if (!displayed) return;
-    const lesson = { ...displayed.lesson, ...changes };
-    setDisplayed({ ...displayed, lesson });
-    if (savedId) {
-      update(savedId, { lesson, title: lesson.title });
+    const previous = displayed.lesson;
+    const lesson = { ...previous, ...changes };
+    if (changes.scaffoldPlan !== undefined && changes.scaffoldPlan !== previous.scaffoldPlan && changes.scaffoldSummary === undefined) {
+      lesson.scaffoldSummary = undefined;
     }
+    const oldDiagnosis = displayed.planningDiagnosis ?? createPlanningDiagnosis(previous);
+    const planningDiagnosis = {
+      ...oldDiagnosis,
+      learningGoal: oldDiagnosis.learningGoal === (previous.integratedUnitGoal || previous.contentObjective)
+        ? lesson.integratedUnitGoal || lesson.contentObjective : oldDiagnosis.learningGoal,
+      languageDemand: oldDiagnosis.languageDemand === previous.languageObjective
+        ? lesson.languageObjective : oldDiagnosis.languageDemand,
+      chosenScaffold: oldDiagnosis.chosenScaffold === (previous.scaffoldPlan || previous.warmUp)
+        ? lesson.scaffoldPlan || lesson.warmUp : oldDiagnosis.chosenScaffold,
+    };
+    setDisplayed({ ...displayed, lesson, planningDiagnosis });
+    if (savedId) update(savedId, { lesson, title: lesson.title, planningDiagnosis });
   }
 
   function updatePlanningDiagnosis(changes: Partial<PlanningDiagnosis>) {
@@ -1613,7 +1296,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
 
   return (
     <div className="planner-page text-foreground">
-      {displayed && <PrintableLesson displayed={displayed} />}
+      {displayed && <PrintableLesson displayed={displayed} diagnosis={displayed.planningDiagnosis ?? createPlanningDiagnosis(displayed.lesson)} />}
 
       <main className="mx-auto max-w-5xl space-y-10 px-5 py-10 sm:space-y-12 sm:py-16 print:hidden">
         <section className="mx-auto max-w-4xl" aria-labelledby="home-heading">
