@@ -48,12 +48,16 @@ How to use this file: copy the **Prompt** for the next task into Codex. When Cod
 
 ## 4. Print view
 
-**Why:** The current print is 6 pages with a footer saying "of 8", reasoning prints before teaching steps, and there's no separate student page.
+**Why:** Task 2 added a separate student print action that correctly isolates the frames and word bank. Keep that behavior and develop the teacher layout and student worksheet to match the print mockup, including useful writing space and reliable pagination.
 
 **Prompt:**
-> Read docs/ux-principles.md (Print rules) and open `docs/mockups/print-view.html`, then use the browser's Print preview. Rebuild `components/PrintableLesson.tsx` and `components/lesson-print.css` to match: 3 teacher pages + 1 student page. Page 1 has the title, tags, "Try this first" box, objectives, vocabulary, frames and materials. Page 2 has the lesson flow with minutes (they must add up to the lesson length) and "Say:" lines. Page 3 has what to listen for, when to fade, what students still own and notes. Reasoning prints only if an "Include reasoning" checkbox is on (off by default). Add a separate "Print student page" action that prints only the student page in large type. Fix the page count footer. No step may split across pages (`break-inside: avoid`). Old saved plans must still print: skip sections that are empty. Run the local checks.
+> Read docs/ux-principles.md (Print rules) and open `docs/mockups/print-view.html`, then use the browser's Print preview. Rebuild `components/PrintableLesson.tsx` and `components/lesson-print.css` to match: 3 teacher pages + 1 student page. Page 1 has the title, tags, "Try this first" box, objectives, vocabulary, frames and materials. Page 2 has the lesson flow with minutes (they must add up to the lesson length) and "Say:" lines. Page 3 has what to listen for, when to fade, what students still own and notes. Reasoning prints only if an "Include reasoning" checkbox is on (off by default). Keep the existing separate "Print student page" action, printing only the student page in large type. Fix the page count footer. No step may split across pages (`break-inside: avoid`). Old saved plans must still print: skip sections that are empty. Run the local checks.
+>
+> Student page: add a name/date line, a 2–4 item student checklist, a full writing line under each frame plus 3 lines for their own sentence, and a student-friendly title. Keep it to 1 page in large type. Build on `components/StudentPage.tsx` and `components/student-page.css`, preserving Task 2's separation of student materials from teacher notes. Base the title and checklist on the actual lesson goal and task. For the prepared Grade 4 reading sample, examples are "What does the character's action show?" and "Name the action; say what it reveals; give a detail from the text." Other lessons need their own appropriate wording. The name/date lines are blank spaces on paper, not fields that collect or save student information.
+>
+> Include a short print tip explaining that the browser's "Headers and footers" setting controls automatic date and URL lines, including `127.0.0.1` in local previews. Check the export with that setting off; don't treat browser-added text as part of the worksheet.
 
-**How to check:** Print preview the sample plan and two of your own. Teacher plan ≤ 3 pages, student page = 1 page, no blank pages, the footer count is correct, and the minutes add up.
+**How to check:** Print preview the sample plan and two of your own. Teacher plan ≤ 3 pages, student page = 1 page, no blank pages, the footer count is correct, and the minutes add up. On the student page, check the student-friendly title, blank name/date lines, 2–4 checklist items, a full writing line under every frame, and 3 additional writing lines. Keep the type large and teacher notes excluded. Turn off the browser's "Headers and footers" option and confirm its automatic date and URL lines disappear.
 
 ---
 
