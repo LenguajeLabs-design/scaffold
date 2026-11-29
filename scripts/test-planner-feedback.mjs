@@ -197,6 +197,7 @@ try {
   const legacyCopy = await page.evaluate(() => window.__copied.at(-1));
   assert.ok(legacyCopy.includes(legacy.contentObjective));
   assert.ok(legacyCopy.includes(legacy.scaffoldPlan));
+  assert.ok(!legacyCopy.includes("Likely barrier: \n"), "legacy copy omits an empty barrier line");
   assert.ok(!/not recorded/i.test(legacyCopy));
   await page.emulateMedia({ media: "print" });
   const legacyPrint = await page.locator(".lesson-print").innerText();

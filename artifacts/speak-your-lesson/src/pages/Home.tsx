@@ -227,6 +227,9 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
   const lesson = displayed.lesson;
   const diagnosis =
     displayed.planningDiagnosis ?? createPlanningDiagnosis(lesson);
+  const barrierLine = diagnosis.likelyBarrier.trim()
+    ? `Likely barrier: ${diagnosis.likelyBarrier}\n\n`
+    : "";
 
   return [
     lesson.title,
@@ -245,7 +248,7 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
     lesson.scaffoldSummary
       ? `TRY THIS FIRST\n${lesson.scaffoldSummary}`
       : null,
-    `PLANNING DIAGNOSIS\nLearning goal (preserve target): ${diagnosis.learningGoal}\n\nLanguage demand: ${diagnosis.languageDemand}\n\nLikely barrier: ${diagnosis.likelyBarrier}\n\nChosen scaffold: ${diagnosis.chosenScaffold}`,
+    `PLANNING DIAGNOSIS\nLearning goal (preserve target): ${diagnosis.learningGoal}\n\nLanguage demand: ${diagnosis.languageDemand}\n\n${barrierLine}Chosen scaffold: ${diagnosis.chosenScaffold}`,
     `BEFORE TEACHING\n${judgmentLabel(diagnosis)}`,
     ...([
       ["classroomEvidence", "CLASSROOM EVIDENCE"],
