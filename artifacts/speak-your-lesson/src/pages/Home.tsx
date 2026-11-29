@@ -18,7 +18,6 @@ import {
   BookMarked,
   CheckCircle2,
   ChevronDown,
-  Download,
   FlaskConical,
   Sparkles,
   BookOpenText,
@@ -29,14 +28,12 @@ import {
   MessageSquareQuote,
   Route,
   StickyNote,
-  Layers3,
   TrendingUp,
   ClipboardCheck,
   LibraryBig,
   Copy,
   Check,
   Plus,
-  ListTree,
   ChevronRight,
   Pencil,
   MoreHorizontal,
@@ -103,6 +100,7 @@ import {
   DEMO_STUDENT_TASK,
 } from "@/data/demo-lesson";
 import { RichText } from "@/components/RichText";
+import { LessonPlanResults } from "@/components/LessonPlanResults";
 import { GenerationProgress } from "@/components/GenerationProgress";
 import { FeedbackInvitation } from "@/components/FeedbackInvitation";
 import { trackFunnelEvent } from "@/lib/analytics";
@@ -130,17 +128,18 @@ import {
 
 const MAX_NOTES_CHARS = 2000;
 const MAX_SOURCE_MATERIAL_CHARS = 8000;
-const LANGUAGE_PREFERENCES_KEY = "scaffold-language-preview-v1";
+// The experimental language preview must not change the planner's defaults.
+const LANGUAGE_PREFERENCES_KEY = "scaffold-planner-languages-v1";
 
 function readLanguagePreferences() {
   try {
     const saved = JSON.parse(
       localStorage.getItem(LANGUAGE_PREFERENCES_KEY) ?? "null",
-    ) as { app?: unknown; materials?: unknown } | null;
+    ) as { teacher?: unknown; studentMaterials?: unknown } | null;
     return {
-      teacher: isLanguage(saved?.app) ? saved.app : ("en" as Language),
-      studentMaterials: isLanguage(saved?.materials)
-        ? saved.materials
+      teacher: isLanguage(saved?.teacher) ? saved.teacher : ("en" as Language),
+      studentMaterials: isLanguage(saved?.studentMaterials)
+        ? saved.studentMaterials
         : ("en" as Language),
     };
   } catch {
@@ -197,12 +196,6 @@ function compactLessonText(value: string, maxLength = 180): string {
     .trim();
   if (compact.length <= maxLength) return compact;
   return `${compact.slice(0, maxLength).trimEnd()}…`;
-}
-
-function completeSupportSummary(value: string): string {
-  const firstParagraph = value.trim().split(/\n\s*\n/)[0] ?? "";
-  const firstMove = firstParagraph.split(/\n/).find((line) => line.trim()) ?? "";
-  return firstMove.replace(/^(?:[•*\-]|\d+\.)\s+/, "").trim();
 }
 
 interface DisplayedLesson {
@@ -558,84 +551,6 @@ function PrintableLesson({ displayed }: { displayed: DisplayedLesson }) {
 // ---------------------------------------------------------------------------
 // Main page
 // ---------------------------------------------------------------------------
-function GuidanceDetails({
-  icon: Icon,
-  title,
-  description,
-  content,
-  tone,
-  copied,
-  onCopy,
-  isEditing,
-  onChange,
-}: {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  content?: string;
-  tone: string;
-  copied: boolean;
-  onCopy: () => void;
-  isEditing: boolean;
-  onChange: (value: string) => void;
-}) {
-  if (!content?.trim() && !isEditing) return null;
-
-  return (
-    <details className="scaffold-guidance group border-t border-border/70 first:border-t-0">
-      <summary className="flex min-h-20 cursor-pointer list-none items-center gap-3 px-4 py-4 transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden sm:px-5">
-        <span
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${tone}`}
-          aria-hidden="true"
-        >
-          <Icon className="h-4 w-4" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-foreground">
-            {title}
-          </span>
-          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground sm:text-sm">
-            {description}
-          </span>
-        </span>
-        <ChevronDown
-          className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
-          aria-hidden="true"
-        />
-      </summary>
-      <div className="px-5 pb-5 pl-[4.25rem] text-sm leading-relaxed text-muted-foreground">
-        <div className="mb-2 flex justify-end">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-9 min-h-9 gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-            onClick={onCopy}
-            aria-label={`Copy ${title}`}
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-[var(--brand-teal-strong)]" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            {copied ? "Copied" : "Copy"}
-          </Button>
-        </div>
-        {isEditing ? (
-          <Textarea
-            value={content}
-            onChange={(event) => onChange(event.target.value)}
-            aria-label={`Edit ${title}`}
-            className="min-h-32 resize-y bg-background text-sm leading-relaxed text-foreground"
-          />
-        ) : (
-          <RichText text={content ?? ""} />
-        )}
-      </div>
-    </details>
-  );
-}
-
 function formatLessonForCopy(displayed: DisplayedLesson): string {
   const lesson = displayed.lesson;
   const diagnosis =
@@ -684,34 +599,6 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
   ]
     .filter((section): section is string => Boolean(section))
     .join("\n\n");
-}
-
-function CopyAction({
-  copied,
-  label,
-  onClick,
-}: {
-  copied: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      className="h-9 min-h-9 gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-      onClick={onClick}
-      aria-label={`Copy ${label}`}
-    >
-      {copied ? (
-        <Check className="h-3.5 w-3.5 text-[var(--brand-teal-strong)]" />
-      ) : (
-        <Copy className="h-3.5 w-3.5" />
-      )}
-      {copied ? "Copied" : "Copy"}
-    </Button>
-  );
 }
 
 function PlanningDiagnosisCard({
@@ -1103,17 +990,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   );
   useEffect(() => {
     try {
-      const saved = JSON.parse(
-        localStorage.getItem(LANGUAGE_PREFERENCES_KEY) ?? "{}",
-      ) as Record<string, unknown>;
       localStorage.setItem(
         LANGUAGE_PREFERENCES_KEY,
-        JSON.stringify({
-          ...saved,
-          app: languagePreferences.teacher,
-          guidance: languagePreferences.teacher,
-          materials: languagePreferences.studentMaterials,
-        }),
+        JSON.stringify(languagePreferences),
       );
     } catch {
       // The planner remains usable if browser storage is unavailable.
@@ -1126,17 +1005,21 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     ) {
       return;
     }
-    setDisplayed((current) =>
-      current
-        ? {
-            ...current,
-            lesson: getPreviewLessonPlan(
-              languagePreferences.teacher,
-              languagePreferences.studentMaterials,
-            ),
-          }
-        : current,
-    );
+    setDisplayed((current) => {
+      if (!current) return current;
+      const lesson = getPreviewLessonPlan(
+        languagePreferences.teacher,
+        languagePreferences.studentMaterials,
+      );
+      return {
+        ...current,
+        lesson,
+        planningDiagnosis: {
+          ...createPlanningDiagnosis(lesson, DEMO_CLASSROOM_PROBLEM),
+          selectedAlternativeIds: current.planningDiagnosis?.selectedAlternativeIds ?? [],
+        },
+      };
+    });
   }, [isDemo, languagePreferences]);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -2936,729 +2819,36 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         {displayed && (
           <section
             data-testid="section-results"
-            className="scroll-mt-28 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500"
+            className="lesson-results"
           >
-            <div
-              className="flex items-start gap-3 rounded-2xl border border-[var(--brand-teal)]/35 bg-[var(--brand-teal)]/10 px-4 py-3.5 text-[var(--brand-teal-strong)]"
-              role="status"
-              aria-live="polite"
-            >
-              <CheckCircle2
-                className="mt-0.5 h-5 w-5 shrink-0"
-                aria-hidden="true"
-              />
-              <div>
-                <p className="text-sm font-semibold">
-                  {isSharedPlan
-                    ? "A lesson plan was shared with you"
-                    : "Your lesson plan is ready"}
-                </p>
-                <p className="mt-0.5 text-sm leading-relaxed">
-                  {isSharedPlan
-                    ? "Review the plan, then save your own copy before making changes."
-                    : "Review the supports below, adapt them for your learners, and print when you’re ready."}
-                </p>
-              </div>
-            </div>
-            {isDemo && !isSharedPlan && (
-              <ActivationSummary
-                displayed={displayed}
-                isDemo
-                onUseWithLesson={useSampleWithLesson}
-              />
-            )}
-            <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--brand-blue-strong)]">
-                  Ready to use
-                </p>
-                {isEditing ? (
-                  <Input
-                    value={displayed.lesson.title}
-                    onChange={(event) =>
-                      updateLesson({ title: event.target.value })
-                    }
-                    aria-label="Edit lesson title"
-                    className="h-11 max-w-xl bg-card text-lg font-semibold"
-                  />
-                ) : (
-                  <h2 className="text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl">
-                    {displayed.lesson.title}
-                  </h2>
-                )}
-                <div className="flex flex-wrap gap-2 mt-2 items-center">
-                  <Badge variant="secondary" className="text-xs font-medium">
-                    {displayed.gradeLevel}
-                  </Badge>
-                  <Badge variant="outline" className="text-xs font-medium">
-                    Student support: Level {displayed.languageSupportLevel}
-                  </Badge>
-                  {displayed.unitProfile && (
-                    <Badge
-                      variant="outline"
-                      className="text-xs font-medium border-primary/20 bg-primary/5 text-primary"
-                    >
-                      {displayed.unitProfile}
-                    </Badge>
-                  )}
-                  {isSharedPlan && (
-                    <Badge
-                      variant="outline"
-                      className="border-[var(--brand-blue)]/30 bg-[var(--brand-blue)]/10 text-xs font-medium text-[var(--brand-blue-strong)]"
-                    >
-                      Shared
-                    </Badge>
-                  )}
-                  {isDemo && !isSharedPlan && (
-                    <Badge
-                      variant="outline"
-                      className="text-xs font-medium text-amber-700 border-amber-200 bg-amber-50"
-                    >
-                      Sample
-                    </Badge>
-                  )}
-                  {savedId && (
-                    <span className="inline-flex items-center gap-1 text-xs text-[var(--brand-teal-strong)] font-medium">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-teal-strong)]" />
-                      {isEditing ? "Saved automatically" : "Saved to library"}
-                    </span>
-                  )}
-                </div>
-                <div className="mt-4 grid max-w-3xl gap-2.5 sm:grid-cols-2">
-                  <div className="rounded-xl border border-[var(--brand-teal)]/20 bg-[var(--brand-teal)]/10 px-3.5 py-3">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-teal-strong)]">
-                      Goal
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-foreground">
-                      {displayed.lesson.contentObjective || "Learning goal not recorded in this saved plan."}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-[var(--brand-blue)]/20 bg-[var(--brand-blue)]/10 px-3.5 py-3">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-blue-strong)]">
-                      Language objective
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-foreground">
-                      {displayed.lesson.languageObjective || "Language objective not recorded in this saved plan."}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-[var(--brand-purple)]/20 bg-[var(--brand-purple)]/10 px-3.5 py-3 sm:col-span-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-purple-strong)]">
-                      Use this support
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-foreground">
-                      {displayedDiagnosis?.chosenScaffold !== displayed.lesson.scaffoldPlan
-                        ? completeSupportSummary(displayedDiagnosis?.chosenScaffold ?? "")
-                        : displayed.lesson.scaffoldSummary?.trim() || completeSupportSummary(displayed.lesson.scaffoldPlan)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
-                {isSharedPlan && !savedId && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="min-h-10 flex-1 gap-1.5 font-medium sm:flex-none"
-                    onClick={saveSharedCopy}
-                  >
-                    <UserRoundPlus className="h-3.5 w-3.5" />
-                    Save my copy
-                  </Button>
-                )}
-                {(!isSharedPlan || savedId) && (
-                  <Button
-                    type="button"
-                    variant={isEditing ? "default" : "outline"}
-                    size="sm"
-                    className="min-h-10 flex-1 gap-1.5 font-medium sm:flex-none"
-                    onClick={toggleEditing}
-                  >
-                    {isEditing ? (
-                      <Check className="h-3.5 w-3.5" />
-                    ) : (
-                      <Pencil className="h-3.5 w-3.5" />
-                    )}
-                    {isEditing ? "Done" : "Edit"}
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-10 flex-1 gap-1.5 font-medium sm:flex-none"
-                  onClick={() =>
-                    copySection("full-plan", formatLessonForCopy(displayed))
-                  }
-                >
-                  {copiedSection === "full-plan" ? (
-                    <Check className="h-3.5 w-3.5 text-[var(--brand-teal-strong)]" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  {copiedSection === "full-plan" ? "Copied" : "Copy plan"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-10 flex-1 gap-1.5 font-medium sm:flex-none"
-                  onClick={shareCurrentPlan}
-                >
-                  <Share2 className="h-3.5 w-3.5" />
-                  Share
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-10 flex-1 gap-1.5 font-medium sm:flex-none"
-                  onClick={() => window.print()}
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Print
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="min-h-10 flex-1 gap-1.5 font-medium text-muted-foreground sm:flex-none"
-                  onClick={startNewPlan}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  New plan
-                </Button>
-              </div>
-            </div>
-
-            {isEditing && (
-              <div
-                className="flex items-start gap-3 rounded-2xl border border-[var(--brand-purple)]/25 bg-[var(--brand-purple)]/10 px-4 py-3 text-sm text-foreground"
-                role="status"
-              >
-                <Pencil
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-purple-strong)]"
-                  aria-hidden="true"
+            <LessonPlanResults
+              displayed={displayed}
+              diagnosis={displayedDiagnosis!}
+              isDemo={isDemo}
+              isSharedPlan={isSharedPlan}
+              savedId={savedId}
+              isEditing={isEditing}
+              copiedSection={copiedSection}
+              onCopy={copySection}
+              onCopyPlan={() => copySection("full-plan", formatLessonForCopy(displayed))}
+              onUpdateLesson={updateLesson}
+              onToggleEditing={toggleEditing}
+              onShare={shareCurrentPlan}
+              onPrint={() => window.print()}
+              onNewPlan={startNewPlan}
+              onSaveSharedCopy={saveSharedCopy}
+              rationale={
+                <PlanningDiagnosisCard
+                  diagnosis={displayedDiagnosis!}
+                  isEditing={isEditingDiagnosis}
+                  onToggleEditing={() => setIsEditingDiagnosis((current) => !current)}
+                  onChange={updatePlanningDiagnosis}
                 />
-                <p>
-                  Edit the plan below. Changes save automatically in this
-                  browser.
-                </p>
-              </div>
-            )}
-
-            <nav
-              aria-label="Lesson plan sections"
-              className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
-            >
-              <span className="flex shrink-0 items-center px-2 text-xs font-medium text-muted-foreground">
-                <ListTree className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                Jump to
-              </span>
-              {[
-                ["#plan-supports", "Language supports"],
-                ["#lesson-flow", "Lesson flow"],
-                ["#plan-assessment", "Next steps"],
-              ].map(([href, label]) => (
-                <a
-                  key={href}
-                  href={href}
-                  className="shrink-0 rounded-full border border-border bg-card px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {label}
-                </a>
-              ))}
-            </nav>
-
-            {isEditing && (
-              <Card className="border border-primary/20 bg-primary/[0.035] shadow-none">
-                <CardHeader className="pb-2 pt-4 px-4">
-                  <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-                    <Target className="h-4 w-4" aria-hidden="true" />
-                    Integrated Unit Goal
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="px-4 pb-4 text-sm leading-relaxed">
-                  {isEditing ? (
-                    <Textarea
-                      value={displayed.lesson.integratedUnitGoal}
-                      onChange={(event) =>
-                        updateLesson({ integratedUnitGoal: event.target.value })
-                      }
-                      aria-label="Edit integrated unit goal"
-                      className="min-h-24 resize-y bg-background"
-                    />
-                  ) : (
-                    displayed.lesson.integratedUnitGoal
-                  )}
-                </CardContent>
-              </Card>
-            )}
-
-            {isEditing && (
-            <Card id="plan-overview" className="lesson-card scroll-mt-24">
-              <CardHeader className="flex flex-row items-start justify-between gap-3 px-5 pb-4 pt-5">
-                <div>
-                  <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
-                    <BookOpenCheck
-                      className="h-4 w-4 text-[var(--brand-teal-strong)]"
-                      aria-hidden="true"
-                    />
-                    At a glance
-                  </CardTitle>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    The learning and language goals for this lesson.
-                  </p>
-                </div>
-                <CopyAction
-                  copied={copiedSection === "overview"}
-                  label="lesson overview"
-                  onClick={() =>
-                    copySection(
-                      "overview",
-                      `Content objective\n${displayed.lesson.contentObjective}\n\nLanguage objective\n${displayed.lesson.languageObjective}`,
-                    )
-                  }
-                />
-              </CardHeader>
-              <CardContent className="space-y-4 px-5 pb-5">
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="rounded-2xl border border-[var(--brand-teal)]/25 bg-[var(--brand-teal)]/10 p-4">
-                    <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--brand-teal-strong)]">
-                      <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
-                      Content objective
-                    </p>
-                    {isEditing ? (
-                      <Textarea
-                        value={displayed.lesson.contentObjective}
-                        onChange={(event) =>
-                          updateLesson({ contentObjective: event.target.value })
-                        }
-                        aria-label="Edit content objective"
-                        className="min-h-28 resize-y border-[var(--brand-teal)]/30 bg-background/80 text-sm leading-relaxed"
-                      />
-                    ) : (
-                      <p className="text-sm leading-relaxed text-foreground">
-                        {displayed.lesson.contentObjective}
-                      </p>
-                    )}
-                  </div>
-                  <div className="rounded-2xl border border-[var(--brand-purple)]/25 bg-[var(--brand-purple)]/10 p-4">
-                    <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--brand-purple-strong)]">
-                      <Languages className="h-4 w-4" aria-hidden="true" />
-                      Language objective
-                    </p>
-                    {isEditing ? (
-                      <Textarea
-                        value={displayed.lesson.languageObjective}
-                        onChange={(event) =>
-                          updateLesson({
-                            languageObjective: event.target.value,
-                          })
-                        }
-                        aria-label="Edit language objective"
-                        className="min-h-28 resize-y border-[var(--brand-purple)]/30 bg-background/80 text-sm leading-relaxed"
-                      />
-                    ) : (
-                      <p className="text-sm leading-relaxed text-foreground">
-                        {displayed.lesson.languageObjective}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                  <span className="rounded-full bg-muted px-3 py-1.5">
-                    4 lesson stages
-                  </span>
-                  <span className="rounded-full bg-muted px-3 py-1.5">
-                    {displayed.lesson.keyVocabulary.length} vocabulary words
-                  </span>
-                  <span className="rounded-full bg-muted px-3 py-1.5">
-                    {displayed.lesson.sentenceFrames.length} sentence frames
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-            )}
-
-            {isEditing &&
-              (displayed.lesson.languageFunctionObjective ||
-                displayed.lesson.languageFeatureObjective) && (
-              <div className="grid md:grid-cols-2 gap-4">
-                <Card className="lesson-card lesson-card--blue">
-                  <CardHeader className="pb-2 pt-4 px-4">
-                    <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      <Languages
-                        className="h-4 w-4 text-[var(--brand-blue-strong)]"
-                        aria-hidden="true"
-                      />
-                      Language Function
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4 text-sm leading-relaxed">
-                    {isEditing ? (
-                      <Textarea
-                        value={displayed.lesson.languageFunctionObjective}
-                        onChange={(event) =>
-                          updateLesson({
-                            languageFunctionObjective: event.target.value,
-                          })
-                        }
-                        aria-label="Edit language function"
-                        className="min-h-24 resize-y bg-background"
-                      />
-                    ) : (
-                      displayed.lesson.languageFunctionObjective
-                    )}
-                  </CardContent>
-                </Card>
-                <Card className="lesson-card lesson-card--purple">
-                  <CardHeader className="pb-2 pt-4 px-4">
-                    <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      <MessageSquareQuote
-                        className="h-4 w-4 text-[var(--brand-purple-strong)]"
-                        aria-hidden="true"
-                      />
-                      Language Feature
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4 text-sm leading-relaxed">
-                    {isEditing ? (
-                      <Textarea
-                        value={displayed.lesson.languageFeatureObjective}
-                        onChange={(event) =>
-                          updateLesson({
-                            languageFeatureObjective: event.target.value,
-                          })
-                        }
-                        aria-label="Edit language feature"
-                        className="min-h-24 resize-y bg-background"
-                      />
-                    ) : (
-                      displayed.lesson.languageFeatureObjective
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
-            <Card
-              id="plan-supports"
-              className="lesson-card lesson-card--blue scroll-mt-24"
-            >
-              <CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pb-2 pt-4">
-                <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <Tags
-                    className="h-4 w-4 text-[var(--brand-blue-strong)]"
-                    aria-hidden="true"
-                  />
-                  Key Vocabulary
-                </CardTitle>
-                <CopyAction
-                  copied={copiedSection === "vocabulary"}
-                  label="key vocabulary"
-                  onClick={() =>
-                    copySection(
-                      "vocabulary",
-                      displayed.lesson.keyVocabulary.join(", "),
-                    )
-                  }
-                />
-              </CardHeader>
-              <CardContent className="px-4 pb-4">
-                {isEditing ? (
-                  <div>
-                    <p className="mb-2 text-xs text-muted-foreground">
-                      Enter one word or phrase per line.
-                    </p>
-                    <Textarea
-                      value={displayed.lesson.keyVocabulary.join("\n")}
-                      onChange={(event) =>
-                        updateLesson({
-                          keyVocabulary: event.target.value.split("\n"),
-                        })
-                      }
-                      aria-label="Edit key vocabulary"
-                      className="min-h-32 resize-y bg-background"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {displayed.lesson.keyVocabulary.map(
-                      (vocab: string, i: number) => (
-                        <span
-                          key={i}
-                          className="inline-flex items-center px-2.5 py-1 rounded-md bg-primary/8 text-primary text-sm font-medium border border-primary/15"
-                        >
-                          {vocab}
-                        </span>
-                      ),
-                    )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="overflow-hidden rounded-[1.35rem] border border-primary/20 bg-[linear-gradient(145deg,hsl(var(--primary)),#282262)] text-primary-foreground shadow-[0_18px_42px_-26px_rgba(30,27,75,0.65)]">
-              <CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pb-2 pt-4 [&_button]:text-primary-foreground/75 [&_button:hover]:bg-white/10 [&_button:hover]:text-primary-foreground">
-                <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary-foreground/60">
-                  <MessageSquareQuote className="h-4 w-4" aria-hidden="true" />
-                  Sentence Frames
-                </CardTitle>
-                <CopyAction
-                  copied={copiedSection === "sentence-frames"}
-                  label="sentence frames"
-                  onClick={() =>
-                    copySection(
-                      "sentence-frames",
-                      displayed.lesson.sentenceFrames
-                        .map((frame, index) => `${index + 1}. ${frame}`)
-                        .join("\n"),
-                    )
-                  }
-                />
-              </CardHeader>
-              <CardContent className="px-4 pb-4">
-                {isEditing ? (
-                  <div>
-                    <p className="mb-2 text-xs text-primary-foreground/65">
-                      Enter one sentence frame per line.
-                    </p>
-                    <Textarea
-                      value={displayed.lesson.sentenceFrames.join("\n")}
-                      onChange={(event) =>
-                        updateLesson({
-                          sentenceFrames: event.target.value.split("\n"),
-                        })
-                      }
-                      aria-label="Edit sentence frames"
-                      className="min-h-32 resize-y border-white/25 bg-white/10 text-primary-foreground placeholder:text-primary-foreground/50"
-                    />
-                  </div>
-                ) : (
-                  <ul className="space-y-2.5">
-                    {displayed.lesson.sentenceFrames.map(
-                      (frame: string, i: number) => (
-                        <li key={i} className="flex gap-3 items-start text-sm">
-                          <span className="shrink-0 w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-xs font-semibold mt-0.5">
-                            {i + 1}
-                          </span>
-                          <span className="leading-relaxed">{frame}</span>
-                        </li>
-                      ),
-                    )}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-
-            <div id="lesson-flow" className="scroll-mt-24 space-y-3">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Route
-                  className="h-4 w-4 text-[var(--brand-teal-strong)]"
-                  aria-hidden="true"
-                />
-                Lesson Flow
-              </h3>
-              {[
-                {
-                  step: "1",
-                  label: "Warm-Up",
-                  field: "warmUp" as const,
-                  content: displayed.lesson.warmUp,
-                },
-                {
-                  step: "2",
-                  label: "Main Activity",
-                  field: "mainActivity" as const,
-                  content: displayed.lesson.mainActivity,
-                },
-                {
-                  step: "3",
-                  label: "Speaking Activity",
-                  field: "speakingActivity" as const,
-                  content: displayed.lesson.speakingActivity,
-                },
-                {
-                  step: "4",
-                  label: "Exit Ticket",
-                  field: "exitTicket" as const,
-                  content: displayed.lesson.exitTicket,
-                },
-              ].map(({ step, label, field, content }) => (
-                <Card
-                  key={step}
-                  className={`lesson-card ${Number(step) % 2 === 0 ? "lesson-card--blue" : ""}`}
-                >
-                  <CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pb-2 pt-4">
-                    <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
-                      <span className="w-5 h-5 rounded bg-primary text-primary-foreground text-xs flex items-center justify-center font-semibold">
-                        {step}
-                      </span>
-                      {label}
-                    </CardTitle>
-                    <CopyAction
-                      copied={copiedSection === `lesson-step-${step}`}
-                      label={label}
-                      onClick={() =>
-                        copySection(
-                          `lesson-step-${step}`,
-                          `${label}\n${content}`,
-                        )
-                      }
-                    />
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4 text-muted-foreground">
-                    {isEditing ? (
-                      <Textarea
-                        value={content}
-                        onChange={(event) =>
-                          updateLesson({ [field]: event.target.value })
-                        }
-                        aria-label={`Edit ${label}`}
-                        className="min-h-40 resize-y bg-background text-foreground"
-                      />
-                    ) : (
-                      <RichText text={content} />
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            <Card
-              id="plan-assessment"
-              className="lesson-card lesson-card--purple scroll-mt-24 bg-[linear-gradient(145deg,rgba(255,255,255,0.96),rgba(167,139,250,0.055))]"
-            >
-              <CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pb-2 pt-4">
-                <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <span className="lesson-icon bg-[var(--brand-purple)]/12 text-[var(--brand-purple-strong)]">
-                    <StickyNote className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  Teacher Notes
-                </CardTitle>
-                <CopyAction
-                  copied={copiedSection === "teacher-notes"}
-                  label="teacher notes"
-                  onClick={() =>
-                    copySection("teacher-notes", displayed.lesson.teacherNotes)
-                  }
-                />
-              </CardHeader>
-              <CardContent className="px-4 pb-4 text-muted-foreground">
-                {isEditing ? (
-                  <Textarea
-                    value={displayed.lesson.teacherNotes}
-                    onChange={(event) =>
-                      updateLesson({ teacherNotes: event.target.value })
-                    }
-                    aria-label="Edit teacher notes"
-                    className="min-h-40 resize-y bg-background text-foreground"
-                  />
-                ) : (
-                  <RichText text={displayed.lesson.teacherNotes} />
-                )}
-              </CardContent>
-            </Card>
-
-            {(isEditing ||
-              displayed.lesson.scaffoldPlan ||
-              displayed.lesson.scaffoldFadingPlan ||
-              displayed.lesson.formativeAssessment) && (
-              <Card className="lesson-card lesson-card--sun">
-                <CardHeader className="px-5 pb-4 pt-5">
-                  <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
-                    <Layers3
-                      className="h-4 w-4 text-[var(--brand-teal-strong)]"
-                      aria-hidden="true"
-                    />
-                    Support, fade, and check
-                  </CardTitle>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    Open one section when you need it. Each gives you a clear
-                    next move.
-                  </p>
-                </CardHeader>
-                <CardContent className="border-t border-border/70 p-0">
-                  <GuidanceDetails
-                    icon={Layers3}
-                    title="Support to use now"
-                    description="Practical scaffolds for this lesson"
-                    content={displayed.lesson.scaffoldPlan}
-                    tone="bg-[var(--brand-teal)]/20 text-[var(--brand-teal-strong)]"
-                    copied={copiedSection === "scaffold-plan"}
-                    onCopy={() =>
-                      copySection(
-                        "scaffold-plan",
-                        displayed.lesson.scaffoldPlan ?? "",
-                      )
-                    }
-                    isEditing={isEditing}
-                    onChange={(value) => updateLesson({ scaffoldPlan: value })}
-                  />
-                  <GuidanceDetails
-                    icon={TrendingUp}
-                    title="Fade toward independence"
-                    description="When and how to reduce support"
-                    content={displayed.lesson.scaffoldFadingPlan}
-                    tone="bg-[var(--brand-purple)]/20 text-[var(--brand-purple-strong)]"
-                    copied={copiedSection === "scaffold-fading"}
-                    onCopy={() =>
-                      copySection(
-                        "scaffold-fading",
-                        displayed.lesson.scaffoldFadingPlan ?? "",
-                      )
-                    }
-                    isEditing={isEditing}
-                    onChange={(value) =>
-                      updateLesson({ scaffoldFadingPlan: value })
-                    }
-                  />
-                  <GuidanceDetails
-                    icon={ClipboardCheck}
-                    title="Check for understanding"
-                    description="Evidence to collect while students work"
-                    content={displayed.lesson.formativeAssessment}
-                    tone="bg-[var(--brand-blue)]/20 text-[var(--brand-blue-strong)]"
-                    copied={copiedSection === "formative-assessment"}
-                    onCopy={() =>
-                      copySection(
-                        "formative-assessment",
-                        displayed.lesson.formativeAssessment ?? "",
-                      )
-                    }
-                    isEditing={isEditing}
-                    onChange={(value) =>
-                      updateLesson({ formativeAssessment: value })
-                    }
-                  />
-                </CardContent>
-              </Card>
-            )}
-
-            {displayedDiagnosis && (
-              <details className="group overflow-hidden rounded-2xl border border-[var(--brand-blue)]/20 bg-white/70">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden sm:px-5">
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span className="planner-label-icon h-8 w-8 bg-[var(--brand-blue)]/12 text-[var(--brand-blue-strong)]">
-                      <Sparkles className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-foreground">Why this plan?</span>
-                      <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">Review the generated reasoning and adjust it with your classroom evidence.</span>
-                    </span>
-                  </span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-                </summary>
-                <div className="border-t border-[var(--brand-blue)]/15 p-3 sm:p-4">
-                  <PlanningDiagnosisCard
-                    diagnosis={displayedDiagnosis}
-                    isEditing={isEditingDiagnosis}
-                    onToggleEditing={() => setIsEditingDiagnosis((current) => !current)}
-                    onChange={updatePlanningDiagnosis}
-                  />
-                </div>
-              </details>
-            )}
+              }
+              sampleDetails={isDemo && !isSharedPlan ? (
+                <ActivationSummary displayed={displayed} isDemo onUseWithLesson={useSampleWithLesson} />
+              ) : undefined}
+            />
 
             {displayed.lesson.sourcesUsed?.length > 0 && (
               <div className="flex items-center gap-2 px-1 text-xs leading-relaxed text-muted-foreground">

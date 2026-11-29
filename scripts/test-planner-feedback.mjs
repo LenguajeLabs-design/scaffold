@@ -155,11 +155,13 @@ try {
   await page.getByRole("dialog").getByRole("button", { name: /Legacy science plan/ }).click();
   const results = page.getByTestId("section-results");
   await results.waitFor({ state: "visible" });
+  await results.locator("summary").filter({ hasText: "Lesson goal and language objective" }).click();
   assert.ok((await results.innerText()).includes(legacy.contentObjective), "complete goal appears without truncation");
   assert.ok((await results.innerText()).includes(legacy.languageObjective), "language objective appears outside Edit mode");
-  await results.locator("summary").filter({ hasText: "Why this plan?" }).click();
+  if (!(await results.getByTestId("planning-diagnosis").isVisible())) {
+    await results.locator("summary").filter({ hasText: "Why this support fits" }).click();
+  }
   assert.ok((await results.innerText()).includes("Evidence judgment not recorded"));
-  await results.locator("summary").filter({ hasText: "Fade toward independence" }).click();
   assert.ok((await results.innerText()).includes(legacy.scaffoldFadingPlan.split("\n")[0].replace(/^\d+\.\s*/, "")));
 
   await page.getByTestId("select-grade-level").first().click();
@@ -188,7 +190,9 @@ try {
   assert.match(await page.getByTestId("select-grade-level").first().innerText(), /Grade 5/);
   assert.equal(await notes.inputValue(), submitted.notes);
   assert.ok((await results.innerText()).includes(generated.scaffoldSummary));
-  await results.locator("summary").filter({ hasText: "Why this plan?" }).click();
+  if (!(await results.getByTestId("planning-diagnosis").isVisible())) {
+    await results.locator("summary").filter({ hasText: "Why this support fits" }).click();
+  }
   assert.ok((await results.innerText()).includes(generated.instructionalReasoning.studentOwnedWork));
   await page.emulateMedia({ media: "print" });
   assert.ok(await page.getByText(generated.languageObjective, { exact: true }).first().isVisible());
@@ -220,6 +224,7 @@ try {
   const accountShare = `u.${Buffer.from(JSON.stringify({ version: 1, plan: { lesson: generated, gradeLevel: "Grade 5", languageSupportLevel: "4", topic: "Reading explanations", unitProfile: null } })).toString("base64url")}`;
   await page.goto(`${origin}/planner/?share=${accountShare}`);
   await page.getByTestId("section-results").getByRole("heading", { name: generated.title, exact: true }).waitFor();
+  await results.locator("summary").filter({ hasText: "Lesson goal and language objective" }).click();
   assert.ok((await page.getByTestId("section-results").innerText()).includes(generated.languageObjective), "account snapshots with an empty unit profile remain shareable");
   await page.reload();
   await page.getByTestId("section-results").getByRole("heading", { name: generated.title, exact: true }).waitFor();
