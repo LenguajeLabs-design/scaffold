@@ -35,6 +35,7 @@ pnpm --filter @workspace/api-server run test:feedback
 pnpm --filter @workspace/api-server run build
 pnpm --filter @workspace/speak-your-lesson run build
 pnpm run test:planner-feedback
+pnpm run test:print-view
 ```
 
 The browser regression command serves the built files with directory redirects and genuine missing-page statuses, and intercepts all API traffic with fictional responses. It checks restoration, draft recovery, full objectives, submission metadata, legacy guidance and shared links, evidence guidance, print visibility, mobile layout, enlarged text, About access, and page metadata. It makes no live generation calls. Screenshots are written to the ignored `test-results/feedback/` directory.
@@ -49,4 +50,12 @@ To rebuild the sharing image from the editable HTML design, run `node scripts/re
 4. Run a small, authorized live-output review using the fictional scenarios. Check recommendations against their review criteria. Contract checks and mocked UI checks do not establish instructional quality.
 5. Confirm production Google sign-in and cross-device retrieval. Local mocked checks do not establish production account availability.
 
-Printable worksheet generation, automatic duplicate management, and broader library redesign are later enhancements. Human curriculum approval remains a separate requirement before enabling any curriculum-grounded pilot.
+Automatic duplicate management and broader library redesign are later enhancements. Human curriculum approval remains a separate requirement before enabling any curriculum-grounded pilot.
+
+## Task 4 print layout (local)
+
+Teacher print uses three reading sections: teaching at a glance, the numbered lesson flow, and listening/adjustment/notes. Exact repeated content is removed, classroom notes and fading each have one section, and listening and formative assessment share a section. Explicit "Why" notes and the likely-barrier explanation print only when the teacher checks **Include reasoning** (off by default). An optional Lesson length near Print suggests a deterministic split, with short warm-up/exit parts and the main activity longest. Teachers can edit each step in Print options; printing is blocked unless the step total matches the lesson length. Blank length prints no schedule or source duration annotations. Optional timing metadata is saved with browser-library records and shared snapshots, and is preserved when account records reload. The existing account API cannot sync it to another device; the generation API, its response schema and AI prompt are unchanged.
+
+The student worksheet includes a blank name/date line, a task-based checklist, every supplied frame and word-bank entry, one full writing line per frame, and three lines for the student's own sentence. The title uses an explicit matching task or the actual lesson goal. No student information is collected. The prepared sample and fictional writing/legacy fixtures are checked as one student page; long supplied text continues rather than being cut off or reduced to tiny type.
+
+Browser page counters show actual physical page totals. Turn off the browser's **Headers and footers** option to suppress automatic dates and URLs. PDF checks use Chromium with that option off; native printer output still depends on the teacher's browser and paper settings.

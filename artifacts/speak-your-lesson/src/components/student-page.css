@@ -2,44 +2,130 @@
   display: none;
 }
 @media print {
+  @page scaffold-student {
+    size: A4;
+    margin: 14mm 16mm 17mm;
+    @bottom-left {
+      content: "Scaffold · Student page";
+      font-family: "Instrument Sans", sans-serif;
+      font-size: 8pt;
+      color: var(--scaffold-muted);
+    }
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font-family: "Instrument Sans", sans-serif;
+      font-size: 8pt;
+      color: var(--scaffold-muted);
+    }
+  }
   .planner-page[data-print-target="student"] .lesson-print {
     display: none !important;
   }
   .planner-page[data-print-target="student"] .student-print {
     display: block;
-    font-family: "Instrument Sans", system-ui, sans-serif;
-    color: var(--brand-indigo);
+    page: scaffold-student;
+    font-family: var(--app-font-sans);
+    color: var(--scaffold-ink);
     font-size: 16pt;
-    line-height: 1.6;
+    line-height: 1.35;
     overflow-wrap: anywhere;
+  }
+  .student-print-kicker {
+    font-size: 9pt;
+    color: var(--scaffold-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 5pt;
   }
   .student-print h1 {
     font-size: 24pt;
-    line-height: 1.2;
-    margin-bottom: 22pt;
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    margin-bottom: 14pt;
   }
   .student-print h2 {
-    font-size: 17pt;
-    margin: 18pt 0 10pt;
+    font-size: 15pt;
+    font-weight: 700;
+    margin-bottom: 7pt;
     break-after: avoid;
   }
-  .student-print ol {
-    list-style: decimal;
-    padding-left: 22pt;
+  .student-print section {
+    margin-top: 14pt;
   }
-  .student-print ol li {
-    margin-bottom: 20pt;
+  .student-print-name-date {
+    display: grid;
+    grid-template-columns: 1fr 0.65fr;
+    gap: 18pt;
+    font-size: 12pt;
+  }
+  .student-print-name-date > span {
+    display: flex;
+    gap: 7pt;
+    align-items: baseline;
+  }
+  .student-print-name-date i {
+    flex: 1;
+    border-bottom: 1px solid var(--scaffold-control-line);
+  }
+  .student-print-checklist {
+    padding: 10pt 12pt;
+    background: var(--scaffold-goal);
+    border-radius: 6pt;
     break-inside: avoid;
   }
-  .student-print ul {
+  .student-print-checklist ul {
+    display: grid;
+    gap: 4pt;
     list-style: none;
+    font-size: 14pt;
+  }
+  .student-print-checklist li {
     display: flex;
-    flex-wrap: wrap;
+    align-items: baseline;
     gap: 8pt;
   }
-  .student-print ul li {
+  .student-print-checkbox {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 10pt;
+    height: 10pt;
     border: 1px solid currentColor;
+  }
+  .student-print-bank ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5pt 7pt;
+    list-style: none;
+  }
+  .student-print-bank li {
+    padding: 3pt 7pt;
+    background: var(--scaffold-materials);
+    border: 1px solid var(--scaffold-line);
     border-radius: 4pt;
-    padding: 3pt 8pt;
+    font-size: 14pt;
+  }
+  .student-print-hint {
+    font-size: 11pt;
+    color: var(--scaffold-muted);
+    margin-bottom: 8pt;
+  }
+  .student-print-frames ol {
+    list-style: decimal;
+    padding-left: 20pt;
+  }
+  .student-print-frames li {
+    margin-bottom: 9pt;
+    break-inside: avoid;
+  }
+  .student-print-writing-line {
+    min-height: 22pt;
+    border-bottom: 1px solid var(--scaffold-control-line);
+  }
+  .student-print-own-sentence {
+    break-inside: avoid;
+  }
+  .student-print :is(h1, h2, h3) {
+    break-after: avoid;
   }
 }

@@ -40,3 +40,4 @@ jobs:
       - run: BASE_PATH=/ VITE_API_BASE_URL=https://api.scaffolded.app pnpm --filter @workspace/speak-your-lesson run build
       - run: pnpm run test:planner-feedback
       - run: node scripts/test-practical-print.mjs
+      - run: node scripts/test-print-view.mjs

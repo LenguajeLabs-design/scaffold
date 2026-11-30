@@ -1,12 +1,22 @@
 import type { ReactNode } from "react";
+import { ClipboardList, Languages, Pencil, Route } from "lucide-react";
 import type { SharedPlanSnapshot } from "@/lib/shared-plan";
 import type { PlanningDiagnosis } from "@/lib/planning-diagnosis";
 import {
   expectationMismatch,
-  judgmentLabel,
   lessonQuickGuide,
   lessonSupportLabels,
 } from "@/lib/lesson-presentation";
+import {
+  printJudgment,
+  splitPrintReasoning,
+  printMaterials,
+  printStages,
+  uniquePrintText,
+  withoutPrintReasons,
+  type PrintTimings,
+} from "@/lib/lesson-print-presentation";
+import { printedStageText } from "@/lib/lesson-timing";
 import { SCAFFOLD_ALTERNATIVES } from "@/lib/planning-diagnosis";
 import { LessonPlanText } from "./LessonPlanText";
 import "./lesson-print.css";
@@ -15,27 +25,20 @@ function Section({
   title,
   children,
   tone = "",
+  icon,
 }: {
   title: string;
   children: ReactNode;
   tone?: string;
+  icon?: ReactNode;
 }) {
   return (
     <section className={`lesson-print-section ${tone}`}>
-      <table role="presentation">
-        <thead>
-          <tr>
-            <td>
-              <h2>{title}</h2>
-            </td>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>{children}</td>
-          </tr>
-        </tbody>
-      </table>
+      <h2>
+        {icon}
+        {title}
+      </h2>
+      {children}
     </section>
   );
 }
@@ -43,250 +46,340 @@ function Section({
 export function PrintableLesson({
   displayed,
   diagnosis,
+  includeReasoning = false,
+  timings = {},
 }: {
   displayed: SharedPlanSnapshot;
   diagnosis: PlanningDiagnosis;
+  includeReasoning?: boolean;
+  timings?: PrintTimings;
 }) {
   const { lesson } = displayed;
   const guide = lessonQuickGuide(lesson, diagnosis);
   const mismatch = expectationMismatch(lesson);
-  const frames = guide.frame
-    ? [guide.frame]
-    : lesson.sentenceFrames.slice(0, 3);
+  const stages = printStages.filter(({ key }) => lesson[key]?.trim());
+  const completeTiming =
+    stages.length > 0 &&
+    stages.every(({ key }) => /^\d+$/.test(timings[key] || ""));
+  const total = completeTiming
+    ? stages.reduce((sum, { key }) => sum + Number(timings[key]), 0)
+    : null;
+  const materials = printMaterials(lesson.teacherNotes || "");
   const seen = new Set<string>();
-  const normalized = (value: string) => value.trim().replace(/\s+/g, " ");
-  const remember = (value: string) => {
-    if (value.trim()) seen.add(normalized(value));
-    return value;
-  };
-  function reference(title: string, value?: string) {
-    if (!value?.trim() || seen.has(normalized(value))) return null;
-    remember(value);
-    return (
-      <div
-        className={`lesson-print-reference-field${value.length < 900 ? " lesson-print-reference-field--short" : ""}`}
-        key={title}
-      >
-        <h3>{title}</h3>
-        <LessonPlanText text={value} headingLevel={4} />
-      </div>
-    );
+  const normalized = (value: string) =>
+    value
+      .trim()
+      .replace(/^(?:Teacher move|Student ownership):\s*/i, "")
+      .replace(/\s+/g, " ");
+  function texts(values: (string | undefined)[]) {
+    return uniquePrintText(values).filter((text) => {
+      const key = normalized(text);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   }
-  const date = new Date().toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  function body(values: (string | undefined)[]) {
+    return texts(values).map((text, i) => (
+      <LessonPlanText key={i} text={text} headingLevel={4} />
+    ));
+  }
+  const mainMove = withoutPrintReasons(guide.move);
+  const supportParts = uniquePrintText(
+    [
+      withoutPrintReasons(lesson.scaffoldPlan),
+      withoutPrintReasons(diagnosis.chosenScaffold),
+    ].flatMap((text) =>
+      text
+        .split(/(?=^(?:Teacher move|Student move|Student ownership):)/m)
+        .map((part) => part.trim()),
+    ),
+  );
+  const ownership = uniquePrintText([
+    diagnosis.studentOwnedWork,
+    ...supportParts
+      .filter((text) => /^Student ownership:/i.test(text))
+      .map((text) => text.replace(/^Student ownership:\s*/i, "")),
+  ]);
+  const fullSupport = supportParts.filter(
+    (text) => !/^Student ownership:/i.test(text),
+  );
+  const whyLines = uniquePrintText([
+    lesson.scaffoldPlan,
+    diagnosis.chosenScaffold,
+  ]).flatMap((text) => splitPrintReasoning(text).reasons);
+  const remainingFrames = uniquePrintText(lesson.sentenceFrames).filter(
+    (frame) => !guide.frame || normalized(frame) !== normalized(guide.frame),
+  );
+  const noteKey = (text: string) =>
+    normalized(
+      text.replace(
+        /^[^:\n]{0,50}\b(?:example|evidence|observations?)\s*:\s*/i,
+        "",
+      ),
+    );
+  const notes = uniquePrintText([
+    materials.notes,
+    diagnosis.classroomEvidence,
+  ]).filter(
+    (text, i, values) =>
+      i === 0 ||
+      !values
+        .slice(0, i)
+        .some((previous) =>
+          previous
+            .split(/\n\s*\n/)
+            .some((block) => noteKey(block) === noteKey(text)),
+        ),
+  );
+  const hasReviewContent =
+    [
+      diagnosis.evidenceToGather,
+      lesson.formativeAssessment,
+      lesson.scaffoldFadingPlan,
+      diagnosis.fadeWhen,
+      diagnosis.changeOrIncreaseWhen,
+      ...ownership,
+      ...notes,
+    ].some((value) => value?.trim()) ||
+    (includeReasoning &&
+      (diagnosis.likelyBarrier?.trim() || whyLines.length > 0)) ||
+    diagnosis.selectedAlternativeIds.length > 0;
+  const alternatives = SCAFFOLD_ALTERNATIVES.filter((option) =>
+    diagnosis.selectedAlternativeIds.includes(option.id),
+  );
   return (
-    <div className="lesson-print hidden print:block" lang="en">
+    <article
+      className="lesson-print hidden print:block"
+      lang="en"
+      data-include-reasoning={includeReasoning}
+    >
       <section
-        className="lesson-print-overview"
+        className="lesson-print-page lesson-print-overview"
         aria-label="Lesson quick guide"
       >
         <header className="lesson-print-brand">
           <strong>Scaffold</strong>
-          <span>Printed {date}</span>
+          <span>Teacher plan · At a glance</span>
         </header>
         <h1>{lesson.title}</h1>
         <p className="lesson-print-meta">
-          {displayed.gradeLevel} ·{" "}
-          {lessonSupportLabels[displayed.languageSupportLevel] ||
-            "Language support"}{" "}
-          for this task
+          <span>{displayed.gradeLevel}</span>
+          <span>
+            {lessonSupportLabels[displayed.languageSupportLevel] ||
+              "Language support"}
+          </span>
+          {total !== null && <span>{total} minutes</span>}
+          {displayed.unitProfile && <span>{displayed.unitProfile}</span>}
         </p>
+        {displayed.topic &&
+          normalized(displayed.topic) !== normalized(lesson.title) && (
+            <p className="lesson-print-small">
+              <strong>Lesson focus:</strong> {displayed.topic}
+            </p>
+          )}
         <p className="lesson-print-judgment">
-          {judgmentLabel(diagnosis)}
+          {printJudgment(diagnosis.judgmentStatus)}
         </p>
         {mismatch && (
           <aside className="lesson-print-review">
             <strong>Check expected work.</strong> {mismatch.message}
           </aside>
         )}
-        <Section title="Lesson goal" tone="lesson-print-blue">
-          <p>{remember(guide.goal)}</p>
-        </Section>
-        <Section title="Try this first" tone="lesson-print-mint">
-          <LessonPlanText text={remember(guide.move)} headingLevel={4} />
-        </Section>
-        {!!frames.length && (
+        {mainMove && (
           <Section
-            title={
-              guide.frame ? "Sentence frame" : "Sentence frames to choose from"
-            }
-            tone="lesson-print-frames"
+            title="Try this first"
+            tone="lesson-print-first"
+            icon={<Route aria-hidden="true" />}
           >
-            <ol>
-              {frames.map((frame, i) => (
-                <li key={i}>{frame}</li>
-              ))}
-            </ol>
-            {!guide.frame && lesson.sentenceFrames.length > 3 && (
+            {body([mainMove])}
+            {guide.frame && (
+              <blockquote className="lesson-print-main-frame">
+                <span>Sentence frame</span>
+                {guide.frame}
+              </blockquote>
+            )}
+          </Section>
+        )}
+        <div className="lesson-print-grid">
+          {guide.goal && (
+            <Section
+              title="Lesson goal"
+              tone="lesson-print-goal"
+              icon={<Pencil aria-hidden="true" />}
+            >
+              {body([
+                guide.goal,
+                lesson.integratedUnitGoal,
+                diagnosis.learningGoal,
+              ])}
+            </Section>
+          )}
+          {[
+            lesson.languageObjective,
+            lesson.languageFunctionObjective,
+            lesson.languageFeatureObjective,
+            diagnosis.languageDemand,
+          ].some((v) => v?.trim()) && (
+            <Section
+              title="Language objective"
+              tone="lesson-print-language"
+              icon={<Languages aria-hidden="true" />}
+            >
+              {body([
+                lesson.languageObjective,
+                lesson.languageFunctionObjective,
+                lesson.languageFeatureObjective,
+                diagnosis.languageDemand,
+              ])}
+            </Section>
+          )}
+        </div>
+        <div className="lesson-print-grid lesson-print-resources">
+          {!!lesson.keyVocabulary.filter((v) => v.trim()).length && (
+            <Section
+              title="Key vocabulary"
+              tone="lesson-print-materials"
+              icon={<ClipboardList aria-hidden="true" />}
+            >
+              <p>{lesson.keyVocabulary.filter((v) => v.trim()).join(" · ")}</p>
+            </Section>
+          )}
+          {!!remainingFrames.length && (
+            <Section
+              title={guide.frame ? "More sentence frames" : "Sentence frames"}
+              tone="lesson-print-materials"
+              icon={<ClipboardList aria-hidden="true" />}
+            >
+              <ol>
+                {remainingFrames.map((frame, i) => (
+                  <li key={i}>{frame}</li>
+                ))}
+              </ol>
+            </Section>
+          )}
+        </div>
+        {(materials.materials ||
+          lesson.sentenceFrames.length ||
+          lesson.keyVocabulary.length) && (
+          <Section title="Materials">
+            {materials.materials && body([materials.materials])}
+            {(lesson.sentenceFrames.length > 0 ||
+              lesson.keyVocabulary.length > 0) && (
               <p className="lesson-print-small">
-                First 3 of {lesson.sentenceFrames.length} frames. The complete
-                list follows in the reference section.
+                Student page with{" "}
+                {lesson.sentenceFrames.length > 0 ? "sentence frames" : ""}
+                {lesson.sentenceFrames.length > 0 &&
+                lesson.keyVocabulary.length > 0
+                  ? " and "
+                  : ""}
+                {lesson.keyVocabulary.length > 0 ? "a word bank" : ""}. Print
+                the student page separately.
               </p>
             )}
           </Section>
         )}
-        {(guide.watch || guide.fade || guide.change) && (
-          <Section title="Evidence to watch" tone="lesson-print-lavender">
-            {guide.watch && (
-              <div>
-                <h3>Listen for</h3>
-                <LessonPlanText text={remember(guide.watch)} headingLevel={4} />
-              </div>
-            )}
-            {guide.fade && (
-              <div>
-                <h3>Fade when</h3>
-                <LessonPlanText text={remember(guide.fade)} headingLevel={4} />
-              </div>
-            )}
-            {guide.change && (
-              <div>
-                <h3>Change support when</h3>
+        {fullSupport.some((v) => !seen.has(normalized(v))) && (
+          <Section title="Teaching support">{body(fullSupport)}</Section>
+        )}
+      </section>
+      {stages.length > 0 && (
+        <section
+          className="lesson-print-page lesson-print-flow"
+          aria-labelledby="print-flow-heading"
+        >
+          <h2 id="print-flow-heading" className="lesson-print-major">
+            <Route aria-hidden="true" />
+            Lesson flow{total !== null && <small>{total} minutes</small>}
+          </h2>
+          <ol className="lesson-print-sequence">
+            {stages.map(({ key, label }, i) => (
+              <li key={key} className="lesson-print-stage">
+                <div className="lesson-print-stage-heading">
+                  <span className="lesson-print-number">{i + 1}</span>
+                  <h3>{label}</h3>
+                  {timings[key] && (
+                    <span className="lesson-print-minutes">
+                      {timings[key]} min
+                    </span>
+                  )}
+                </div>
                 <LessonPlanText
-                  text={remember(guide.change)}
+                  text={printedStageText(lesson[key])}
                   headingLevel={4}
                 />
-              </div>
-            )}
-          </Section>
-        )}
-        <p className="lesson-print-small">
-          Generated suggestions for teacher review. Full lesson flow and
-          supporting detail follow.
-        </p>
-      </section>
-
-      <section
-        className="lesson-print-flow"
-        aria-labelledby="print-flow-heading"
-      >
-        <h2 id="print-flow-heading" className="lesson-print-major">
-          Lesson flow
-        </h2>
-        {(
-          [
-            ["Warm-Up", lesson.warmUp],
-            ["Main Activity", lesson.mainActivity],
-            ["Speaking Activity", lesson.speakingActivity],
-            ["Exit Ticket", lesson.exitTicket],
-          ] as const
-        ).map(([title, content], i) => (
-          <section
-            key={title}
-            className="lesson-print-stage"
-            aria-label={title}
-          >
-            <table role="presentation">
-              <thead>
-                <tr>
-                  <td>
-                    <h3>
-                      <span>{i + 1}</span> {title}
-                    </h3>
-                  </td>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>
-                    <LessonPlanText text={content} headingLevel={4} />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
-        ))}
-      </section>
-
-      <section
-        className="lesson-print-reference"
-        aria-label="Full plan reference"
-      >
-        <h2 className="lesson-print-major">Full plan reference</h2>
-        <Section title="Goals and language" tone="lesson-print-blue">
-          {reference("Integrated unit goal", lesson.integratedUnitGoal)}
-          {reference("Content objective", lesson.contentObjective)}
-          {reference("Language objective", lesson.languageObjective)}
-          {reference("Language function", lesson.languageFunctionObjective)}
-          {reference("Language feature", lesson.languageFeatureObjective)}
-        </Section>
-        {lesson.sentenceFrames.length > frames.length && (
-          <Section title="All sentence frames" tone="lesson-print-frames">
-            <ol>
-              {lesson.sentenceFrames.map((frame, i) => (
-                <li key={i}>{frame}</li>
-              ))}
-            </ol>
-          </Section>
-        )}
-        {!!lesson.keyVocabulary.length && (
-          <Section title="Key vocabulary" tone="lesson-print-sun">
-            <p>{lesson.keyVocabulary.join(" · ")}</p>
-          </Section>
-        )}
-        <Section title="Why this support fits">
-          {reference("Learning goal", diagnosis.learningGoal)}
-          {reference("Language demand", diagnosis.languageDemand)}
-          {reference("Likely barrier", diagnosis.likelyBarrier)}
-          {reference("Classroom evidence", diagnosis.classroomEvidence)}
-          {reference("Evidence to gather", diagnosis.evidenceToGather)}
-          {reference("What students own", diagnosis.studentOwnedWork)}
-          {reference("Chosen scaffold", diagnosis.chosenScaffold)}
-          {reference("Fade support when", diagnosis.fadeWhen)}
-          {reference(
-            "Change or increase support when",
-            diagnosis.changeOrIncreaseWhen,
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      {hasReviewContent && (
+        <section
+          className="lesson-print-page lesson-print-reference"
+          aria-label="Listen, adjust and notes"
+        >
+          <h2 className="lesson-print-major">Listen, adjust and notes</h2>
+          {[diagnosis.evidenceToGather, lesson.formativeAssessment].some((v) =>
+            v?.trim(),
+          ) && (
+            <Section title="Listen for · Formative assessment">
+              {body([diagnosis.evidenceToGather, lesson.formativeAssessment])}
+            </Section>
           )}
-          {!!diagnosis.selectedAlternativeIds.length && (
-            <div className="lesson-print-reference-field">
-              <h3>Kept support alternatives</h3>
+          {[
+            lesson.scaffoldFadingPlan,
+            diagnosis.fadeWhen,
+            diagnosis.changeOrIncreaseWhen,
+          ].some((v) => v?.trim()) && (
+            <Section
+              title="When to fade or change support"
+              tone="lesson-print-fade"
+            >
+              {body([lesson.scaffoldFadingPlan])}
+              {diagnosis.fadeWhen &&
+                !seen.has(normalized(diagnosis.fadeWhen)) && (
+                  <div className="lesson-print-cue">
+                    <h3>Ready for less support</h3>
+                    {body([diagnosis.fadeWhen])}
+                  </div>
+                )}
+              {diagnosis.changeOrIncreaseWhen &&
+                !seen.has(normalized(diagnosis.changeOrIncreaseWhen)) && (
+                  <div className="lesson-print-cue">
+                    <h3>If students need a different cue</h3>
+                    {body([diagnosis.changeOrIncreaseWhen])}
+                  </div>
+                )}
+            </Section>
+          )}
+          {ownership.length > 0 && (
+            <Section title="What students still choose">
+              {body(ownership)}
+            </Section>
+          )}
+          {(materials.notes || diagnosis.classroomEvidence)?.trim() && (
+            <Section title="Classroom notes">{body(notes)}</Section>
+          )}
+          {alternatives.length > 0 && (
+            <Section title="Kept support alternatives">
               <ul>
-                {SCAFFOLD_ALTERNATIVES.filter((option) =>
-                  diagnosis.selectedAlternativeIds.includes(option.id),
-                ).map((option) => (
+                {alternatives.map((option) => (
                   <li key={option.id}>{option.title}</li>
                 ))}
               </ul>
-            </div>
+            </Section>
           )}
-        </Section>
-        {[
-          lesson.scaffoldPlan,
-          lesson.scaffoldFadingPlan,
-          lesson.formativeAssessment,
-          lesson.teacherNotes,
-        ].some((value) => value?.trim() && !seen.has(normalized(value))) && (
-          <Section title="Full teaching support and notes">
-            {reference("Scaffold plan", lesson.scaffoldPlan)}
-            {reference("Scaffold fading", lesson.scaffoldFadingPlan)}
-            {reference("Formative assessment", lesson.formativeAssessment)}
-            {reference("Teacher notes", lesson.teacherNotes)}
-          </Section>
-        )}
-        {displayed.topic && (
-          <p className="lesson-print-small">
-            <strong>Planning focus:</strong> {displayed.topic}
-          </p>
-        )}
-        {displayed.unitProfile && (
-          <p className="lesson-print-small">
-            <strong>Unit context:</strong> {displayed.unitProfile}
-          </p>
-        )}
-        {!!lesson.sourcesUsed?.length && (
-          <p className="lesson-print-small">
-            Teaching support: {lessonSupportLabels[displayed.languageSupportLevel] || "Language support"}
-            {displayed.unitProfile ? ` and ${displayed.unitProfile}` : ""}.
-          </p>
-        )}
-        <p className="lesson-print-small">
-          General instructional suggestions. No approved unit curriculum profile
-          is linked to this plan.
-        </p>
-      </section>
-    </div>
+          {includeReasoning &&
+            (diagnosis.likelyBarrier?.trim() || whyLines.length > 0) && (
+              <Section
+                title="Why this support fits"
+                tone="lesson-print-reasoning"
+              >
+                {body([...whyLines, diagnosis.likelyBarrier])}
+              </Section>
+            )}
+        </section>
+      )}
+    </article>
   );
 }

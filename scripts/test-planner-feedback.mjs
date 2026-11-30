@@ -227,11 +227,14 @@ try {
   await sampleResults.getByRole("button", { name: "Copy plan", exact: true }).click();
   const sampleCopy = await samplePage.evaluate(() => window.__copied.at(-1));
   assert.ok(sampleCopy.includes(DEMO_LESSON_PLAN.instructionalReasoning.studentOwnedWork));
+  await sampleResults.getByRole("button", { name: "Print teacher plan", exact: true }).click();
+  await samplePage.getByRole("dialog").getByRole("checkbox", { name: "Include reasoning", exact: true }).check();
+  await samplePage.getByRole("dialog").getByRole("button", { name: "Print teacher plan", exact: true }).click();
   await samplePage.emulateMedia({ media: "print" });
   const samplePrint = await samplePage.locator(".lesson-print").innerText();
   assert.ok(!/not recorded/i.test(samplePrint));
   for (const [key, value] of Object.entries(DEMO_LESSON_PLAN.instructionalReasoning)) {
-    if (key !== "judgmentStatus") assert.ok(samplePrint.includes(value), `sample print: ${key}`);
+    if (key !== "judgmentStatus") assert.ok(samplePrint.includes(key === "classroomEvidence" ? value.replace(/^[^:]+:\s*/, "") : value), `sample print: ${key}`);
   }
   await samplePage.emulateMedia({ media: "screen" });
   await sampleResults.getByTestId("planning-diagnosis").scrollIntoViewIfNeeded();

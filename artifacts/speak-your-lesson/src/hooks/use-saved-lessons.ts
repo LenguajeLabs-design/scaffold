@@ -6,6 +6,7 @@
 
 import { useState, useCallback } from "react";
 import type { LessonPlan } from "@workspace/api-client-react";
+import type { LessonTiming } from "@/lib/lesson-timing";
 import type { PlanningDiagnosis } from "@/lib/planning-diagnosis";
 
 const STORAGE_KEY = "scaffold-lesson-library";
@@ -19,6 +20,7 @@ export interface SavedLesson {
   topic: string;
   unitProfile?: string;
   planningDiagnosis?: PlanningDiagnosis;
+  lessonTiming?: LessonTiming;
   lesson: LessonPlan;
 }
 
@@ -45,7 +47,12 @@ export function useSavedLessons() {
   const mergeRemote = useCallback((remoteLessons: SavedLesson[]): void => {
     setLessons((previous) => {
       const merged = new Map(previous.map((lesson) => [lesson.id, lesson]));
-      for (const lesson of remoteLessons) merged.set(lesson.id, lesson);
+      for (const lesson of remoteLessons)
+        merged.set(lesson.id, {
+          ...lesson,
+          lessonTiming:
+            lesson.lessonTiming ?? merged.get(lesson.id)?.lessonTiming,
+        });
       const next = [...merged.values()].sort(
         (a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime(),
       );
@@ -63,6 +70,7 @@ export function useSavedLessons() {
         topic: string;
         unitProfile?: string;
         planningDiagnosis?: PlanningDiagnosis;
+        lessonTiming?: LessonTiming;
       },
     ): string => {
       const entry: SavedLesson = {
@@ -74,6 +82,7 @@ export function useSavedLessons() {
         topic: meta.topic,
         unitProfile: meta.unitProfile,
         planningDiagnosis: meta.planningDiagnosis,
+        lessonTiming: meta.lessonTiming,
         lesson,
       };
       setLessons((prev) => {
@@ -98,7 +107,10 @@ export function useSavedLessons() {
     (
       id: string,
       changes: Partial<
-        Pick<SavedLesson, "title" | "topic" | "planningDiagnosis" | "lesson">
+        Pick<
+          SavedLesson,
+          "title" | "topic" | "planningDiagnosis" | "lesson" | "lessonTiming"
+        >
       >,
     ): void => {
       setLessons((prev) => {

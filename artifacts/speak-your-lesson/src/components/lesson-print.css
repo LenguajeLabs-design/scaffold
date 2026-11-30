@@ -37,218 +37,323 @@
 }
 
 @media print {
-  @page {
+  @page scaffold-teacher {
     size: A4;
-    margin: 16mm 17mm;
+    margin: 14mm 15mm 18mm;
+    @bottom-left {
+      content: "Scaffold · Teacher plan";
+      font-family: "Instrument Sans", sans-serif;
+      font-size: 8pt;
+      color: var(--scaffold-muted);
+    }
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font-family: "Instrument Sans", sans-serif;
+      font-size: 8pt;
+      color: var(--scaffold-muted);
+    }
+  }
+  body:has(.planner-page) {
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body:has(.planner-page) > :not(#root),
+  #root:has(.planner-page) > :not(:has(.planner-page)) {
+    display: none !important;
   }
   .lesson-print {
-    font-family:
-      "Instrument Sans",
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      sans-serif;
+    page: scaffold-teacher;
+    font-family: var(--app-font-sans);
     font-size: 10.5pt;
-    line-height: 1.45;
-    color: #182638;
+    line-height: 1.35;
+    color: var(--scaffold-ink);
     overflow-wrap: anywhere;
   }
-  .lesson-print-overview {
-    break-after: page;
+  .lesson-print-page + .lesson-print-page {
+    break-before: page;
   }
   .lesson-print-brand {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    border-bottom: 1px solid #ccd8df;
+    border-bottom: 1px solid var(--scaffold-line);
     padding-bottom: 7pt;
-    margin-bottom: 11pt;
+    margin-bottom: 12pt;
   }
   .lesson-print-brand strong {
     font-size: 14pt;
-    color: #23425c;
   }
   .lesson-print-brand span {
-    color: #526171;
-    font-size: 8pt;
+    font-size: 8.5pt;
+    color: var(--scaffold-muted);
   }
   .lesson-print h1 {
-    font-size: 20pt;
+    font-size: 22pt;
     font-weight: 700;
+    line-height: 1.1;
     letter-spacing: -0.035em;
-    line-height: 1.15;
-    margin-bottom: 7pt;
+    margin-bottom: 8pt;
   }
-  .lesson-print-meta {
-    margin: 0 0 7pt;
-    color: #405366;
+  .lesson-print .lesson-print-meta {
+    display: flex;
+    gap: 6pt;
+    flex-wrap: wrap;
+    margin-bottom: 8pt;
+  }
+  .lesson-print-meta span {
+    background: var(--scaffold-hover);
+    border-radius: 4pt;
+    padding: 3pt 7pt;
     font-size: 9pt;
   }
-  .lesson-print-judgment {
-    border-left: 3px solid #8094a9;
-    padding-left: 7pt;
-    margin: 0 0 11pt;
+  .lesson-print .lesson-print-judgment {
     font-size: 8.5pt;
+    color: var(--scaffold-muted);
+    margin-bottom: 12pt;
   }
   .lesson-print-section {
-    margin: 0 0 11pt;
-    padding: 9pt 11pt;
-    border: 1px solid #d4dee3;
-    border-radius: 7pt;
-    break-inside: auto;
+    border: 1px solid var(--scaffold-line);
+    border-radius: 6pt;
+    padding: 9pt 10pt;
+    margin-bottom: 9pt;
+    break-inside: avoid;
   }
-  .lesson-print-section thead h2 {
-    margin: 0 0 6pt;
-    color: #20364b;
-    font-size: 12.5pt;
+  .lesson-print h2 {
+    display: flex;
+    align-items: center;
+    gap: 5pt;
+    font-size: 11.5pt;
+    font-weight: 700;
     line-height: 1.25;
+    margin-bottom: 6pt;
+  }
+  .lesson-print h2 svg {
+    width: 13pt;
+    height: 13pt;
+    flex-shrink: 0;
+  }
+  .lesson-print h3 {
+    font-size: 10pt;
     font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 4pt;
+  }
+  .lesson-print :is(h1, h2, h3, h4, h5),
+  .lesson-print .lesson-plan-label,
+  .lesson-print .lesson-plan-lead-in {
     break-after: avoid;
   }
-  .lesson-print-section h3 {
-    font-size: 9.5pt;
-    font-weight: 700;
-    margin: 7pt 0 3pt;
-    break-after: avoid;
-  }
-  .lesson-print-section p {
+  .lesson-print p {
     margin: 0;
   }
-  .lesson-print-section ul {
+  .lesson-print ul {
     list-style: disc;
     padding-left: 14pt;
   }
-  .lesson-print-section ol {
+  .lesson-print ol {
     list-style: decimal;
     padding-left: 16pt;
   }
-  .lesson-print-section li + li {
+  .lesson-print li + li {
     margin-top: 4pt;
   }
-  .lesson-print-blue {
-    background: #eef5fc;
-    border-color: #b8d2e6;
-  }
-  .lesson-print-mint {
-    background: #e0f2e8;
-    border-color: #aacfb9;
-  }
-  .lesson-print-lavender {
-    background: #f0eafa;
-    border-color: #d0c1e8;
-  }
-  .lesson-print-frames {
-    border-left: 4px solid #8873bd;
-  }
-  .lesson-print-frames li {
-    font-size: 11.5pt;
-    font-weight: 550;
-  }
-  .lesson-print-sun {
-    background: #fff6d8;
-    border-color: #e6d69e;
-  }
-  .lesson-print-major {
-    margin: 0 0 12pt;
-    padding-bottom: 6pt;
-    border-bottom: 2px solid #aecbda;
-    font-size: 17pt;
-    line-height: 1.2;
-    font-weight: 700;
-    break-after: avoid;
-  }
-  .lesson-print-stage {
-    margin-bottom: 17pt;
-    break-inside: auto;
-  }
-  .lesson-print-stage thead h3 {
-    font-size: 13pt;
-    font-weight: 700;
-    margin: 0 0 7pt;
-    padding: 6pt 9pt;
-    background: #eaf3f8;
-    border-left: 3px solid #5791ad;
-    break-after: avoid;
-  }
-  .lesson-print-stage thead h3 span {
-    color: #345b70;
-    margin-right: 6pt;
+  .lesson-print .lesson-plan-text + .lesson-plan-text {
+    margin-top: 6pt;
   }
   .lesson-print .lesson-plan-text p,
   .lesson-print .lesson-plan-text li {
-    line-height: 1.45;
+    line-height: 1.35;
     orphans: 3;
     widows: 3;
   }
   .lesson-print .lesson-plan-text > * + * {
-    margin-top: 6pt;
-  }
-  .lesson-print .lesson-plan-text .lesson-plan-phase {
-    font-size: 11pt;
-    margin-top: 12pt;
-    padding: 6pt 8pt;
-    break-after: avoid;
-  }
-  .lesson-print .lesson-plan-text .lesson-plan-label {
-    break-after: avoid;
-    margin-top: 10pt;
+    margin-top: 5pt;
   }
   .lesson-print .lesson-plan-text li {
     break-inside: avoid;
   }
-  .lesson-print .lesson-plan-lead-in {
-    break-after: avoid;
+  .lesson-print .lesson-plan-text .lesson-plan-phase {
+    margin-top: 9pt;
+    padding: 5pt 7pt;
+    font-size: 10.5pt;
+    border-color: var(--scaffold-flow-ink);
+    background: var(--scaffold-flow);
   }
-  .lesson-print table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
+  .lesson-print .lesson-plan-text .lesson-plan-label {
+    margin-top: 6pt;
   }
-  .lesson-print thead {
-    display: table-header-group;
+  .lesson-print-first {
+    background: var(--scaffold-flow);
+    border: 0;
+    padding: 12pt;
   }
-  .lesson-print thead,
-  .lesson-print thead tr,
-  .lesson-print thead td {
-    break-inside: avoid;
-    break-after: avoid;
+  .lesson-print-first > h2 {
+    color: var(--scaffold-flow-ink);
   }
-  .lesson-print tbody,
-  .lesson-print tbody tr,
-  .lesson-print tbody td {
-    break-inside: auto;
+  .lesson-print-main-frame {
+    padding: 8pt 10pt;
+    margin-top: 8pt;
+    border-radius: 4pt;
+    background: var(--scaffold-white);
+    font-size: 13pt;
+    font-weight: 600;
+    line-height: 1.3;
   }
-  .lesson-print td {
+  .lesson-print-main-frame > span {
+    display: block;
+    font-size: 8pt;
+    font-weight: 600;
+    margin-bottom: 4pt;
+    color: var(--scaffold-muted);
+  }
+  .lesson-print-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9pt;
+  }
+  .lesson-print-grid > .lesson-print-section {
+    min-width: 0;
+  }
+  .lesson-print-resources {
+    grid-template-columns: 0.8fr 1.2fr;
+  }
+  .lesson-print-goal h2 {
+    color: var(--scaffold-goal-ink);
+  }
+  .lesson-print-language h2 {
+    color: var(--scaffold-language-ink);
+  }
+  .lesson-print-materials h2 {
+    color: var(--scaffold-materials-ink);
+  }
+  .lesson-print-goal {
+    border-top: 3pt solid var(--scaffold-goal);
+  }
+  .lesson-print-language {
+    border-top: 3pt solid var(--scaffold-language);
+  }
+  .lesson-print-materials {
+    border-top: 3pt solid var(--scaffold-materials);
+  }
+  .lesson-print-fade {
+    background: var(--scaffold-goal);
+  }
+  .lesson-print-cue {
+    margin-top: 7pt;
+  }
+  .lesson-print .lesson-print-major {
+    font-size: 18pt;
+    margin-bottom: 14pt;
+  }
+  .lesson-print-major small {
+    margin-left: auto;
+    font-size: 10pt;
+    font-weight: 500;
+    color: var(--scaffold-muted);
+  }
+  .lesson-print .lesson-print-sequence {
+    list-style: none;
     padding: 0;
-    vertical-align: top;
   }
-  .lesson-print-reference-field--short {
+  .lesson-print-stage {
+    border-top: 1px solid var(--scaffold-line);
+    padding-top: 10pt;
+    margin-bottom: 13pt;
     break-inside: avoid;
   }
-  .lesson-print-reference {
-    margin-top: 18pt;
+  .lesson-print-stage-heading {
+    display: flex;
+    align-items: center;
+    gap: 7pt;
+    margin-bottom: 6pt;
+    break-after: avoid;
   }
-  .lesson-print-reference-field + .lesson-print-reference-field {
-    margin-top: 10pt;
+  .lesson-print-stage-heading h3 {
+    font-size: 12pt;
+    margin: 0;
+  }
+  .lesson-print-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 19pt;
+    height: 19pt;
+    border-radius: 50%;
+    color: var(--scaffold-white);
+    background: var(--scaffold-primary);
+    font-size: 9pt;
+    font-weight: 600;
+  }
+  .lesson-print-minutes {
+    margin-left: auto;
+    color: var(--scaffold-accent);
+    font-size: 9pt;
+  }
+  .lesson-print-flow .lesson-plan-text :is(p, li) {
+    line-height: 1.3;
+  }
+  .lesson-print-flow .lesson-plan-text > * + * {
+    margin-top: 3pt;
+  }
+  .lesson-print-flow .lesson-plan-text .lesson-plan-label {
+    margin-top: 4pt;
+  }
+  .lesson-print-flow .lesson-plan-text .lesson-plan-phase {
+    margin-top: 3pt;
+    padding: 2pt 6pt;
+    line-height: 1.25;
+  }
+  .lesson-print-flow .lesson-print-stage {
+    margin-bottom: 7pt;
+    padding-top: 5pt;
+  }
+  .lesson-print-flow .lesson-print-stage-heading {
+    margin-bottom: 3pt;
+  }
+  .lesson-print-stage > .lesson-plan-text {
+    margin-left: 26pt;
   }
   .lesson-print-small {
     font-size: 8.5pt;
-    color: #526171;
-    line-height: 1.5;
-    margin: 7pt 0;
+    color: var(--scaffold-muted);
+    line-height: 1.4;
+    margin-top: 7pt !important;
   }
   .lesson-print-review {
     padding: 8pt 10pt;
-    border-left: 3px solid #9d6913;
-    background: #fff3d5;
-    margin-bottom: 10pt;
+    border-left: 3pt solid var(--scaffold-warning-ink);
+    background: var(--scaffold-warning);
+    margin-bottom: 9pt;
     font-size: 9pt;
   }
-  .lesson-print h1,
-  .lesson-print h2,
-  .lesson-print h3,
-  .lesson-print h4,
-  .lesson-print h5 {
-    break-after: avoid;
+  .lesson-print .lesson-plan-say {
+    color: var(--scaffold-accent);
+  }
+  .lesson-print[data-include-reasoning="true"]
+    .lesson-print-reference
+    .lesson-print-section {
+    padding: 6pt 8pt;
+    margin-bottom: 6pt;
+  }
+  .lesson-print[data-include-reasoning="true"] .lesson-print-reference h2 {
+    margin-bottom: 4pt;
+  }
+  .lesson-print[data-include-reasoning="true"]
+    .lesson-print-reference
+    .lesson-plan-text
+    :is(p, li) {
+    line-height: 1.3;
+  }
+  .lesson-print[data-include-reasoning="true"]
+    .lesson-print-reference
+    .lesson-plan-text
+    > *
+    + * {
+    margin-top: 4pt;
+  }
+  .lesson-print-reasoning {
+    border-style: dashed;
   }
 }

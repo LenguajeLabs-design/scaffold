@@ -1,3 +1,4 @@
+import { printedTiming, readLessonTiming, type LessonTiming } from "@/lib/lesson-timing";
 import { PlannerSteps } from "@/components/PlannerSteps";
 import { generationErrorMessage } from "../lib/generation-error";
 import React, { useEffect, useState, useRef } from "react";
@@ -96,6 +97,7 @@ import {
 } from "@/data/demo-lesson";
 import { LessonPlanResults } from "@/components/LessonPlanResults";
 import { PrintableLesson } from "@/components/PrintableLesson";
+import { LessonPrintOptions } from "@/components/LessonPrintOptions";
 import { StudentPage } from "@/components/StudentPage";
 import { SupportNotes } from "@/components/SupportNotes";
 import { judgmentLabel, lessonSupportLabels } from "@/lib/lesson-presentation";
@@ -184,6 +186,7 @@ interface DisplayedLesson {
   topic: string;
   unitProfile?: string;
   planningDiagnosis?: PlanningDiagnosis;
+  lessonTiming?: LessonTiming;
 }
 
 function createPlanningDiagnosis(
@@ -405,7 +408,14 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const [isEditingRequest, setIsEditingRequest] = useState(false);
   const requestForm = useRef<HTMLFormElement>(null);
   const requestButton = useRef<HTMLButtonElement>(null);
+  const printTrigger = useRef<HTMLButtonElement | null>(null);
+  const [showPrintOptions, setShowPrintOptions] = useState(false);
+  const [teacherPrintSettings, setTeacherPrintSettings] = useState({ includeReasoning: false });
   const [printRequest, setPrintRequest] = useState<{ target: "teacher" | "student" } | null>(null);
+  useEffect(() => {
+    setTeacherPrintSettings({ includeReasoning: false });
+    setShowPrintOptions(false);
+  }, [displayed?.lesson]);
   const hasDisplayedPlan = Boolean(displayed);
   useEffect(() => {
     if (hasDisplayedPlan) scrollToResults();
@@ -753,8 +763,21 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       topic: entry.topic,
       unitProfile: entry.unitProfile,
       planningDiagnosis: entry.planningDiagnosis,
+      lessonTiming: readLessonTiming(entry.lessonTiming, entry.lesson),
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function updateLessonTiming(lessonTiming?: LessonTiming) {
+    if (!displayed) return;
+    const next = { ...displayed, lessonTiming };
+    setDisplayed(next);
+    if (savedId) update(savedId, { lessonTiming });
+    else if (lessonTiming || displayed.lessonTiming) {
+      const id = save(displayed.lesson, { gradeLevel: displayed.gradeLevel, languageSupportLevel: displayed.languageSupportLevel, topic: displayed.topic, unitProfile: displayed.unitProfile, planningDiagnosis: displayed.planningDiagnosis, lessonTiming });
+      setSavedId(id);
+      if (isSharedPlan) { setIsSharedPlan(false); clearSharedPlanFromUrl(true); }
+    }
   }
 
   async function copySection(section: string, text: string) {
@@ -787,6 +810,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       topic: displayed.topic,
       unitProfile: displayed.unitProfile,
       planningDiagnosis: displayed.planningDiagnosis,
+      lessonTiming: readLessonTiming(displayed.lessonTiming, displayed.lesson),
     });
     setSavedId(id);
     trackFunnelEvent("plan_saved", "planner");
@@ -929,8 +953,14 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   return (
     <div className="planner-page text-foreground" data-print-target={printRequest?.target || "teacher"}>
       {displayed && <>
-        <PrintableLesson displayed={displayed} diagnosis={displayedDiagnosis!} />
+        <PrintableLesson displayed={displayed} diagnosis={displayedDiagnosis!} includeReasoning={teacherPrintSettings.includeReasoning} timings={printedTiming(readLessonTiming(displayed.lessonTiming, displayed.lesson))} />
         <StudentPage lesson={displayed.lesson} />
+        {showPrintOptions && <LessonPrintOptions lesson={displayed.lesson} lessonTiming={readLessonTiming(displayed.lessonTiming, displayed.lesson)} onClose={() => setShowPrintOptions(false)} onReturnFocus={() => printTrigger.current?.focus()} onPrint={(settings) => {
+          setTeacherPrintSettings({ includeReasoning: settings.includeReasoning });
+          updateLessonTiming(settings.lessonTiming);
+          setShowPrintOptions(false);
+          setPrintRequest({ target: "teacher" });
+        }} />}
       </>}
 
       <main className="mx-auto max-w-5xl space-y-10 px-5 py-10 sm:space-y-12 sm:py-16 print:hidden">
@@ -2135,6 +2165,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
           >
             <LessonPlanResults
               displayed={displayed}
+              onUpdateTiming={updateLessonTiming}
               diagnosis={displayedDiagnosis!}
               isDemo={isDemo}
               isSharedPlan={isSharedPlan}
@@ -2146,7 +2177,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
               onUpdateLesson={updateLesson}
               onToggleEditing={toggleEditing}
               onShare={shareCurrentPlan}
-              onPrint={() => setPrintRequest({ target: "teacher" })}
+              onPrint={(trigger) => { printTrigger.current = trigger; setShowPrintOptions(true); }}
               onPrintStudent={() => setPrintRequest({ target: "student" })}
               onNewPlan={startNewPlan}
               onSaveSharedCopy={saveSharedCopy}
