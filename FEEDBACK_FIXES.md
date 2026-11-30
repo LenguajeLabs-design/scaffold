@@ -38,7 +38,7 @@ pnpm run test:planner-feedback
 pnpm run test:print-view
 ```
 
-The browser regression command serves the built files with directory redirects and genuine missing-page statuses, and intercepts all API traffic with fictional responses. It checks restoration, draft recovery, full objectives, submission metadata, legacy guidance and shared links, evidence guidance, print visibility, mobile layout, enlarged text, About access, and page metadata. It makes no live generation calls. Screenshots are written to the ignored `test-results/feedback/` directory.
+The browser regression command serves the built files with directory redirects and genuine missing-page statuses, and intercepts all API traffic with fictional responses. It checks restoration, draft recovery, full objectives, submission metadata, legacy guidance and shared links, evidence guidance, print visibility, mobile layout, enlarged text, About access, and page metadata. It also runs axe-core, failing on serious/critical findings, and checks headings, validation focus, keyboard navigation, dialog focus return and reflow. It makes no live generation calls. Screenshots and `accessibility.json` are written to the ignored `test-results/feedback/` directory. See `docs/accessibility-audit.md` for scope, fixes and manual verification limits.
 
 To rebuild the sharing image from the editable HTML design, run `node scripts/render-social-image.mjs`. Its PNG is committed as a normal public asset; deployment does not require a browser.
 

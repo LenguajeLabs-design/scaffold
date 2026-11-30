@@ -84,9 +84,9 @@ export function PrintableLesson({
       return true;
     });
   }
-  function body(values: (string | undefined)[]) {
+  function body(values: (string | undefined)[], headingLevel: 3 | 4 = 3) {
     return texts(values).map((text, i) => (
-      <LessonPlanText key={i} text={text} headingLevel={4} />
+      <LessonPlanText key={i} text={text} headingLevel={headingLevel} />
     ));
   }
   const mainMove = withoutPrintReasons(guide.move);
@@ -159,8 +159,9 @@ export function PrintableLesson({
     lesson.scaffoldFadingPlan || "",
   );
   return (
-    <article
+    <main
       className="lesson-print hidden print:block"
+      aria-label="Teacher plan"
       lang="en"
       data-include-reasoning={includeReasoning}
     >
@@ -356,14 +357,14 @@ export function PrintableLesson({
                 !seen.has(normalized(diagnosis.fadeWhen)) && (
                   <div className="lesson-print-cue">
                     <h3>Ready for less support</h3>
-                    {body([diagnosis.fadeWhen])}
+                    {body([diagnosis.fadeWhen], 4)}
                   </div>
                 )}
               {diagnosis.changeOrIncreaseWhen &&
                 !seen.has(normalized(diagnosis.changeOrIncreaseWhen)) && (
                   <div className="lesson-print-cue">
                     <h3>If students need a different cue</h3>
-                    {body([diagnosis.changeOrIncreaseWhen])}
+                    {body([diagnosis.changeOrIncreaseWhen], 4)}
                   </div>
                 )}
             </Section>
@@ -396,6 +397,6 @@ export function PrintableLesson({
             )}
         </section>
       )}
-    </article>
+    </main>
   );
 }

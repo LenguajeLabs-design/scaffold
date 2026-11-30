@@ -36,9 +36,9 @@ export function LessonPlanText({
   headingLevel = 5,
 }: {
   text: string;
-  headingLevel?: 4 | 5;
+  headingLevel?: 3 | 4 | 5;
 }) {
-  const Heading = headingLevel === 4 ? "h4" : "h5";
+  const Heading = ({ 3: "h3", 4: "h4", 5: "h5" } as const)[headingLevel];
   const blocks = text.split(/\n\s*\n/).filter((block) => block.trim());
   return (
     <div className="lesson-plan-text">

@@ -7,7 +7,7 @@ export function StudentPage({ lesson }: { lesson: LessonPlan }) {
   const words = lesson.keyVocabulary.filter((word) => word.trim());
   const prompts = studentPrintPrompts(lesson);
   return (
-    <article className="student-print" aria-label="Student page">
+    <main className="student-print" aria-label="Student page">
       <p className="student-print-kicker">Scaffold · My thinking</p>
       <h1>{prompts.title}</h1>
       <div className="student-print-name-date">
@@ -68,6 +68,6 @@ export function StudentPage({ lesson }: { lesson: LessonPlan }) {
           />
         ))}
       </section>
-    </article>
+    </main>
   );
 }

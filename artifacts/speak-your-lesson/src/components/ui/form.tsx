@@ -17,7 +17,7 @@ const Form = FormProvider
 
 type FormFieldContextValue<
   TFieldValues extends FieldValues = FieldValues,
-  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>
+  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
 > = {
   name: TName
 }
@@ -26,7 +26,7 @@ const FormFieldContext = React.createContext<FormFieldContextValue | null>(null)
 
 const FormField = <
   TFieldValues extends FieldValues = FieldValues,
-  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>
+  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
 >({
   ...props
 }: ControllerProps<TFieldValues, TName>) => {
@@ -52,13 +52,14 @@ const useFormField = () => {
 
   const fieldState = getFieldState(fieldContext.name, formState)
 
-  const { id } = itemContext
+  const { id, hasDescription } = itemContext
 
   return {
     id,
     name: fieldContext.name,
     formItemId: `${id}-form-item`,
     formDescriptionId: `${id}-form-item-description`,
+    hasDescription,
     formMessageId: `${id}-form-item-message`,
     ...fieldState,
   }
@@ -66,6 +67,8 @@ const useFormField = () => {
 
 type FormItemContextValue = {
   id: string
+  hasDescription: boolean
+  setHasDescription: React.Dispatch<React.SetStateAction<boolean>>
 }
 
 const FormItemContext = React.createContext<FormItemContextValue | null>(null)
@@ -75,9 +78,10 @@ const FormItem = React.forwardRef<
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => {
   const id = React.useId()
+  const [hasDescription, setHasDescription] = React.useState(false)
 
   return (
-    <FormItemContext.Provider value={{ id }}>
+    <FormItemContext.Provider value={{ id, hasDescription, setHasDescription }}>
       <div ref={ref} className={cn("space-y-2", className)} {...props} />
     </FormItemContext.Provider>
   )
@@ -104,21 +108,43 @@ FormLabel.displayName = "FormLabel"
 const FormControl = React.forwardRef<
   React.ElementRef<typeof Slot>,
   React.ComponentPropsWithoutRef<typeof Slot>
->(({ ...props }, ref) => {
-  const { error, formItemId, formDescriptionId, formMessageId } = useFormField()
+>(({ children, ...props }, ref) => {
+  const {
+    error,
+    formItemId,
+    formDescriptionId,
+    formMessageId,
+    hasDescription,
+  } = useFormField()
+  const child = React.isValidElement<{ "aria-describedby"?: string }>(children)
+    ? children
+    : null
+  const describedBy =
+    [
+      ...new Set(
+        [
+          hasDescription ? formDescriptionId : undefined,
+          error ? formMessageId : undefined,
+          props["aria-describedby"],
+          child?.props["aria-describedby"],
+        ]
+          .filter(Boolean)
+          .flatMap((value) => value!.split(/\s+/)),
+      ),
+    ].join(" ") || undefined
 
   return (
     <Slot
       ref={ref}
       id={formItemId}
-      aria-describedby={
-        !error
-          ? `${formDescriptionId}`
-          : `${formDescriptionId} ${formMessageId}`
-      }
-      aria-invalid={!!error}
       {...props}
-    />
+      aria-describedby={describedBy}
+      aria-invalid={!!error}
+    >
+      {child
+        ? React.cloneElement(child, { "aria-describedby": describedBy })
+        : children}
+    </Slot>
   )
 })
 FormControl.displayName = "FormControl"
@@ -128,6 +154,11 @@ const FormDescription = React.forwardRef<
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, ...props }, ref) => {
   const { formDescriptionId } = useFormField()
+  const item = React.useContext(FormItemContext)!
+  React.useLayoutEffect(() => {
+    item.setHasDescription(true)
+    return () => item.setHasDescription(false)
+  }, [item.setHasDescription])
 
   return (
     <p

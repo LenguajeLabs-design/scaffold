@@ -150,7 +150,7 @@ function readLanguagePreferences() {
 const supportLevelLabels = lessonSupportLabels;
 
 const formSchema = z.object({
-  topic: z.string().min(1, "Topic is required"),
+  topic: z.string(),
   gradeLevel: z.nativeEnum(GenerateLessonPlanBodyGradeLevel),
   languageSupportLevel: z.nativeEnum(
     GenerateLessonPlanBodyLanguageSupportLevel,
@@ -631,6 +631,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }
 
   function onSubmit(values: z.infer<typeof formSchema>) {
+    const topic = values.topic.trim() ? values.topic : topicFromBrief(values.notes);
+    const submittedValues = { ...values, topic };
+    if (topic !== values.topic) form.setValue("topic", topic);
     setIsEditingRequest(false);
     trackFunnelEvent("planner_started", "planner");
     setIsEditing(false);
@@ -664,7 +667,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     setDisplayed(null);
     generateLessonPlan({
       data: {
-        ...values,
+        ...submittedValues,
         teacherGuidanceLanguage: languagePreferences.teacher,
         studentMaterialsLanguage: languagePreferences.studentMaterials,
         accessCode,
@@ -1092,7 +1095,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                               </span>
                               Grade
                             </FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
+                            <Select onValueChange={(value) => { if (value) field.onChange(value); }} value={field.value}>
                               <FormControl>
                                 <SelectTrigger data-testid="select-grade-level" className="planner-control min-h-11 rounded-xl border-black/[0.10] bg-[var(--scaffold-white)] text-sm shadow-none">
                                   <SelectValue placeholder="Select a grade" />
@@ -1120,7 +1123,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                               </span>
                               Language support
                             </FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
+                            <Select onValueChange={(value) => { if (value) field.onChange(value); }} value={field.value}>
                               <FormControl>
                                 <SelectTrigger data-testid="select-language-support-level" className="planner-control min-h-11 rounded-xl border-black/[0.10] bg-[var(--scaffold-white)] text-sm shadow-none">
                                   <SelectValue placeholder="Choose support" />
@@ -1166,6 +1169,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                             <Textarea
                               {...field}
                               data-testid="input-notes"
+                              aria-required="true"
                               aria-describedby="classroom-need-guidance classroom-need-privacy"
                               maxLength={MAX_NOTES_CHARS}
                               placeholder="Paste a goal, task, notes, or describe what students can do and where they get stuck."
@@ -1270,722 +1274,6 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                     </div>
                   </div>
 
-                  <div className="hidden">
-                  <nav
-                    className="rounded-2xl border border-[var(--brand-blue)]/15 bg-[var(--brand-blue)]/[0.045] p-4"
-                    aria-label="Planning path"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">
-                          Your path through this page
-                        </p>
-                        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                          Materials are optional. The classroom need is the only required starting point.
-                        </p>
-                      </div>
-                      <span className="hidden rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--brand-blue-strong)] ring-1 ring-[var(--brand-blue)]/15 sm:inline-flex">
-                        Guided flow
-                      </span>
-                    </div>
-                    <ol className="mt-4 grid gap-2 sm:grid-cols-3">
-                      {[
-                        {
-                          label: "Bring what you have",
-                          detail: sourceMaterialValue.trim() ? "Lesson text added" : "Optional lesson material",
-                          target: "source-materials",
-                          complete: Boolean(sourceMaterialValue.trim()),
-                        },
-                        {
-                          label: "Name the classroom need",
-                          detail: notesValue.trim() ? "Classroom moment added" : "A short description",
-                          target: "classroom-need",
-                          complete: Boolean(notesValue.trim()),
-                        },
-                        {
-                          label: "Create the support plan",
-                          detail: "Review the defaults first",
-                          target: "review-and-generate",
-                          complete: false,
-                        },
-                      ].map((step, index) => (
-                        <li key={step.target}>
-                          <button
-                            type="button"
-                            className="flex min-h-16 w-full items-start gap-2.5 rounded-xl bg-white/80 p-3 text-left ring-1 ring-border/60 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            onClick={() => {
-                              if (step.target === "source-materials") {
-                                setShowSourceMaterials(true);
-                              }
-                              document
-                                .getElementById(step.target)
-                                ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                              if (step.target === "classroom-need") {
-                                window.setTimeout(() => {
-                                  document
-                                    .querySelector<HTMLTextAreaElement>('[data-testid="input-notes"]')
-                                    ?.focus();
-                                }, 350);
-                              }
-                            }}
-                          >
-                            <span
-                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                                step.complete
-                                  ? "bg-[var(--brand-teal)] text-white"
-                                  : "bg-[var(--brand-blue)]/10 text-[var(--brand-blue-strong)]"
-                              }`}
-                            >
-                              {step.complete ? (
-                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              ) : (
-                                index + 1
-                              )}
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block text-xs font-semibold leading-4 text-foreground">
-                                {step.label}
-                              </span>
-                              <span className="mt-1 block text-[11px] leading-4 text-muted-foreground">
-                                {step.detail}
-                              </span>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ol>
-                  </nav>
-
-                  <details className="group overflow-hidden rounded-xl border border-[var(--brand-blue)]/20 bg-[var(--brand-blue)]/[0.035]">
-                    <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-foreground">
-                          Output languages
-                        </span>
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                          {supportedLanguages.find((language) => language.code === languagePreferences.teacher)?.name} guidance · {supportedLanguages.find((language) => language.code === languagePreferences.studentMaterials)?.name} student materials
-                        </span>
-                      </span>
-                      <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-                    </summary>
-                    <fieldset className="border-t border-[var(--brand-blue)]/15 p-4">
-                      <legend className="sr-only">Language preferences</legend>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <label className="space-y-2 text-sm font-medium">
-                        <span className="block">Teacher guidance language</span>
-                        <select
-                          value={languagePreferences.teacher}
-                          onChange={(event) => {
-                            const language = event.target.value;
-                            if (isLanguage(language)) {
-                              setLanguagePreferences((current) => ({
-                                ...current,
-                                teacher: language,
-                              }));
-                            }
-                          }}
-                          className="min-h-11 w-full rounded-xl border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          {supportedLanguages.map((language) => (
-                            <option key={language.code} value={language.code}>
-                              {language.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="space-y-2 text-sm font-medium">
-                        <span className="block">
-                          Student materials language
-                        </span>
-                        <select
-                          value={languagePreferences.studentMaterials}
-                          onChange={(event) => {
-                            const language = event.target.value;
-                            if (isLanguage(language)) {
-                              setLanguagePreferences((current) => ({
-                                ...current,
-                                studentMaterials: language,
-                              }));
-                            }
-                          }}
-                          className="min-h-11 w-full rounded-xl border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          {supportedLanguages.map((language) => (
-                            <option key={language.code} value={language.code}>
-                              {language.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                    <div className="mt-4 grid gap-3 rounded-lg border border-border/70 bg-background/80 p-3 sm:grid-cols-2">
-                      <div>
-                        <p className="text-xs font-semibold text-foreground">
-                          Teacher guidance preview
-                        </p>
-                        <p
-                          lang={languagePreferences.teacher}
-                          className="mt-1 text-xs leading-5 text-muted-foreground"
-                        >
-                          {languagePreviewPlan.scaffoldPlan}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-foreground">
-                          Student materials preview
-                        </p>
-                        <p
-                          lang={languagePreferences.studentMaterials}
-                          className="mt-1 text-xs leading-5 text-muted-foreground"
-                        >
-                          {languagePreviewPlan.sentenceFrames[0]}
-                        </p>
-                      </div>
-                      <p className="text-xs leading-5 text-muted-foreground sm:col-span-2">
-                        Prepared example only. These choices are saved in this
-                        browser and guide language in generated plans.
-                      </p>
-                    </div>
-                    </fieldset>
-                  </details>
-
-                  <section
-                    id="source-materials"
-                    className="scroll-mt-24 overflow-hidden rounded-2xl border border-[var(--brand-purple)]/22 bg-[var(--brand-purple)]/[0.035]"
-                    aria-labelledby="source-materials-heading"
-                  >
-                    <button
-                      type="button"
-                      className="flex min-h-16 w-full items-center justify-between gap-4 px-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
-                      aria-expanded={showSourceMaterials}
-                      onClick={() => setShowSourceMaterials((current) => !current)}
-                      data-testid="button-toggle-source-materials"
-                    >
-                      <span className="flex min-w-0 items-center gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[var(--brand-purple-strong)] shadow-sm ring-1 ring-[var(--brand-purple)]/15">
-                          {sourceMaterialValue.trim() ? (
-                            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                          ) : (
-                            <FileText className="h-5 w-5" aria-hidden="true" />
-                          )}
-                        </span>
-                        <span className="min-w-0">
-                          <span
-                            id="source-materials-heading"
-                            className="block text-sm font-semibold text-foreground"
-                          >
-                            Bring existing lesson materials
-                            <span className="ml-1.5 font-normal text-muted-foreground">
-                              (optional)
-                            </span>
-                          </span>
-                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                            {sourceMaterialValue.trim()
-                              ? `Lesson text added · ${sourceMaterialLength.toLocaleString()} characters`
-                              : "Paste lesson text now · PDF extraction is a future concept"}
-                          </span>
-                        </span>
-                      </span>
-                      <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${showSourceMaterials ? "rotate-180" : ""}`}
-                        aria-hidden="true"
-                      />
-                    </button>
-
-                    {showSourceMaterials && (
-                      <div className="border-t border-[var(--brand-purple)]/16 p-4 sm:p-5">
-                        <div
-                          className="grid grid-cols-2 gap-2 rounded-xl bg-background/75 p-1.5 ring-1 ring-border/60"
-                          role="tablist"
-                          aria-label="Lesson material input method"
-                        >
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={sourceMaterialMode === "paste"}
-                            className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm ${
-                              sourceMaterialMode === "paste"
-                                ? "bg-white text-foreground shadow-sm"
-                                : "text-muted-foreground hover:text-foreground"
-                            }`}
-                            onClick={() => setSourceMaterialMode("paste")}
-                            data-testid="tab-paste-source-material"
-                          >
-                            <ClipboardPaste className="h-4 w-4" aria-hidden="true" />
-                            Paste lesson text
-                          </button>
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={sourceMaterialMode === "pdf"}
-                            className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm ${
-                              sourceMaterialMode === "pdf"
-                                ? "bg-white text-foreground shadow-sm"
-                                : "text-muted-foreground hover:text-foreground"
-                            }`}
-                            onClick={() => setSourceMaterialMode("pdf")}
-                            data-testid="tab-pdf-source-material"
-                          >
-                            <UploadCloud className="h-4 w-4" aria-hidden="true" />
-                            PDF upload
-                            <span className="rounded-full bg-[var(--brand-sun)]/25 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-[var(--scaffold-warning-ink)]">
-                              Concept
-                            </span>
-                          </button>
-                        </div>
-
-                        {sourceMaterialMode === "paste" ? (
-                          <div className="mt-4">
-                            <FormField
-                              control={form.control}
-                              name="sourceMaterial"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <div className="flex items-baseline justify-between gap-3">
-                                    <div>
-                                      <FormLabel className="text-sm font-semibold">
-                                        Existing lesson text
-                                      </FormLabel>
-                                      <p
-                                        id="source-material-guidance"
-                                        className="mt-1 text-xs leading-5 text-muted-foreground"
-                                      >
-                                        Paste or type the part of the lesson you want Scaffold to adapt.
-                                      </p>
-                                    </div>
-                                    <span
-                                      className={`text-xs tabular-nums ${
-                                        sourceMaterialLength >
-                                        MAX_SOURCE_MATERIAL_CHARS * 0.9
-                                          ? "font-medium text-destructive"
-                                          : "text-muted-foreground"
-                                      }`}
-                                    >
-                                      {sourceMaterialLength.toLocaleString()}/
-                                      {MAX_SOURCE_MATERIAL_CHARS.toLocaleString()}
-                                    </span>
-                                  </div>
-                                  <FormControl>
-                                    <Textarea
-                                      placeholder="Paste the lesson goal, task directions, success criteria, or relevant planning notes here."
-                                      className="min-h-[180px] resize-y border-2 border-[var(--brand-purple)]/40 bg-white text-sm leading-6 shadow-[0_0_0_3px_rgba(124,92,199,0.07)] transition-[border-color,box-shadow] hover:border-[var(--brand-purple)]/60 focus-visible:border-[var(--brand-purple)] focus-visible:ring-2 focus-visible:ring-[var(--brand-purple)]/25"
-                                      data-testid="input-source-material"
-                                      aria-describedby="source-material-guidance source-material-privacy"
-                                      maxLength={MAX_SOURCE_MATERIAL_CHARS}
-                                      {...field}
-                                      value={field.value ?? ""}
-                                    />
-                                  </FormControl>
-                                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                                    <p
-                                      id="source-material-privacy"
-                                      className="max-w-xl text-xs leading-5 text-muted-foreground"
-                                    >
-                                      Used as temporary lesson context for this generation. It is not added to the curriculum library or included in the saved plan. Don’t paste student records or identifiable student work.
-                                    </p>
-                                    {sourceMaterialValue && (
-                                      <button
-                                        type="button"
-                                        className="min-h-8 shrink-0 self-start text-xs font-semibold text-[var(--brand-purple-strong)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                        onClick={() =>
-                                          form.setValue("sourceMaterial", "", {
-                                            shouldDirty: true,
-                                            shouldValidate: true,
-                                          })
-                                        }
-                                      >
-                                        Clear lesson text
-                                      </button>
-                                    )}
-                                  </div>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </div>
-                        ) : (
-                          <div
-                            className="mt-4 rounded-2xl border border-dashed border-[var(--brand-purple)]/35 bg-background/75 p-6 text-center"
-                            role="tabpanel"
-                            data-testid="panel-pdf-concept"
-                          >
-                            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--brand-purple)]/12 text-[var(--brand-purple-strong)]">
-                              <UploadCloud className="h-5 w-5" aria-hidden="true" />
-                            </span>
-                            <h3 className="mt-4 text-base font-semibold text-foreground">
-                              Secure PDF extraction is not active yet
-                            </h3>
-                            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted-foreground">
-                              This concept will require file validation, text-only extraction, clear retention rules, and a review step before any content is sent for generation.
-                            </p>
-                            <p className="mt-3 text-xs font-medium text-[var(--brand-purple-strong)]">
-                              For now, copy the relevant lesson text and use the Paste lesson text tab.
-                            </p>
-                          </div>
-                        )}
-                        <div className="mt-4 flex flex-col gap-3 border-t border-[var(--brand-purple)]/14 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                          <p className="text-xs leading-5 text-muted-foreground">
-                            Next, tell Scaffold where students need support.
-                          </p>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="min-h-11 w-full shrink-0 gap-2 bg-white sm:w-auto"
-                            onClick={() => {
-                              document
-                                .getElementById("classroom-need")
-                                ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                              window.setTimeout(() => {
-                                document
-                                  .querySelector<HTMLTextAreaElement>('[data-testid="input-notes"]')
-                                  ?.focus();
-                              }, 350);
-                            }}
-                          >
-                            Describe classroom need
-                            <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </section>
-
-                  <div id="classroom-need" className="scroll-mt-24">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--brand-blue-strong)]">
-                      Required · Classroom moment
-                    </p>
-                    <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground">
-                      What are you trying to teach or solve?
-                    </h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                      Rough notes are enough. Scaffold will organize the next
-                      useful support.
-                    </p>
-                  </div>
-
-                  <FormField
-                    control={form.control}
-                    name="notes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <div className="flex items-baseline justify-between gap-2">
-                          <FormLabel className="sr-only">
-                            Describe what you need help with
-                          </FormLabel>
-                          <span className="text-xs text-muted-foreground">
-                            You can change the plan after it’s created.
-                          </span>
-                          <span
-                            className={`text-xs tabular-nums ${notesLength > MAX_NOTES_CHARS * 0.9 ? "font-medium text-destructive" : "text-muted-foreground"}`}
-                          >
-                            {notesLength}/{MAX_NOTES_CHARS}
-                          </span>
-                        </div>
-                        <p
-                          id="classroom-need-guidance"
-                          className="text-xs leading-5 text-muted-foreground"
-                        >
-                          Describe what students are trying to do, what they can already do, and where they get stuck.
-                        </p>
-                        <FormControl>
-                          <Textarea
-                            placeholder="For example: My Grade 4 students understand the science idea but cannot explain their thinking in writing."
-                            className="min-h-[165px] resize-y border-2 border-[var(--brand-blue)]/40 bg-white text-base leading-relaxed shadow-[0_0_0_3px_rgba(63,116,166,0.07)] transition-[border-color,box-shadow] hover:border-[var(--brand-blue)]/60 focus-visible:border-[var(--brand-blue)] focus-visible:ring-2 focus-visible:ring-[var(--brand-blue)]/25"
-                            data-testid="input-notes"
-                            aria-describedby="classroom-need-guidance classroom-need-privacy"
-                            maxLength={MAX_NOTES_CHARS}
-                            {...field}
-                            onChange={(event) => {
-                              field.onChange(event);
-                              form.setValue(
-                                "topic",
-                                topicFromBrief(event.target.value),
-                                { shouldDirty: true, shouldValidate: true },
-                              );
-                            }}
-                          />
-                        </FormControl>
-                        <div className="flex items-start justify-between gap-3">
-                          <p
-                            id="classroom-need-privacy"
-                            className="text-xs leading-relaxed text-muted-foreground"
-                          >
-                            Don’t include student names or private student
-                            information.
-                          </p>
-                          <FormMessage className="text-right" />
-                        </div>
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="space-y-3">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                        Need a starting point?
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                        Choose one to fill the classroom-need box, then make it your own.
-                      </p>
-                    </div>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {[
-                        [
-                          BookOpenText,
-                          "Adapt a lesson",
-                          "I need to adapt tomorrow’s lesson for multilingual learners.",
-                        ],
-                        [
-                          MessageSquareQuote,
-                          "Support writing",
-                          "My students have ideas but cannot get started with the writing.",
-                        ],
-                        [
-                          Tags,
-                          "Build vocabulary",
-                          "Help me teach the key vocabulary before this lesson.",
-                        ],
-                        [
-                          StickyNote,
-                          "Create sentence frames",
-                          "Create sentence frames for students to explain their thinking.",
-                        ],
-                      ].map(([Icon, label, brief]) => (
-                        <button
-                          key={label as string}
-                          type="button"
-                          className="flex min-h-12 items-center gap-2.5 rounded-xl border border-border/80 bg-background/60 px-3 text-left text-sm font-medium text-foreground transition-colors hover:border-[var(--brand-blue)]/40 hover:bg-[var(--brand-blue)]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          onClick={() => applyQuickStart(brief as string)}
-                        >
-                          {React.createElement(Icon as LucideIcon, {
-                            className:
-                              "h-4 w-4 shrink-0 text-[var(--brand-blue-strong)]",
-                            "aria-hidden": true,
-                          })}
-                          <span>{label as string}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div
-                    id="review-and-generate"
-                    className="scroll-mt-24 rounded-2xl border border-border/70 bg-muted/25"
-                  >
-                    <button
-                      type="button"
-                      className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                      aria-expanded={showPlanningContext}
-                      onClick={() =>
-                        setShowPlanningContext((current) => !current)
-                      }
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-foreground">
-                          Review planning context
-                        </span>
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                          {form.watch("gradeLevel")} · Student support
-                          for this task: {supportLevelLabels[form.watch("languageSupportLevel")]}
-                          {rememberedPlan && rememberedContextDecision === "pending"
-                            ? " · remembered from your last plan"
-                            : ""}
-                        </span>
-                      </span>
-                      <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${showPlanningContext ? "rotate-180" : ""}`}
-                        aria-hidden="true"
-                      />
-                    </button>
-
-                    {rememberedPlan &&
-                      rememberedContextDecision === "pending" && (
-                        <div className="border-t border-border/70 bg-background/65 p-4">
-                          <p className="text-sm font-medium leading-relaxed text-foreground">
-                            Using {form.watch("gradeLevel")} / {supportLevelLabels[form.watch("languageSupportLevel")]} from your last
-                            plan. Is this right?
-                          </p>
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            <Button
-                              type="button"
-                              size="sm"
-                              className="min-h-10"
-                              onClick={() =>
-                                setRememberedContextDecision("keep")
-                              }
-                            >
-                              Keep
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="min-h-10"
-                              onClick={() => {
-                                setRememberedContextDecision("change");
-                                setShowPlanningContext(true);
-                              }}
-                            >
-                              Change
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-
-                    {showPlanningContext && (
-                      <div className="grid gap-4 border-t border-border/70 p-4 sm:grid-cols-2">
-                        <FormField
-                          control={form.control}
-                          name="gradeLevel"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-sm font-medium">
-                                Grade level
-                              </FormLabel>
-                              <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                              >
-                                <FormControl>
-                                  <SelectTrigger
-                                    data-testid="select-grade-level"
-                                    className="text-sm"
-                                  >
-                                    <SelectValue placeholder="Select a grade" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  {(
-                                    Object.values(
-                                      GenerateLessonPlanBodyGradeLevel,
-                                    ) as string[]
-                                  ).map((grade) => (
-                                    <SelectItem
-                                      key={grade}
-                                      value={grade}
-                                      className="text-sm"
-                                    >
-                                      {grade}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-
-                        <FormField
-                          control={form.control}
-                          name="languageSupportLevel"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-sm font-medium">
-                                Student support reference
-                              </FormLabel>
-                              <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                              >
-                                <FormControl>
-                                  <SelectTrigger
-                                    data-testid="select-language-support-level"
-                                    className="text-sm"
-                                  >
-                                    <SelectValue placeholder="Select support" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  {(
-                                    Object.entries(
-                                      GenerateLessonPlanBodyLanguageSupportLevel,
-                                    ) as [string, string][]
-                                  ).map(([, value]) => (
-                                    <SelectItem
-                                      key={value}
-                                      value={value}
-                                      className="text-sm"
-                                    >
-                                      {supportLevelLabels[value]}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              <p className="text-xs leading-relaxed text-muted-foreground">
-                                An instructional reference, not an assessment or
-                                placement.
-                              </p>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-3 rounded-2xl border border-[var(--brand-blue)]/15 bg-[var(--brand-blue)]/[0.035] p-4">
-                    <div className="flex items-start gap-3">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand-blue)]/10 text-xs font-bold text-[var(--brand-blue-strong)]">
-                        3
-                      </span>
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">
-                          Create your support plan
-                        </p>
-                        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                          Scaffold will use your classroom moment, optional materials, and the defaults above. You can edit the result.
-                        </p>
-                      </div>
-                    </div>
-                    {errorMsg && (
-                      <div
-                        className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/[0.06] px-3.5 py-3 text-sm text-destructive"
-                        role="alert"
-                      >
-                        <AlertTriangle
-                          className="mt-0.5 h-4 w-4 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{errorMsg}</span>
-                      </div>
-                    )}
-                    {cooldownSecs > 0 && !errorMsg && (
-                      <div
-                        className="rounded-xl border border-[var(--brand-blue)]/30 bg-[var(--brand-blue)]/10 px-3.5 py-3 text-sm text-[var(--brand-blue-strong)]"
-                        role="status"
-                      >
-                        You can create another plan in {cooldownSecs} seconds.
-                        Your current notes will stay in place.
-                      </div>
-                    )}
-                    <Button
-                      type="submit"
-                      disabled={!canSubmit}
-                      data-testid="button-generate"
-                      className="min-h-12 w-full text-sm font-semibold shadow-[0_10px_24px_rgba(30,27,75,0.18)]"
-                    >
-                      {isGenerating ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Building your support...
-                        </>
-                      ) : cooldownSecs > 0 ? (
-                        `Wait ${cooldownSecs}s`
-                      ) : rememberedContextDecision === "pending" ? (
-                        "Confirm plan context"
-                      ) : (
-                        "Create support plan"
-                      )}
-                    </Button>
-                    <p className="text-center text-xs leading-relaxed text-muted-foreground">
-                      {isDemo
-                        ? "Sample mode shows a prepared example without using AI."
-                        : rememberedContextDecision === "pending"
-                          ? "Confirm the remembered grade and language support before creating a plan."
-                          : "You’ll get a reviewable starting point, not a final prescription."}
-                    </p>
-                  </div>
-                  </div>
                 </form>
               </Form>
             </CardContent>
@@ -2270,13 +1558,13 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                 </p>
               </div>
             </div>
-            <div className="grid gap-2">
+            <div className="grid grid-cols-1 gap-2">
               {lessons.map((entry) => {
                 const isActive = savedId === entry.id;
                 return (
                   <div
                     key={entry.id}
-                    className={`group flex items-center gap-1 rounded-xl border pr-2 transition-colors ${
+                    className={`group flex min-w-0 items-center gap-1 rounded-xl border pr-2 transition-colors ${
                       isActive
                         ? "border-primary/30 bg-primary/5"
                         : "border-border bg-card hover:bg-muted/40"
@@ -2284,13 +1572,13 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                   >
                     <button
                       type="button"
-                      className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      className="lesson-library-open flex min-w-0 flex-1 items-center gap-3 rounded-xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       onClick={() => viewSavedLesson(entry)}
-                      aria-label={`Open ${entry.lesson.title}`}
                     >
+                      <span className="sr-only">Open </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <p className="truncate text-sm font-semibold text-foreground">
+                        <div className="lesson-library-title flex items-center gap-2">
+                          <p className="min-w-0 break-words text-sm font-semibold text-foreground">
                             {entry.lesson.title}
                           </p>
                           {isActive && (
@@ -2328,7 +1616,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                       <DropdownMenuTrigger asChild>
                         <button
                           type="button"
-                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-all hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-all hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           aria-label={`More options for ${entry.lesson.title}`}
                         >
                           <MoreHorizontal className="h-4 w-4" />

@@ -5,6 +5,7 @@ import { mkdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { runAccessibilityChecks } from "./accessibility-checks.mjs";
 
 const workspace = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(workspace, "artifacts/speak-your-lesson/dist/public");
@@ -181,11 +182,13 @@ try {
   assert.equal(await samplePage.getByTestId("input-notes").first().isVisible(), false, "request form starts collapsed");
   assert.deepEqual(await sampleResults.locator("#plan-supports, #plan-overview, #lesson-flow, #plan-assessment, #plan-rationale").evaluateAll((nodes) => nodes.map((node) => node.id)), ["plan-supports", "plan-overview", "lesson-flow", "plan-assessment", "plan-rationale"]);
   assert.equal(await sampleResults.locator("#plan-rationale").evaluate((node) => node.open), false);
-  assert.ok(!/\blevel\s*[1-6]|planning diagnosis|evidence judgment|canonical/i.test(await samplePage.locator("main").innerText()));
+  assert.ok(!/\blevel\s*[1-6]|planning diagnosis|evidence judgment|canonical/i.test(await samplePage.getByRole("main").innerText()));
   await checkBrandContrast(samplePage, true);
   await samplePage.screenshot({ path: path.join(screenshots, "plan-page-top-desktop.png") });
   await samplePage.getByRole("button", { name: "Edit your request", exact: true }).press("Enter");
   await samplePage.waitForFunction(() => document.activeElement?.getAttribute("data-testid") === "input-topic");
+  assert.match(await samplePage.getByTestId("select-grade-level").first().innerText(), /Grade 4/, "sample request retains its grade");
+  assert.match(await samplePage.getByTestId("select-language-support-level").first().innerText(), /Targeted language support/, "sample request retains its support setting");
   await samplePage.getByTestId("select-grade-level").first().press("ArrowDown");
   await samplePage.getByRole("option", { name: "Grade 4", exact: true }).press("Escape");
   assert.equal(await samplePage.getByTestId("input-notes").first().isVisible(), true, "Escape in a select closes the select, not the request editor");
@@ -427,6 +430,7 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await page.screenshot({ path: path.join(screenshots, "homepage-mobile.png"), fullPage: true });
   assert.deepEqual(errors, [], "no runtime page errors");
+  await runAccessibilityChecks(browser, { origin, output: screenshots, sample: DEMO_LESSON_PLAN });
   console.log("Passed: public route status/metadata, saved-plan settings, draft recovery, complete objectives, request snapshots, evidence guidance, print, mobile, enlarged text, legacy shared links, public About, and homepage promises. No live API calls.");
 } catch (error) {
   const page = browser?.contexts()[0]?.pages()[0];

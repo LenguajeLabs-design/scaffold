@@ -815,6 +815,10 @@ try {
     "PASS: print options, isolated artifacts, complete frames, one-page student worksheets, three-page teacher plans and untruncated long-plan overflow.",
   );
   console.log(JSON.stringify(pages));
+} catch (error) {
+  console.error("Print failure at", new URL(page.url()).pathname);
+  await page.screenshot({ path: path.join(output, "print-failure.png") });
+  throw error;
 } finally {
   await browser.close();
   if (server) await new Promise((resolve) => server.close(resolve));

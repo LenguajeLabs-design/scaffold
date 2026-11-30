@@ -114,7 +114,13 @@ export function LessonPlanResults({
   const focusObjectiveAfterEditing = useRef(false);
   const [actionsDocked, setActionsDocked] = useState(false);
   useEffect(() => {
-    lessonHeading.current?.focus({ preventScroll: true });
+    const heading = lessonHeading.current;
+    const results = heading?.closest(".lesson-results");
+    // Do not steal focus if a teacher has already used a newly shown control.
+    if (!results?.contains(document.activeElement) &&
+        !document.querySelector('[role="dialog"],[role="alertdialog"]')) {
+      heading?.focus({ preventScroll: true });
+    }
   }, []);
   useEffect(() => {
     if (isEditing && focusObjectiveAfterEditing.current) {
@@ -129,9 +135,11 @@ export function LessonPlanResults({
     let scheduled = 0;
     const measure = () => {
       scheduled = 0;
+      const footer = document.querySelector("footer");
       setActionsDocked(
         slot.getBoundingClientRect().bottom < 0 &&
-          results.getBoundingClientRect().bottom > 160,
+          results.getBoundingClientRect().bottom > 160 &&
+          (!footer || footer.getBoundingClientRect().top >= window.innerHeight),
       );
     };
     const schedule = () => {
@@ -140,11 +148,13 @@ export function LessonPlanResults({
     measure();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    window.addEventListener("focusin", measure);
     const resizeObserver = new ResizeObserver(schedule);
     resizeObserver.observe(results);
     return () => {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      window.removeEventListener("focusin", measure);
       window.cancelAnimationFrame(scheduled);
       resizeObserver.disconnect();
     };

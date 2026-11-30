@@ -31,6 +31,13 @@ import { FeedbackSurveyLink } from "@/components/FeedbackInvitation";
 import { HelpCircle, KeyRound } from "lucide-react";
 import { normalizePagePath, updatePageMetadata } from "@/lib/site-metadata";
 import { loadAccessConfig } from "@/lib/google-sign-in";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const queryClient = new QueryClient({
   defaultOptions: { mutations: { retry: false } },
@@ -83,10 +90,14 @@ function NavBar({
   ];
 
   return (
-    <nav className="sticky top-0 z-40 border-b border-white/80 bg-background/85 shadow-[0_1px_0_rgba(15,45,74,0.05)] backdrop-blur-xl print:hidden">
-      <div className="max-w-6xl mx-auto px-4 min-h-[4.5rem] flex items-center gap-2 sm:gap-5">
+    <nav
+      aria-label="Main navigation"
+      className="app-nav sticky top-0 z-40 border-b border-white/80 bg-background/85 shadow-[0_1px_0_rgba(15,45,74,0.05)] backdrop-blur-xl print:hidden"
+    >
+      <div className="max-w-6xl mx-auto px-4 py-2 min-h-[4.5rem] flex flex-wrap items-center gap-2 sm:gap-5">
         <Link
           href="/"
+          aria-label="Scaffold"
           className="flex min-h-11 items-center gap-2 shrink-0 text-primary hover:opacity-80 transition-opacity"
         >
           <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white shadow-[0_8px_20px_rgba(15,45,74,0.10)] ring-1 ring-[var(--brand-blue)]/15">
@@ -97,7 +108,7 @@ function NavBar({
           </span>
         </Link>
 
-        <div className="flex items-center gap-1 flex-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-1 flex-1">
           {tabs.map((tab) => {
             const isActive =
               tab.href === "/"
@@ -195,33 +206,22 @@ function AccountAccessDialog({
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 px-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Sign in to Scaffold"
-    >
-      <div className="w-full max-w-md rounded-2xl border border-border/80 bg-card p-6 shadow-2xl">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--brand-blue-strong)]">
-              Your Scaffold account
-            </p>
-            <h2 className="mt-2 text-xl font-semibold text-foreground">
-              See your saved lessons anywhere
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Sign in with Google to open lessons you saved on another device.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="min-h-10 rounded-lg px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            Close
-          </button>
-        </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="w-[calc(100%-2rem)] max-w-md rounded-2xl bg-card"
+        aria-label="Sign in to Scaffold"
+      >
+        <DialogHeader className="text-left">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--brand-blue-strong)]">
+            Your Scaffold account
+          </p>
+          <DialogTitle className="mt-2 text-xl font-semibold text-foreground">
+            See your saved lessons anywhere
+          </DialogTitle>
+          <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Sign in with Google to open lessons you saved on another device.
+          </DialogDescription>
+        </DialogHeader>
         <div className="mt-6 space-y-3">
           <GoogleSignInButton onCredential={handleCredential} />
           {isSigningIn && (
@@ -235,8 +235,8 @@ function AccountAccessDialog({
             </p>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -343,7 +343,8 @@ function Router() {
   const [requireAccessCode, setRequireAccessCode] = useState(false);
 
   useEffect(() => {
-    if (!ACCESS_GATE_ENABLED || adminOnly || isLanding || isInformationalPage) return;
+    if (!ACCESS_GATE_ENABLED || adminOnly || isLanding || isInformationalPage)
+      return;
     let cancelled = false;
     void loadAccessConfig()
       .then((config) => {
@@ -386,7 +387,13 @@ function Router() {
     );
   }
 
-  if (adminOnly || (ACCESS_GATE_ENABLED && requireAccessCode && !isUnlocked && !isInformationalPage)) {
+  if (
+    adminOnly ||
+    (ACCESS_GATE_ENABLED &&
+      requireAccessCode &&
+      !isUnlocked &&
+      !isInformationalPage)
+  ) {
     return (
       <AccessGate
         onUnlock={(code, admin) => {
@@ -409,6 +416,9 @@ function Router() {
 
   return (
     <div className="relative min-h-screen flex flex-col overflow-hidden bg-background/40">
+      <a className="skip-link print:hidden" href="#main-content">
+        Skip to content
+      </a>
       <div className="scaffold-workspace-accent" aria-hidden="true" />
       <NavBar
         isDemo={isSampleMode}
@@ -429,7 +439,7 @@ function Router() {
           </span>
         </div>
       )}
-      <div className="relative z-10 flex-1">
+      <div id="main-content" tabIndex={-1} className="relative z-10 flex-1">
         <Switch>
           <Route path={/^\/planner\/?$/}>
             <Home accessCode={activeAccessCode} isDemo={isSampleMode} />

@@ -65,7 +65,7 @@ export function LessonPrintOptions({
       }}
     >
       <DialogContent
-        className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto [overflow-wrap:anywhere] print:hidden"
+        className="max-h-[90dvh] w-[calc(100%-32px)] overflow-y-auto [overflow-wrap:anywhere] print:hidden"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           onReturnFocus();
@@ -78,14 +78,14 @@ export function LessonPrintOptions({
             notes. Long plans continue onto extra pages.
           </DialogDescription>
         </DialogHeader>
-        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-input p-3 text-sm font-medium">
+        <label className="flex min-h-12 cursor-pointer items-center gap-[12px] rounded-xl border border-input p-[12px] text-sm font-medium">
           <input
             type="checkbox"
-            className="h-5 w-5 shrink-0 accent-[var(--scaffold-accent)] focus-visible:outline-2 focus-visible:outline-offset-4"
+            className="h-[24px] w-[24px] shrink-0 accent-[var(--scaffold-accent)] focus-visible:outline-2 focus-visible:outline-offset-4"
             checked={includeReasoning}
             onChange={(event) => setIncludeReasoning(event.target.checked)}
           />
-          Include reasoning
+          <span className="min-w-0">Include reasoning</span>
         </label>
         {lessonTiming ? (
           <fieldset className="min-w-0 space-y-3">
