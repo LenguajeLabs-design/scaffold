@@ -44,14 +44,19 @@ export function LessonPrintOptions({
   const proposed = lessonTiming && {
     lessonLength: lessonTiming.lessonLength,
     stepMinutes: Object.fromEntries(
-      stages.map(({ key }) => [
-        key,
-        /^\d+$/.test(minutes[key] || "") ? Number(minutes[key]) : NaN,
-      ]),
+      stages
+        .filter(({ key }) => minutes[key]?.trim())
+        .map(({ key }) => [key, Number(minutes[key])]),
     ),
   };
-  const validTiming = readLessonTiming(proposed, lesson);
-  const valid = !lessonTiming || !!validTiming;
+  const enteredTiming = readLessonTiming(proposed, lesson);
+  const otherMinutes = stages
+    .filter(({ key }) => key !== "mainActivity")
+    .reduce((sum, { key }) => sum + Number(minutes[key] || 0), 0);
+  const mainMinutesToFit = lessonTiming
+    ? Number((lessonTiming.lessonLength - otherMinutes).toFixed(10))
+    : 0;
+  const hasMainActivity = stages.some(({ key }) => key === "mainActivity");
   return (
     <Dialog
       open
@@ -88,9 +93,8 @@ export function LessonPrintOptions({
               Step timing · {lessonTiming.lessonLength} minute lesson
             </legend>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              The first split gives the main activity the most time. Change any
-              step; the total must match your lesson length. Changes save with
-              this plan in this browser when you print.
+              Edit any step; Fit changes only the main activity. Print saves
+              your times as entered in this browser, even when totals differ.
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {stages.map(({ key, label }) => (
@@ -99,7 +103,6 @@ export function LessonPrintOptions({
                   <Input
                     type="number"
                     min="0"
-                    max={lessonTiming.lessonLength}
                     step="1"
                     inputMode="numeric"
                     value={minutes[key] ?? ""}
@@ -114,14 +117,35 @@ export function LessonPrintOptions({
                 </label>
               ))}
             </div>
-            <p
-              role={valid ? "status" : "alert"}
-              className={`text-sm font-semibold ${valid ? "" : "text-destructive"}`}
-            >
-              {valid
-                ? `Step total: ${total} of ${lessonTiming.lessonLength} minutes`
-                : `Steps must total ${lessonTiming.lessonLength} minutes. Current total: ${Number.isFinite(total) ? total : "check entries"}.`}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p role="status" className="text-sm text-muted-foreground">
+                Steps add up to {Number(total.toFixed(10))} of{" "}
+                {lessonTiming.lessonLength} min
+              </p>
+              {hasMainActivity && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-12 whitespace-normal"
+                  disabled={mainMinutesToFit < 0}
+                  onClick={() =>
+                    setMinutes((current) => ({
+                      ...current,
+                      mainActivity: String(mainMinutesToFit),
+                    }))
+                  }
+                >
+                  Fit to {lessonTiming.lessonLength} min
+                </Button>
+              )}
+            </div>
+            {hasMainActivity && mainMinutesToFit < 0 && (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                The other steps already exceed the lesson length. Shorten one
+                of them before fitting the main activity. You can still print
+                your times as entered.
+              </p>
+            )}
           </fieldset>
         ) : (
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -146,10 +170,9 @@ export function LessonPrintOptions({
           </Button>
           <Button
             type="button"
-            disabled={!valid}
             className="h-auto min-h-12 whitespace-normal"
             onClick={() =>
-              onPrint({ includeReasoning, lessonTiming: validTiming })
+              onPrint({ includeReasoning, lessonTiming: enteredTiming })
             }
           >
             Print teacher plan

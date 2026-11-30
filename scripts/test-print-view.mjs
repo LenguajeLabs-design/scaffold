@@ -101,7 +101,7 @@ assert.deepEqual(suggested.stepMinutes, {
   speakingActivity: 10,
   exitTicket: 5,
 });
-assert.equal(
+assert.deepEqual(
   timingHelpers.readLessonTiming(
     {
       ...suggested,
@@ -109,8 +109,24 @@ assert.equal(
     },
     sample,
   ),
+  { ...suggested, stepMinutes: { ...suggested.stepMinutes, mainActivity: 29 } },
+  "teacher-entered times survive a mismatched total",
+);
+assert.deepEqual(
+  timingHelpers.readLessonTiming(
+    { lessonLength: 50, stepMinutes: { warmUp: 5 } },
+    sample,
+  ),
+  { lessonLength: 50, stepMinutes: { warmUp: 5 } },
+  "blank step times remain optional instead of discarding the other times",
+);
+assert.equal(
+  timingHelpers.readLessonTiming(
+    { lessonLength: 50, stepMinutes: { mainActivity: "invalid" } },
+    sample,
+  ),
   undefined,
-  "a mismatched total is not saved",
+  "malformed optional timing metadata is ignored",
 );
 assert.equal(
   timingHelpers.printedStageText(
@@ -296,14 +312,36 @@ async function teacher(reasoning = false, minutes) {
       await dialog
         .getByRole("button", { name: "Print teacher plan", exact: true })
         .isEnabled(),
-      false,
-      "printing is blocked until the step total matches",
+      true,
+      "a mismatched step total never blocks printing",
+    );
+    assert.ok(
+      (await dialog.innerText()).includes("Steps add up to 51 of 50 min"),
+    );
+    await dialog
+      .getByRole("button", { name: "Fit to 50 min", exact: true })
+      .press("Enter");
+    assert.equal(
+      await dialog
+        .getByRole("spinbutton", { name: "Main activity minutes", exact: true })
+        .inputValue(),
+      "29",
+    );
+    assert.equal(
+      await dialog
+        .getByRole("spinbutton", { name: "Warm-up minutes", exact: true })
+        .inputValue(),
+      "6",
+      "Fit preserves the other step times",
+    );
+    assert.ok(
+      (await dialog.innerText()).includes("Steps add up to 50 of 50 min"),
     );
     await dialog
       .getByRole("spinbutton", { name: "Main activity minutes", exact: true })
-      .fill("29");
+      .fill("24");
     assert.ok(
-      (await dialog.innerText()).includes("Step total: 50 of 50 minutes"),
+      (await dialog.innerText()).includes("Steps add up to 45 of 50 min"),
     );
   }
   await dialog
@@ -410,6 +448,11 @@ try {
         1,
       );
       assert.ok(printed.includes("50 minutes"));
+      assert.ok(printed.includes("Steps add up to 45 of 50 min"));
+      assert.ok(
+        printed.includes("24 min"),
+        "print preserves the entered main-activity time despite the mismatch",
+      );
       assert.equal(
         (printed.match(/Students can retell what happened/g) || []).length,
         1,
@@ -426,7 +469,7 @@ try {
       );
       assert.equal(stored.lessonTiming.lessonLength, 50);
       assert.equal(stored.lessonTiming.stepMinutes.warmUp, 6);
-      assert.equal(stored.lessonTiming.stepMinutes.mainActivity, 29);
+      assert.equal(stored.lessonTiming.stepMinutes.mainActivity, 24);
       await page.reload();
       await page.getByTestId("button-open-recent-plans").click();
       await page
@@ -475,6 +518,59 @@ try {
           .evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
         "print options reflow at 320px and 200% text",
       );
+      const timingDialog = page.getByRole("dialog");
+      assert.equal(
+        await timingDialog
+          .getByRole("spinbutton", {
+            name: "Main activity minutes",
+            exact: true,
+          })
+          .inputValue(),
+        "24",
+        "saved mismatched times reopen unchanged",
+      );
+      await timingDialog
+        .getByRole("spinbutton", { name: "Warm-up minutes", exact: true })
+        .fill("100");
+      assert.equal(
+        await timingDialog
+          .getByRole("button", { name: "Fit to 50 min", exact: true })
+          .isEnabled(),
+        false,
+        "Fit cannot create a negative main activity",
+      );
+      assert.equal(
+        await timingDialog
+          .getByRole("button", { name: "Print teacher plan", exact: true })
+          .isEnabled(),
+        true,
+        "Print still works when the other steps exceed the lesson length",
+      );
+      await timingDialog
+        .getByRole("spinbutton", { name: "Warm-up minutes", exact: true })
+        .fill("6");
+      await timingDialog
+        .getByRole("spinbutton", { name: "Main activity minutes", exact: true })
+        .fill("");
+      assert.equal(
+        await timingDialog
+          .getByRole("button", { name: "Print teacher plan", exact: true })
+          .isEnabled(),
+        true,
+        "an optional blank step also leaves Print available",
+      );
+      await timingDialog
+        .getByRole("button", { name: "Fit to 50 min", exact: true })
+        .press("Enter");
+      assert.equal(
+        await timingDialog
+          .getByRole("spinbutton", {
+            name: "Main activity minutes",
+            exact: true,
+          })
+          .inputValue(),
+        "29",
+      );
       await page
         .getByRole("dialog")
         .getByRole("button", { name: "Cancel", exact: true })
@@ -499,6 +595,24 @@ try {
         "50",
         "share snapshots keep optional timing fields",
       );
+      await page
+        .getByRole("button", { name: "Print teacher plan", exact: true })
+        .click();
+      assert.equal(
+        await page
+          .getByRole("dialog")
+          .getByRole("spinbutton", {
+            name: "Main activity minutes",
+            exact: true,
+          })
+          .inputValue(),
+        "24",
+        "shared snapshots preserve mismatched step times",
+      );
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Cancel", exact: true })
+        .click();
       await page.getByRole("spinbutton", { name: /Lesson length/ }).fill("");
       await teacher();
       assert.equal(
@@ -596,7 +710,7 @@ try {
           "optional reasoning default off",
           "deduplicated classroom notes and one fading section",
           "merged listening and assessment",
-          "teacher-controlled lesson length suggests editable timings, enforces the total and persists with browser/shared plans; blank prints no schedule",
+          "editable timings print and persist as entered despite a mismatch; Fit adjusts only the main activity; blank length prints no schedule",
           "long flow retained with real page counters",
         ],
       },

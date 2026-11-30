@@ -29,22 +29,21 @@ export function readLessonTiming(
   const stages = printStages.filter(({ key }) => lesson[key]?.trim());
   if (
     !stages.length ||
-    !stages.every(
-      ({ key }) =>
-        Number.isInteger(timing.stepMinutes![key]) &&
-        timing.stepMinutes![key]! >= 0,
-    )
-  )
-    return undefined;
-  if (
-    stages.reduce((sum, { key }) => sum + timing.stepMinutes![key]!, 0) !==
-    length
+    !stages.every(({ key }) => {
+      const minutes = timing.stepMinutes![key];
+      return (
+        minutes === undefined ||
+        (typeof minutes === "number" && Number.isFinite(minutes))
+      );
+    })
   )
     return undefined;
   return {
     lessonLength: length!,
     stepMinutes: Object.fromEntries(
-      stages.map(({ key }) => [key, timing.stepMinutes![key]]),
+      stages
+        .filter(({ key }) => timing.stepMinutes![key] !== undefined)
+        .map(({ key }) => [key, timing.stepMinutes![key]]),
     ),
   };
 }

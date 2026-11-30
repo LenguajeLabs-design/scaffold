@@ -333,7 +333,7 @@ export function LessonPlanResults({
           <Button type="button" variant="outline" onClick={onShare}>
             <Share2 size={16} aria-hidden="true" /> Share
           </Button>
-          <Button type="button" variant="outline" disabled={!validLength} onClick={(event) => onPrint(event.currentTarget)}>
+          <Button type="button" variant="outline" onClick={(event) => onPrint(event.currentTarget)}>
             <Printer size={16} aria-hidden="true" /> Print teacher plan
           </Button>
         </div>
@@ -346,6 +346,7 @@ export function LessonPlanResults({
           setLengthDraft(value);
           if (!value) onUpdateTiming(undefined);
           else if (/^\d+$/.test(value) && Number(value)>=1 && Number(value)<=1440) onUpdateTiming(suggestLessonTiming(Number(value), lesson));
+          else onUpdateTiming(undefined);
         }} />
         <p id="lesson-length-help">{validLength ? "Leave blank to print no schedule. Add a length to suggest step times, then adjust them in Print. Times are saved with this plan in this browser." : "Enter whole minutes from 1 to 1440, or leave blank."}</p>
       </div>}

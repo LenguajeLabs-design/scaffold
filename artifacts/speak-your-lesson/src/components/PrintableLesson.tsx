@@ -16,7 +16,7 @@ import {
   withoutPrintReasons,
   type PrintTimings,
 } from "@/lib/lesson-print-presentation";
-import { printedStageText } from "@/lib/lesson-timing";
+import { printedStageText, readLessonTiming } from "@/lib/lesson-timing";
 import { SCAFFOLD_ALTERNATIVES } from "@/lib/planning-diagnosis";
 import { LessonPlanText } from "./LessonPlanText";
 import "./lesson-print.css";
@@ -58,12 +58,16 @@ export function PrintableLesson({
   const guide = lessonQuickGuide(lesson, diagnosis);
   const mismatch = expectationMismatch(lesson);
   const stages = printStages.filter(({ key }) => lesson[key]?.trim());
-  const completeTiming =
-    stages.length > 0 &&
-    stages.every(({ key }) => /^\d+$/.test(timings[key] || ""));
-  const total = completeTiming
-    ? stages.reduce((sum, { key }) => sum + Number(timings[key]), 0)
+  const hasTiming = stages.some(({ key }) => timings[key] !== undefined);
+  const total = hasTiming
+    ? Number(
+        stages
+          .reduce((sum, { key }) => sum + Number(timings[key] || 0), 0)
+          .toFixed(10),
+      )
     : null;
+  const lessonLength =
+    readLessonTiming(displayed.lessonTiming, lesson)?.lessonLength ?? total;
   const materials = printMaterials(lesson.teacherNotes || "");
   const seen = new Set<string>();
   const normalized = (value: string) =>
@@ -169,7 +173,7 @@ export function PrintableLesson({
             {lessonSupportLabels[displayed.languageSupportLevel] ||
               "Language support"}
           </span>
-          {total !== null && <span>{total} minutes</span>}
+          {lessonLength !== null && <span>{lessonLength} minutes</span>}
           {displayed.unitProfile && <span>{displayed.unitProfile}</span>}
         </p>
         {displayed.topic &&
@@ -290,7 +294,14 @@ export function PrintableLesson({
         >
           <h2 id="print-flow-heading" className="lesson-print-major">
             <Route aria-hidden="true" />
-            Lesson flow{total !== null && <small>{total} minutes</small>}
+            Lesson flow
+            {lessonLength !== null && (
+              <small>
+                {total !== null && total !== lessonLength
+                  ? `Steps add up to ${total} of ${lessonLength} min`
+                  : `${lessonLength} minutes`}
+              </small>
+            )}
           </h2>
           <ol className="lesson-print-sequence">
             {stages.map(({ key, label }, i) => (
