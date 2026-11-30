@@ -50,3 +50,7 @@ Thumbs.db
 
 # Local regression screenshots
 /test-results/
+
+# Private database recovery exports
+/.private-backups/
+*.dir.tar.gz

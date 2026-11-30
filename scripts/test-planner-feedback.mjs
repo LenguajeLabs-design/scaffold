@@ -7,7 +7,9 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const workspace = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const output = path.join(workspace, "artifacts/speak-your-lesson/dist/public");
+const output = process.env.SCAFFOLD_BUILD_DIR
+  ? path.resolve(process.env.SCAFFOLD_BUILD_DIR)
+  : path.join(workspace, "artifacts/speak-your-lesson/dist/public");
 const screenshots = path.join(workspace, "test-results/feedback");
 const requireApi = createRequire(path.join(workspace, "artifacts/api-server/package.json"));
 const { build } = requireApi("esbuild");

@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      restore_commit:
+        description: 'Optional full 40-character working commit SHA to restore'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -18,8 +23,30 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Validate requested recovery commit
+        if: github.event_name == 'workflow_dispatch' && inputs.restore_commit != ''
+        env:
+          RESTORE_COMMIT: ${{ inputs.restore_commit }}
+        run: |
+          if [[ ! "$RESTORE_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Recovery requires a full lowercase 40-character commit SHA."
+            exit 1
+          fi
+
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.restore_commit || github.sha }}
+          fetch-depth: 0
+
+      - name: Verify recovery target belongs to main history
+        if: github.event_name == 'workflow_dispatch' && inputs.restore_commit != ''
+        env:
+          RESTORE_COMMIT: ${{ inputs.restore_commit }}
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$RESTORE_COMMIT" origin/main
+          test "$(git rev-parse HEAD)" = "$RESTORE_COMMIT"
 
       - name: Enable pnpm
         uses: pnpm/action-setup@v4
@@ -107,6 +134,7 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: artifacts/speak-your-lesson/dist/public
+          retention-days: 90
 
   deploy:
     environment:
