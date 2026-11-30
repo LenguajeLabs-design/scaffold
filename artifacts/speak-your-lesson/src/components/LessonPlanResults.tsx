@@ -2,6 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { LessonPlan } from "@workspace/api-client-react";
 import {
   Check,
+  ClipboardList,
+  ClipboardCheck,
+  Lightbulb,
+  Languages,
+  Route,
   ChevronDown,
   Copy,
   Pencil,
@@ -18,7 +23,6 @@ import type { SharedPlanSnapshot } from "@/lib/shared-plan";
 import type { PlanningDiagnosis } from "@/lib/planning-diagnosis";
 import {
   expectationMismatch,
-  judgmentLabel,
   lessonQuickGuide,
   lessonSupportLabels,
 } from "@/lib/lesson-presentation";
@@ -30,20 +34,27 @@ function SupportingDetail({
   isEditing,
   children,
   id,
+  defaultOpen = false,
+  icon,
 }: {
   title: string;
   isEditing: boolean;
   children: ReactNode;
   id?: string;
+  defaultOpen?: boolean;
+  icon?: ReactNode;
 }) {
   return (
     <details
       id={id}
       className="lesson-result-detail"
-      open={isEditing || undefined}
+      open={isEditing || defaultOpen || undefined}
     >
       <summary>
-        <h3>{title}</h3>
+        <h2>
+          {icon}
+          {title}
+        </h2>
         <ChevronDown size={20} aria-hidden="true" />
       </summary>
       <div className="lesson-result-detail__body">{children}</div>
@@ -65,10 +76,10 @@ export function LessonPlanResults({
   onToggleEditing,
   onShare,
   onPrint,
+  onPrintStudent,
   onNewPlan,
   onSaveSharedCopy,
   rationale,
-  sampleDetails,
 }: {
   displayed: SharedPlanSnapshot;
   diagnosis: PlanningDiagnosis;
@@ -83,16 +94,20 @@ export function LessonPlanResults({
   onToggleEditing: () => void;
   onShare: () => void;
   onPrint: () => void;
+  onPrintStudent: () => void;
   onNewPlan: () => void;
   onSaveSharedCopy: () => void;
   rationale: ReactNode;
-  sampleDetails?: ReactNode;
 }) {
   const { lesson } = displayed;
   const actionsSlot = useRef<HTMLDivElement>(null);
+  const lessonHeading = useRef<HTMLHeadingElement>(null);
   const objectiveEditor = useRef<HTMLTextAreaElement>(null);
   const focusObjectiveAfterEditing = useRef(false);
   const [actionsDocked, setActionsDocked] = useState(false);
+  useEffect(() => {
+    lessonHeading.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     if (isEditing && focusObjectiveAfterEditing.current) {
       objectiveEditor.current?.focus();
@@ -191,13 +206,24 @@ export function LessonPlanResults({
       | "formativeAssessment"
     >,
     label: string,
-    emptyText?: string,
   ) {
-    if (!lesson[key]?.trim() && !isEditing && !emptyText) return null;
+    if (!lesson[key]?.trim() && !isEditing) return null;
     return (
-      <div className="lesson-result-field">
+      <div
+        className="lesson-result-field"
+        data-field={key}
+        data-testid={key === "contentObjective" ? "lesson-goal" : undefined}
+      >
         <div className="lesson-result-field__heading">
-          <h4>{label}</h4>
+          <h3>
+            {key === "contentObjective" && (
+              <Pencil size={18} aria-hidden="true" />
+            )}
+            {key === "languageObjective" && (
+              <Languages size={18} aria-hidden="true" />
+            )}
+            {label}
+          </h3>
           {lesson[key]?.trim() && copyButton(key, label, lesson[key])}
         </div>
         {isEditing ? (
@@ -209,7 +235,7 @@ export function LessonPlanResults({
             className="min-h-28 resize-y"
           />
         ) : (
-          <RichText text={lesson[key] || emptyText || ""} />
+          <RichText text={lesson[key] || ""} />
         )}
       </div>
     );
@@ -217,6 +243,52 @@ export function LessonPlanResults({
 
   return (
     <>
+      <header className="lesson-result-header">
+        <p className="planner-kicker">Step 3 of 3 · Check and print</p>
+        <div className="lesson-result-meta">
+          <span>{displayed.gradeLevel}</span>
+          <span>
+            {lessonSupportLabels[displayed.languageSupportLevel] ||
+              "Language support"}{" "}
+            for this task
+          </span>
+          {displayed.unitProfile && <span>{displayed.unitProfile}</span>}
+          {isSharedPlan ? (
+            <span className="lesson-result-tag">Shared plan</span>
+          ) : (
+            isDemo && (
+              <span className="lesson-result-tag">
+                Prepared sample · Reading
+              </span>
+            )
+          )}
+        </div>
+        <h1 ref={lessonHeading} tabIndex={-1}>
+          {lesson.title || "Lesson plan"}
+        </h1>
+        {isEditing && (
+          <Input
+            value={lesson.title}
+            onChange={(event) => onUpdateLesson({ title: event.target.value })}
+            aria-label="Edit lesson title"
+            className="min-h-12 text-xl font-semibold"
+          />
+        )}
+        <div
+          className="lesson-result-save-state"
+          role="status"
+          aria-live="polite"
+        >
+          {isSharedPlan
+            ? "Review the plan, then save your own copy before making changes."
+            : savedId
+              ? isEditing
+                ? "Saved automatically in this browser"
+                : "Saved to library"
+              : "Your lesson plan is ready"}
+        </div>
+      </header>
+
       <div ref={actionsSlot} className="lesson-result-actions-slot">
         <div
           className="lesson-result-actions"
@@ -254,58 +326,117 @@ export function LessonPlanResults({
             <Share2 size={16} aria-hidden="true" /> Share
           </Button>
           <Button type="button" variant="outline" onClick={onPrint}>
-            <Printer size={16} aria-hidden="true" /> Print
+            <Printer size={16} aria-hidden="true" /> Print teacher plan
           </Button>
         </div>
       </div>
 
-      <header className="lesson-result-header">
-        <div className="lesson-result-meta">
-          <span>{displayed.gradeLevel}</span>
-          <span>
-            {lessonSupportLabels[displayed.languageSupportLevel] ||
-              "Language support"}{" "}
-            for this task · Level {displayed.languageSupportLevel}
-          </span>
-          {displayed.unitProfile && <span>{displayed.unitProfile}</span>}
-          {isSharedPlan ? (
-            <span className="lesson-result-tag">Shared plan</span>
+      {isEditing && (
+        <p role="status" className="lesson-result-edit-notice">
+          {savedId
+            ? "Edit the plan below. Changes save automatically in this browser."
+            : "Edit the sample below. Copy or share your changes to keep them."}
+        </p>
+      )}
+
+      <section
+        id="plan-supports"
+        className="lesson-result-materials"
+        aria-labelledby="student-materials-heading"
+        data-testid="student-materials"
+      >
+        <div className="lesson-result-materials-heading">
+          <h2 id="student-materials-heading">
+            <ClipboardList size={23} aria-hidden="true" />
+            Student materials
+          </h2>
+          <Button
+            type="button"
+            onClick={onPrintStudent}
+            disabled={
+              !lesson.sentenceFrames.some((value) => value.trim()) &&
+              !lesson.keyVocabulary.some((value) => value.trim())
+            }
+          >
+            <Printer size={18} aria-hidden="true" />
+            Print student page
+          </Button>
+        </div>
+        <div className="lesson-result-field">
+          <div className="lesson-result-field__heading">
+            <h3>Sentence frames</h3>
+            {!!lesson.sentenceFrames.length &&
+              copyButton(
+                "sentence-frames",
+                "sentence frames",
+                lesson.sentenceFrames
+                  .map((value, index) => `${index + 1}. ${value}`)
+                  .join("\n"),
+              )}
+          </div>
+          {isEditing ? (
+            <>
+              <p className="lesson-result-hint">
+                Enter one sentence frame per line.
+              </p>
+              <Textarea
+                aria-label="Edit sentence frames"
+                value={lesson.sentenceFrames.join("\n")}
+                onChange={(event) =>
+                  onUpdateLesson({
+                    sentenceFrames: event.target.value.split("\n"),
+                  })
+                }
+                className="min-h-32"
+              />
+            </>
+          ) : lesson.sentenceFrames.length ? (
+            <ol className="lesson-result-all-frames">
+              {lesson.sentenceFrames.map((value, index) => (
+                <li key={index}>{value}</li>
+              ))}
+            </ol>
           ) : (
-            isDemo && (
-              <span className="lesson-result-tag">
-                Prepared sample · Reading
-              </span>
-            )
+            <p>Add a frame in Edit plan if students need a language cue.</p>
           )}
         </div>
-        {isEditing ? (
-          <Input
-            value={lesson.title}
-            onChange={(event) => onUpdateLesson({ title: event.target.value })}
-            aria-label="Edit lesson title"
-            className="min-h-12 text-xl font-semibold"
-          />
-        ) : (
-          <h2>{lesson.title}</h2>
-        )}
-        <div
-          className="lesson-result-save-state"
-          role="status"
-          aria-live="polite"
-        >
-          {isSharedPlan
-            ? "Review the plan, then save your own copy before making changes."
-            : savedId
-              ? isEditing
-                ? "Saved automatically in this browser"
-                : "Saved to library"
-              : "Your lesson plan is ready"}
+        <div className="lesson-result-field">
+          <div className="lesson-result-field__heading">
+            <h3>Key vocabulary</h3>
+            {!!lesson.keyVocabulary.length &&
+              copyButton(
+                "vocabulary",
+                "key vocabulary",
+                lesson.keyVocabulary.join(", "),
+              )}
+          </div>
+          {isEditing ? (
+            <>
+              <p className="lesson-result-hint">
+                Enter one word or phrase per line.
+              </p>
+              <Textarea
+                aria-label="Edit key vocabulary"
+                value={lesson.keyVocabulary.join("\n")}
+                onChange={(event) =>
+                  onUpdateLesson({
+                    keyVocabulary: event.target.value.split("\n"),
+                  })
+                }
+                className="min-h-32"
+              />
+            </>
+          ) : lesson.keyVocabulary.length ? (
+            <ul className="lesson-result-vocabulary">
+              {lesson.keyVocabulary.map((value, index) => (
+                <li key={index}>{value}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>Add key words in Edit plan if students need a word bank.</p>
+          )}
         </div>
-      </header>
-
-      <p className="lesson-result-judgment">
-        <strong>Evidence judgment:</strong> {judgmentLabel(diagnosis)}
-      </p>
+      </section>
 
       {mismatch && (
         <aside
@@ -349,106 +480,42 @@ export function LessonPlanResults({
         </aside>
       )}
 
-      {isEditing && (
-        <p role="status" className="lesson-result-edit-notice">
-          {savedId
-            ? "Edit the plan below. Changes save automatically in this browser."
-            : "Edit the sample below. Copy or share your changes to keep them."}
-        </p>
-      )}
-
-      <section
-        className="lesson-result-goal"
-        aria-labelledby="lesson-goal-heading"
-        data-testid="lesson-goal"
-      >
-        <div className="lesson-result-field__heading">
-          <h3 id="lesson-goal-heading">Lesson goal</h3>
-          {copyButton("lesson-goal", "lesson goal", guide.goal)}
-        </div>
-        <p>{guide.goal}</p>
-      </section>
-
-      <section
-        className="lesson-result-first"
-        aria-labelledby="lesson-first-heading"
-        data-testid="first-teaching-move"
-      >
-        <h3 id="lesson-first-heading">Try this first</h3>
-        <LessonPlanText text={firstMove} />
-        {frame && (
-          <div className="lesson-result-frame" data-testid="recommended-frame">
-            <p className="lesson-result-frame__label">Sentence frame</p>
-            <p className="lesson-result-frame__text">{frame}</p>
-            {copyButton("recommended-frame", "frame", frame, true)}
-          </div>
-        )}
-        {!frame && lesson.sentenceFrames.length > 0 && (
-          <a
-            className="lesson-result-frame-link"
-            href="#plan-supports"
-            onClick={() => {
-              const supports = document.getElementById("plan-supports");
-              if (supports instanceof HTMLDetailsElement) supports.open = true;
-            }}
-          >
-            Choose a sentence frame
-          </a>
-        )}
-      </section>
-
-      {(guide.watch || guide.fade || guide.change) && (
-        <section
-          className="lesson-result-watch"
-          aria-labelledby="lesson-watch-heading"
-          data-testid="evidence-to-watch"
-        >
-          <h3 id="lesson-watch-heading">Evidence to watch</h3>
-          {guide.watch && (
-            <div>
-              <h4>Listen for</h4>
-              <LessonPlanText text={guide.watch} />
-            </div>
-          )}
-          {guide.fade && (
-            <div>
-              <h4>Fade when</h4>
-              <LessonPlanText text={guide.fade} />
-            </div>
-          )}
-          {guide.change && (
-            <div>
-              <h4>Change support when</h4>
-              <LessonPlanText text={guide.change} />
-            </div>
-          )}
-        </section>
-      )}
-
       <nav className="lesson-result-jumps" aria-label="Lesson plan sections">
+        <a href="#plan-overview">Lesson goals</a>
         <a href="#lesson-flow">Lesson flow</a>
-        {hasFadingGuidance && <a href="#plan-assessment">When to fade</a>}
-        <a href="#plan-supports">All frames & vocabulary</a>
+        {(guide.watch || hasFadingGuidance || diagnosis.studentOwnedWork) && (
+          <a href="#plan-assessment">Listen and adjust</a>
+        )}
+        <a href="#plan-rationale">Why this support fits</a>
       </nav>
 
       <SupportingDetail
         title="Lesson goal and language objective"
         isEditing={isEditing}
         id="plan-overview"
+        defaultOpen
+        icon={<Pencil size={22} aria-hidden="true" />}
       >
-        {field("integratedUnitGoal", "Integrated unit goal")}
-        {field(
-          "contentObjective",
-          "Content objective",
-          "Learning goal not recorded in this saved plan.",
+        {field("contentObjective", "Lesson goal")}
+        {field("languageObjective", "Language objective")}
+        {(lesson.integratedUnitGoal !== lesson.contentObjective ||
+          lesson.languageFunctionObjective ||
+          lesson.languageFeatureObjective ||
+          isEditing) && (
+          <details className="lesson-result-support-notes">
+            <summary>
+              More lesson context
+              <ChevronDown size={18} aria-hidden="true" />
+            </summary>
+            <div>
+              {(lesson.integratedUnitGoal !== lesson.contentObjective ||
+                isEditing) &&
+                field("integratedUnitGoal", "Unit goal")}
+              {field("languageFunctionObjective", "Language students will use")}
+              {field("languageFeatureObjective", "Language patterns")}
+            </div>
+          </details>
         )}
-        {field(
-          "languageObjective",
-          "Language objective",
-          "Language objective not recorded in this saved plan.",
-        )}
-        {field("languageFunctionObjective", "Language function")}
-        {field("languageFeatureObjective", "Language feature")}
       </SupportingDetail>
 
       <section
@@ -456,7 +523,42 @@ export function LessonPlanResults({
         className="lesson-result-flow"
         aria-labelledby="lesson-flow-heading"
       >
-        <h3 id="lesson-flow-heading">Lesson flow</h3>
+        <h2 id="lesson-flow-heading">
+          <Route size={24} aria-hidden="true" />
+          Lesson flow
+        </h2>
+        <section
+          className="lesson-result-first"
+          aria-labelledby="lesson-first-heading"
+          data-testid="first-teaching-move"
+        >
+          <h3 id="lesson-first-heading">Try this first</h3>
+          <LessonPlanText text={firstMove} headingLevel={4} />
+          {frame && (
+            <div
+              className="lesson-result-frame"
+              data-testid="recommended-frame"
+            >
+              <p className="lesson-result-frame__label">Sentence frame</p>
+              <p className="lesson-result-frame__text">{frame}</p>
+              {copyButton("recommended-frame", "frame", frame, true)}
+            </div>
+          )}
+          {!frame && lesson.sentenceFrames.length > 0 && (
+            <a
+              className="lesson-result-frame-link"
+              href="#plan-supports"
+              onClick={() => {
+                const supports = document.getElementById("plan-supports");
+                if (supports instanceof HTMLDetailsElement)
+                  supports.open = true;
+              }}
+            >
+              Choose a sentence frame
+            </a>
+          )}
+        </section>
+
         <ol role="list">
           {steps.map(({ label, copyLabel, field: key }, index) => (
             <li key={key}>
@@ -465,7 +567,7 @@ export function LessonPlanResults({
               </span>
               <div className="lesson-result-step-content">
                 <div className="lesson-result-field__heading">
-                  <h4>{label}</h4>
+                  <h3>{label}</h3>
                   {copyButton(
                     `lesson-step-${index + 1}`,
                     label,
@@ -482,7 +584,7 @@ export function LessonPlanResults({
                     className="min-h-40 resize-y"
                   />
                 ) : (
-                  <LessonPlanText text={lesson[key]} />
+                  <LessonPlanText text={lesson[key]} headingLevel={4} />
                 )}
               </div>
             </li>
@@ -490,132 +592,85 @@ export function LessonPlanResults({
         </ol>
       </section>
 
-      {hasFadingGuidance && (
+      {(guide.watch || hasFadingGuidance || diagnosis.studentOwnedWork) && (
         <section
           id="plan-assessment"
-          className="lesson-result-fade"
-          aria-labelledby="lesson-fade-heading"
+          className="lesson-result-watch"
+          aria-labelledby="lesson-watch-heading"
+          data-testid="evidence-to-watch"
         >
-          <h3 id="lesson-fade-heading">When to fade support</h3>
-          {diagnosis.fadeWhen && (
-            <div className="lesson-result-cue">
-              <h4>Fade when</h4>
-              <RichText text={diagnosis.fadeWhen} />
+          <h2 id="lesson-watch-heading">
+            <ClipboardCheck size={24} aria-hidden="true" />
+            What to listen for and when to fade
+          </h2>
+          {guide.watch && (
+            <div>
+              <h3>Listen for</h3>
+              <LessonPlanText text={guide.watch} headingLevel={4} />
+            </div>
+          )}
+          {lesson.formativeAssessment?.trim() &&
+            lesson.formativeAssessment !== guide.watch && (
+              <details className="lesson-result-support-notes">
+                <summary>
+                  More ways to check understanding
+                  <ChevronDown size={18} aria-hidden="true" />
+                </summary>
+                <div>
+                  {field("formativeAssessment", "Check for understanding")}
+                </div>
+              </details>
+            )}
+          {guide.fade && (
+            <div>
+              <h3>When to fade support</h3>
+              <LessonPlanText text={guide.fade} headingLevel={4} />
             </div>
           )}
           {field("scaffoldFadingPlan", "Fade toward independence")}
-          {diagnosis.changeOrIncreaseWhen && (
-            <div className="lesson-result-cue">
-              <h4>Change or increase support when</h4>
-              <RichText text={diagnosis.changeOrIncreaseWhen} />
+          {guide.change && (
+            <div>
+              <h3>When to add or change support</h3>
+              <LessonPlanText text={guide.change} headingLevel={4} />
             </div>
           )}
+          {diagnosis.studentOwnedWork && (
+            <div>
+              <h3>What students still choose</h3>
+              <LessonPlanText
+                text={diagnosis.studentOwnedWork}
+                headingLevel={4}
+              />
+            </div>
+          )}
+          {isEditing &&
+            (!lesson.formativeAssessment ||
+              lesson.formativeAssessment === guide.watch) &&
+            field("formativeAssessment", "Check for understanding")}
         </section>
       )}
-
-      {(lesson.formativeAssessment?.trim() || isEditing) && (
-        <SupportingDetail title="What to listen for" isEditing={isEditing}>
-          {field("formativeAssessment", "Check for understanding")}
-        </SupportingDetail>
-      )}
-
-      <SupportingDetail
-        title="Sentence frames and vocabulary"
-        isEditing={isEditing}
-        id="plan-supports"
-      >
-        <div className="lesson-result-field">
-          <div className="lesson-result-field__heading">
-            <h4>Sentence frames</h4>
-            {!!lesson.sentenceFrames.length &&
-              copyButton(
-                "sentence-frames",
-                "sentence frames",
-                lesson.sentenceFrames
-                  .map((value, index) => `${index + 1}. ${value}`)
-                  .join("\n"),
-              )}
-          </div>
-          {isEditing ? (
-            <>
-              <p className="lesson-result-hint">
-                Enter one sentence frame per line.
-              </p>
-              <Textarea
-                aria-label="Edit sentence frames"
-                value={lesson.sentenceFrames.join("\n")}
-                onChange={(event) =>
-                  onUpdateLesson({
-                    sentenceFrames: event.target.value.split("\n"),
-                  })
-                }
-                className="min-h-32"
-              />
-            </>
-          ) : lesson.sentenceFrames.length ? (
-            <ol className="lesson-result-all-frames">
-              {lesson.sentenceFrames.map((value, index) => (
-                <li key={index}>{value}</li>
-              ))}
-            </ol>
-          ) : (
-            <p>No sentence frames recorded in this plan.</p>
-          )}
-        </div>
-        <div className="lesson-result-field">
-          <div className="lesson-result-field__heading">
-            <h4>Key vocabulary</h4>
-            {!!lesson.keyVocabulary.length &&
-              copyButton(
-                "vocabulary",
-                "key vocabulary",
-                lesson.keyVocabulary.join(", "),
-              )}
-          </div>
-          {isEditing ? (
-            <>
-              <p className="lesson-result-hint">
-                Enter one word or phrase per line.
-              </p>
-              <Textarea
-                aria-label="Edit key vocabulary"
-                value={lesson.keyVocabulary.join("\n")}
-                onChange={(event) =>
-                  onUpdateLesson({
-                    keyVocabulary: event.target.value.split("\n"),
-                  })
-                }
-                className="min-h-32"
-              />
-            </>
-          ) : lesson.keyVocabulary.length ? (
-            <ul className="lesson-result-vocabulary">
-              {lesson.keyVocabulary.map((value, index) => (
-                <li key={index}>{value}</li>
-              ))}
-            </ul>
-          ) : (
-            <p>No vocabulary recorded in this plan.</p>
-          )}
-        </div>
-      </SupportingDetail>
-
-      <SupportingDetail title="Why this support fits" isEditing={false}>
-        {rationale}
-        {sampleDetails}
-      </SupportingDetail>
 
       {(lesson.scaffoldPlan?.trim() ||
         lesson.teacherNotes?.trim() ||
         isEditing) && (
         <SupportingDetail
           title="Full teaching support and notes"
+          icon={<ClipboardList size={20} aria-hidden="true" />}
           isEditing={isEditing}
         >
-          {field("scaffoldPlan", "Scaffold plan")}
+          {field("scaffoldPlan", "Teaching support")}
           {field("teacherNotes", "Teacher notes")}
         </SupportingDetail>
       )}
+
+      <SupportingDetail
+        title="Why this support fits"
+        isEditing={false}
+        id="plan-rationale"
+        icon={<Lightbulb size={22} aria-hidden="true" />}
+      >
+        {rationale}
+      </SupportingDetail>
 
       <div role="status" aria-live="polite" className="sr-only">
         {copiedSection ? "Copied to clipboard" : ""}

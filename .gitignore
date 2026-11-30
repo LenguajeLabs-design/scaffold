@@ -48,5 +48,8 @@ Thumbs.db
 .cache/
 .local/
 
+# Local Playwright demo recordings
+/demo-videos/
+
 # Local regression screenshots
 /test-results/

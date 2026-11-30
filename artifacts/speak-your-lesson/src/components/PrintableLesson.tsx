@@ -92,10 +92,10 @@ export function PrintableLesson({
           {displayed.gradeLevel} ·{" "}
           {lessonSupportLabels[displayed.languageSupportLevel] ||
             "Language support"}{" "}
-          for this task · Level {displayed.languageSupportLevel}
+          for this task
         </p>
         <p className="lesson-print-judgment">
-          <strong>Evidence judgment:</strong> {judgmentLabel(diagnosis)}
+          {judgmentLabel(diagnosis)}
         </p>
         {mismatch && (
           <aside className="lesson-print-review">
@@ -278,8 +278,7 @@ export function PrintableLesson({
         )}
         {!!lesson.sourcesUsed?.length && (
           <p className="lesson-print-small">
-            Planning basis: Scaffold instructional guidance at Support Level{" "}
-            {displayed.languageSupportLevel}
+            Teaching support: {lessonSupportLabels[displayed.languageSupportLevel] || "Language support"}
             {displayed.unitProfile ? ` and ${displayed.unitProfile}` : ""}.
           </p>
         )}

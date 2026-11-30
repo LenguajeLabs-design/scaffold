@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scaffold print view mockup</title>
+<!--
+  DESIGN TARGET for Scaffold's print view (teacher plan + student page).
+  Example content: Grade 5 literary essay intro/conclusion plan.
+  Layout and order are the target; the content is an example, not code to copy verbatim.
+  Each .page = one printed A4/Letter page. Open in a browser and use Print preview to see pages.
+-->
+<style>
+  :root { --ink:#1a1a1a; --muted:#5f5e5a; --line:#dcdad3; --soft:#f3f2ee; --green-bg:#e8f3e1; --green-ink:#27500a; --blue:#185fa5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#e9e8e4; font-family: -apple-system, "Segoe UI", Inter, Arial, sans-serif; color:var(--ink); }
+  .note { max-width:760px; margin:24px auto 6px; font-size:13px; color:var(--muted); display:flex; justify-content:space-between; }
+  .page { background:#fff; max-width:760px; margin:0 auto 12px; padding:40px 44px; font-size:13px; line-height:1.5; border:1px solid var(--line); }
+  .k { font-size:11px; letter-spacing:.06em; color:var(--muted); margin:0 0 4px; text-transform:uppercase; }
+  .box { border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:6px; background:var(--soft); color:var(--muted); margin-right:4px; }
+  .try { background:var(--green-bg); border-radius:8px; padding:12px 14px; margin-bottom:12px; }
+  .try .k { color:var(--green-ink); }
+  .frame { background:#fff; border-radius:6px; padding:8px 12px; font-size:16px; font-weight:600; }
+  .step { display:grid; grid-template-columns:30px 1fr 60px; gap:10px; padding:10px 0; border-top:1px solid var(--line); break-inside:avoid; }
+  .n { width:22px; height:22px; border-radius:50%; background:var(--ink); color:#fff; font-size:11px; display:flex; align-items:center; justify-content:center; }
+  .min { font-size:11px; color:var(--blue); text-align:right; }
+  .say { color:var(--blue); }
+  .optional { border:1px dashed #b4b2a9; border-radius:8px; padding:10px 12px; color:var(--muted); }
+  p { margin:0 0 6px; }
+  h1 { font-size:21px; margin:0 0 6px; line-height:1.3; }
+  .student { font-size:16px; }
+  .student .frames { font-size:18px; line-height:2.1; }
+  @media print {
+    body { background:#fff; }
+    .note { display:none; }
+    .page { border:none; margin:0; max-width:none; padding:0; page-break-after:always; }
+    .page:last-child { page-break-after:auto; }
+    h1, .k { break-after:avoid; }
+  }
+  @page { margin:14mm; }
+</style>
+</head>
+<body>
+
+<div class="note"><span>Teacher plan · page 1 of 3</span><span>What to teach (no blank page, no reasoning first)</span></div>
+<section class="page">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px">
+    <strong>Scaffold</strong><span style="font-size:11px;color:var(--muted)">Nov 29, 2026</span>
+  </div>
+  <h1>Literary essay openings and closings</h1>
+  <div style="margin-bottom:14px"><span class="tag">Grade 5</span><span class="tag">Words, frames and partner talk</span><span class="tag">About 50 min</span></div>
+
+  <div class="try">
+    <p class="k">Try this first</p>
+    <p>Build a two-column chart (Introduction does… / Conclusion does…), co-write 2–3 sentences of each, then offer the frame only to students who can't yet link the thesis with "because".</p>
+    <div class="frame">In Cinderello, the theme is ___ because ___.</div>
+  </div>
+
+  <div class="grid2" style="margin-bottom:12px">
+    <div class="box"><p class="k">Content objective</p><p>Identify the parts of an introduction and conclusion, and draft both to match the class thesis about family.</p></div>
+    <div class="box"><p class="k">Language objective</p><p>Argue a theme in 2–4 sentences using "because", "this shows" and "in conclusion" to link the thesis to story events.</p></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px">
+    <div class="box"><p class="k">Key vocabulary</p><p>introduction · conclusion · thesis · theme · evidence</p></div>
+    <div class="box"><p class="k">Sentence frames</p><p style="margin:0">1. In Cinderello, the theme is ___ because ___.<br>2. This shows that family is important because ___.<br>3. In conclusion, family is important because ___.</p></div>
+  </div>
+
+  <div class="box" style="margin-top:10px"><p class="k">Materials</p><p style="margin:0">Two-column anchor chart · parts checklist on the board · student page (frames and word bank) · clipboard for I / P / F / C notes</p></div>
+</section>
+
+<div class="note"><span>Teacher plan · page 2 of 3</span><span>Lesson flow with minutes and "Say:" lines</span></div>
+<section class="page">
+  <p class="k">Lesson flow · 50 min</p>
+  <div class="step"><div class="n">1</div><div><p><strong>Warm-up: what do they do?</strong></p><p>Students write 2 bullets: what an introduction does and what a conclusion does. Partners may talk it through in their home language first. Record student wording in two columns.</p><p class="say">Say: "What is an introduction's job? What is a conclusion's job?"</p></div><div class="min">5 min</div></div>
+  <div class="step"><div class="n">2</div><div><p><strong>Model on a practice story</strong></p><p>Show 2–3 sentences of each on a different story and label hook, thesis, preview, restated thesis, final message.</p><p class="say">Say: "We're not writing body paragraphs today, only the opening and the closing."</p></div><div class="min">7 min</div></div>
+  <div class="step"><div class="n">3</div><div><p><strong>Write together: Cinderello</strong></p><p>Check the warm-up first: if students only wrote "beginning / end", add a one-line definition to each column. Partners rehearse aloud, then the class co-writes 2–3 introduction and 2–3 conclusion sentences.</p></div><div class="min">13 min</div></div>
+  <div class="step"><div class="n">4</div><div><p><strong>Students draft their own</strong></p><p>Hook, thesis with "because", optional preview; conclusion in 2 sentences. Stuck after 2 minutes: word bank and frames. Writing easily: cover the frames. Note I / P / F / C on the clipboard.</p></div><div class="min">13 min</div></div>
+  <div class="step"><div class="n">5</div><div><p><strong>Read aloud to a partner</strong></p><p>Partner A reads, B responds, then switch. Two volunteers share one sentence they improved.</p><p class="say">Partner says: "Your thesis is clear because you said ___."</p></div><div class="min">7 min</div></div>
+  <div class="step"><div class="n">6</div><div><p><strong>Exit ticket</strong></p><p>Best thesis sentence plus one conclusion sentence that restates it, written or said to you first and then written.</p></div><div class="min">5 min</div></div>
+</section>
+
+<div class="note"><span>Teacher plan · page 3 of 3</span><span>Fade, check and notes; reasoning only if requested</span></div>
+<section class="page">
+  <div class="grid2" style="margin-bottom:12px">
+    <div class="box"><p class="k">What to listen for</p><p style="margin:0">A thesis about family that stays on Cinderello · "because" or "this shows" linking idea to story · wording that isn't copied from the class version</p></div>
+    <div class="box"><p class="k">When to fade</p><p style="margin:0">Fade when students write their own thesis and restatement with a link to the story. Add support (rehearse aloud, one frame) if they copy the model or write plot summary only.</p></div>
+  </div>
+  <div class="box" style="margin-bottom:12px"><p class="k">Students still own</p><p style="margin:0">Which story events support the theme, how they word the thesis and final message, and whether to include a preview sentence.</p></div>
+  <div class="box" style="margin-bottom:12px"><p class="k">Teacher notes</p><p style="margin:0">Use the I / P / F / C clipboard notes to group tomorrow: F and C students rehearse aloud with you first; I students revise without frames.</p></div>
+  <div class="optional"><p class="k">Why we chose this (printed only if "Include reasoning" is checked)</p><p style="margin:0">Students can already write body paragraphs with evidence; the likely barrier is the purpose and language of openings and closings, not the ideas.</p></div>
+</section>
+
+<div class="note"><span>Student page · 1 page</span><span>Separate "Print student page" option</span></div>
+<section class="page student">
+  <h1 style="font-size:24px;margin-bottom:14px">My introduction and conclusion</h1>
+  <div class="grid2" style="gap:14px;margin-bottom:16px">
+    <div class="box"><p class="k">Introduction</p><p style="margin:0">☐ Name the story<br>☐ My thesis + because<br>☐ Preview (if I want)</p></div>
+    <div class="box"><p class="k">Conclusion</p><p style="margin:0">☐ Say my thesis again<br>☐ End with the message</p></div>
+  </div>
+  <p class="k">Sentence frames</p>
+  <p class="frames">In Cinderello, the theme is ________ because ________.<br>This shows that family is important because ________.<br>In conclusion, family is important because ________.</p>
+  <p class="k">Word bank</p>
+  <p style="font-size:17px">family · important · kind · helped · support · together · shows · theme · thesis</p>
+</section>
+
+</body>
+</html>

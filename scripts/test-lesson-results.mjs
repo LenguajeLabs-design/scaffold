@@ -144,6 +144,10 @@ async function openDetailsByKeyboard(page, title, key) {
     .filter({ hasText: title })
     .first();
   await summary.focus();
+  if (await summary.evaluate((element) => element.parentElement.open)) {
+    await page.keyboard.press(key);
+    assert.equal(await summary.evaluate((element) => element.parentElement.open), false, `${title} collapses with ${key}`);
+  }
   await page.keyboard.press(key);
   assert.equal(
     await summary.evaluate((element) => element.parentElement.open),
@@ -169,6 +173,8 @@ try {
     .filter({ hasText: "More options" })
     .first();
   async function openLanguageOptions() {
+    if (!(await page.getByTestId("input-notes").first().isVisible()))
+      await page.getByRole("button", { name: "Edit your request", exact: true }).click();
     if (
       !(await languageOptions.evaluate((element) => element.parentElement.open))
     )
@@ -195,7 +201,7 @@ try {
   );
   assert.ok(
     (await results.getByTestId("first-teaching-move").innerText()).includes(
-      sample.scaffoldPlan,
+      sample.scaffoldSummary,
     ),
   );
   await teacherLanguage.selectOption("es");
@@ -208,7 +214,7 @@ try {
     .waitFor();
   assert.ok(
     (await results.getByTestId("first-teaching-move").innerText()).includes(
-      "Un paso útil:",
+      "Señalen una acción del personaje",
     ),
   );
   assert.ok(
@@ -232,7 +238,7 @@ try {
     .getByTestId("first-teaching-move")
     .innerText();
   assert.ok(
-    firstMoveText.includes(sample.scaffoldPlan),
+    firstMoveText.includes(sample.scaffoldSummary),
     "switching back restores the English recommended move, not a stale Spanish diagnosis",
   );
   assert.ok(!firstMoveText.includes("Un paso útil"));
@@ -241,8 +247,9 @@ try {
     .filter({ hasText: "Why this support fits" })
     .click();
   const diagnosis = results.getByTestId("planning-diagnosis");
+  await diagnosis.locator("summary").filter({ hasText: "Full support notes" }).click();
   assert.ok(
-    (await diagnosis.innerText()).includes(sample.scaffoldPlan),
+    (await diagnosis.innerText()).replace(/\s+/g, " ").includes(sample.scaffoldPlan.replace(/\s+/g, " ")),
     "rationale matches the selected language too",
   );
   await results
@@ -255,7 +262,7 @@ try {
     .waitFor();
   assert.ok(
     (await results.getByTestId("first-teaching-move").innerText()).includes(
-      sample.scaffoldPlan,
+      sample.scaffoldSummary,
     ),
   );
   checks.push(
@@ -276,10 +283,10 @@ try {
     sample.sentenceFrames[1],
   );
   assert.deepEqual(
-    await results.locator("#lesson-flow > ol > li h4").allTextContents(),
+    await results.locator("#lesson-flow > ol > li h3").allTextContents(),
     ["Warm-up", "Main activity", "Speaking activity", "Exit ticket"],
   );
-  for (const width of [360, 390, 1440]) {
+  for (const width of [320, 360, 390, 1440]) {
     await page.setViewportSize({ width, height: width === 1440 ? 1100 : 844 });
     await noOverflow(page);
     await screenshotSection(
@@ -306,7 +313,7 @@ try {
     "all visible result controls have 44px touch height",
   );
   checks.push(
-    "Prepared Grade 4 reading sample opened from homepage; 360, 390, 1440px; Instrument Sans; numbered speaking activity; touch targets.",
+    "Prepared Grade 4 reading sample opened from homepage; 320, 360, 390, 1440px; Instrument Sans; numbered speaking activity; touch targets.",
   );
 
   await results
@@ -319,12 +326,18 @@ try {
   await results.getByRole("button", { name: "Copy plan", exact: true }).click();
   const fullCopy = await page.evaluate(() => window.__copies.at(-1));
   assert.ok(
-    fullCopy.startsWith(`${sample.title}\n\nGrade 4 · Support Level 4`),
+    fullCopy.startsWith(`${sample.title}\n\nGrade 4 · Targeted language support for this task`),
   );
   for (const [field, value] of Object.entries(sample)) {
     if (Array.isArray(value)) {
       for (const item of value)
         assert.ok(fullCopy.includes(item), `copy includes ${field}`);
+    } else if (field === "instructionalReasoning") {
+      for (const [key, text] of Object.entries(value)) {
+        if (key === "judgmentStatus")
+          assert.ok(fullCopy.includes("Linked to supplied observations"));
+        else assert.ok(fullCopy.includes(text), `copy includes reasoning ${key}`);
+      }
     } else assert.ok(fullCopy.includes(value), `copy includes full ${field}`);
   }
   await results
@@ -360,7 +373,8 @@ try {
     "Lesson goal and language objective",
     "Enter",
   );
-  await openDetailsByKeyboard(page, "Sentence frames and vocabulary", "Space");
+  assert.ok(await results.getByTestId("student-materials").isVisible());
+  await openDetailsByKeyboard(page, "Full teaching support and notes", "Space");
   await openDetailsByKeyboard(page, "Why this support fits", "Enter");
   assert.ok(
     await results
@@ -423,8 +437,8 @@ try {
   );
   assert.equal(stored[0].lesson.title, updatedTitle);
   assert.equal(stored[0].lesson.sentenceFrames.length, 4);
-  await results.getByRole("button", { name: "Print", exact: true }).click();
-  assert.equal(await page.evaluate(() => window.__printed), true);
+  await results.getByRole("button", { name: "Print teacher plan", exact: true }).click();
+  await page.waitForFunction(() => window.__printed === true);
   await page.emulateMedia({ media: "print" });
   const printable = page.locator(".planner-page > .print\\:block");
   assert.ok(await printable.isVisible());
@@ -527,7 +541,7 @@ try {
     .getByTestId("section-results")
     .getByRole("button", { name: "Done", exact: true })
     .click();
-  for (const width of [360, 390, 1440]) {
+  for (const width of [320, 360, 390, 1440]) {
     await generatedPage.setViewportSize({ width, height: 1000 });
     await noOverflow(generatedPage);
   }
@@ -542,6 +556,8 @@ try {
   await screenshotSection(generatedPage, "#lesson-flow", "long-text-390.png");
   const minimal = {
     ...sample,
+    scaffoldSummary: undefined,
+    instructionalReasoning: undefined,
     title: "A plan without optional supports",
     integratedUnitGoal: "",
     languageFunctionObjective: "",
@@ -554,7 +570,7 @@ try {
     teacherNotes: "",
   };
   await generateFixture(minimal);
-  for (const width of [360, 390, 1440]) {
+  for (const width of [320, 360, 390, 1440]) {
     await generatedPage.setViewportSize({ width, height: 1000 });
     await noOverflow(generatedPage);
   }
@@ -577,12 +593,12 @@ try {
   );
   await openDetailsByKeyboard(
     generatedPage,
-    "Sentence frames and vocabulary",
+    "Lesson goal and language objective",
     "Enter",
   );
   assert.ok(
     await generatedPage
-      .getByText("No sentence frames recorded in this plan.")
+      .getByText("Add a frame in Edit plan if students need a language cue.")
       .isVisible(),
   );
   await generatedPage
@@ -609,7 +625,7 @@ try {
   await generateFixture(unrelated);
   assert.equal(await generatedPage.getByTestId("recommended-frame").count(), 0);
   checks.push(
-    "Generated results use the same component and edits auto-save; long paragraphs/unbroken words at all three widths and 200% text; missing optional content; no guessed frame or absent-target jump.",
+    "Generated results use the same component and edits auto-save; long paragraphs/unbroken words at all four widths and 200% text; missing optional content; no guessed frame or absent-target jump.",
   );
 
   const safari = await webkit.launch({ headless: true });
@@ -626,7 +642,15 @@ try {
     "Lesson goal and language objective",
     "Enter",
   );
-  checks.push("WebKit mobile layout and disclosure keyboard smoke check.");
+  await safariSession.page.getByRole("button", { name: "Print student page", exact: true }).press("Enter");
+  await safariSession.page.waitForFunction(() => window.__printed === true);
+  await safariSession.page.emulateMedia({ media: "print" });
+  assert.equal(await safariSession.page.locator(".student-print").isVisible(), true);
+  assert.equal(await safariSession.page.locator(".lesson-print").isVisible(), false);
+  await safariSession.page.emulateMedia({ media: "screen" });
+  await safariSession.page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await safariSession.page.waitForFunction(() => document.querySelector(".planner-page").dataset.printTarget === "teacher");
+  checks.push("WebKit mobile layout, keyboard disclosures, isolated student print mode, and teacher-mode restoration.");
   assert.deepEqual(errors, [], "no page runtime errors");
   await writeFile(
     path.join(output, "verification.json"),

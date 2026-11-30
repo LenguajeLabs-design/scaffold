@@ -26,11 +26,11 @@ import {
   useFirstVisitOnboarding,
 } from "@/components/OnboardingDialog";
 import { DEMO_CODE, useAccessCode } from "@/hooks/use-access-code";
-import { loadAccessConfig } from "@/lib/google-sign-in";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { FeedbackSurveyLink } from "@/components/FeedbackInvitation";
 import { HelpCircle, KeyRound } from "lucide-react";
 import { normalizePagePath, updatePageMetadata } from "@/lib/site-metadata";
+import { loadAccessConfig } from "@/lib/google-sign-in";
 
 const queryClient = new QueryClient({
   defaultOptions: { mutations: { retry: false } },
@@ -40,6 +40,10 @@ const ACCESS_GATE_ENABLED =
 
 const LanguagePreview = import.meta.env.DEV
   ? lazy(() => import("@/pages/LanguagePreview"))
+  : null;
+
+const UnitPlanningPreview = import.meta.env.DEV
+  ? lazy(() => import("@/pages/UnitPlanningPreview"))
   : null;
 
 function ScaffoldMark({ className }: { className?: string }) {
@@ -471,6 +475,18 @@ function Router() {
 }
 
 function App() {
+  if (
+    UnitPlanningPreview &&
+    window.location.pathname ===
+      `${import.meta.env.BASE_URL}unit-planning-preview`
+  ) {
+    return (
+      <Suspense fallback={<p className="p-8">Loading unit preview…</p>}>
+        <UnitPlanningPreview />
+      </Suspense>
+    );
+  }
+
   if (
     LanguagePreview &&
     window.location.pathname === `${import.meta.env.BASE_URL}language-preview`

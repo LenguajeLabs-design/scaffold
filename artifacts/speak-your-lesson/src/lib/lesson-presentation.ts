@@ -42,7 +42,37 @@ export function judgmentLabel(diagnosis: PlanningDiagnosis): string {
     return "Linked to supplied observations; teacher review required.";
   if (diagnosis.judgmentStatus === "provisional")
     return "Provisional; check the barrier.";
-  return "Not recorded in this saved plan. Review against current classroom evidence.";
+  return "Before teaching, check this support against what students can do now.";
+}
+
+/** Show complete sentences from supplied reasons; keep the full notes available for review. */
+export function supportReasons(
+  lesson: LessonPlan,
+  diagnosis: PlanningDiagnosis,
+): string[] {
+  const move = diagnosis.chosenScaffold?.trim() || lesson.scaffoldPlan;
+  const explicit = move.split("\n").flatMap((line) => {
+    const match = line
+      .trim()
+      .match(/^(?:Why(?:\s+[^:]+)?|Por qué(?:\s+[^:]+)?):\s*(.+)$/i);
+    return match ? [line.trim()] : [];
+  });
+  const source = explicit.length ? explicit : [diagnosis.likelyBarrier];
+  if (typeof Intl.Segmenter === "undefined") {
+    return [
+      ...new Set(
+        source.filter((text) => text?.trim()).map((text) => text.trim()),
+      ),
+    ];
+  }
+  const sentences = new Intl.Segmenter(undefined, { granularity: "sentence" });
+  return [
+    ...new Set(
+      source
+        .filter((text) => text?.trim())
+        .map((text) => [...sentences.segment(text.trim())][0].segment.trim()),
+    ),
+  ];
 }
 
 /** Use an existing summary or an explicitly delimited first move; never cut prose by length. */
