@@ -145,7 +145,10 @@ function isSharedPlanSnapshot(value: unknown): value is SharedPlanSnapshot {
 export async function encodeSharedPlan(
   plan: SharedPlanSnapshot,
 ): Promise<string> {
-  const envelope: ShareEnvelope = { version: SHARE_VERSION, plan };
+  const envelope: ShareEnvelope = {
+    version: SHARE_VERSION,
+    plan: { ...plan, unitProfile: plan.unitProfile ?? undefined },
+  };
   const bytes = new TextEncoder().encode(JSON.stringify(envelope));
   const compressed = typeof CompressionStream !== "undefined";
   const encoded = bytesToBase64Url(await compress(bytes));
@@ -170,7 +173,13 @@ export async function decodeSharedPlan(
     ) as Partial<ShareEnvelope>;
 
     if (envelope.version !== SHARE_VERSION) return null;
-    return isSharedPlanSnapshot(envelope.plan) ? envelope.plan : null;
+    // Account responses may represent an absent unit profile as null.
+    // Normalize it for both historical links and the optional frontend field.
+    const plan = envelope.plan && {
+      ...envelope.plan,
+      unitProfile: envelope.plan.unitProfile ?? undefined,
+    };
+    return isSharedPlanSnapshot(plan) ? plan : null;
   } catch {
     return null;
   }
