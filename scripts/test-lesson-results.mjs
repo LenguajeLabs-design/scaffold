@@ -461,7 +461,7 @@ try {
     sample.teacherNotes,
     sample.scaffoldPlan,
     sample.scaffoldFadingPlan,
-    sample.formativeAssessment,
+    sample.instructionalReasoning.evidenceToGather,
   ]) {
     for (const line of value.split("\n").filter((line) => line.trim())) {
       const content = line

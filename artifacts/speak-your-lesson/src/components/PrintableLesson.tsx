@@ -9,6 +9,7 @@ import {
 } from "@/lib/lesson-presentation";
 import {
   printJudgment,
+  fadingListIncludesReadiness,
   splitPrintReasoning,
   printMaterials,
   printStages,
@@ -151,6 +152,11 @@ export function PrintableLesson({
     diagnosis.selectedAlternativeIds.length > 0;
   const alternatives = SCAFFOLD_ALTERNATIVES.filter((option) =>
     diagnosis.selectedAlternativeIds.includes(option.id),
+  );
+  const listenFor =
+    diagnosis.evidenceToGather?.trim() || lesson.formativeAssessment?.trim();
+  const fadingListHasReadiness = fadingListIncludesReadiness(
+    lesson.scaffoldFadingPlan || "",
   );
   return (
     <article
@@ -330,11 +336,9 @@ export function PrintableLesson({
           aria-label="Listen, adjust and notes"
         >
           <h2 className="lesson-print-major">Listen, adjust and notes</h2>
-          {[diagnosis.evidenceToGather, lesson.formativeAssessment].some((v) =>
-            v?.trim(),
-          ) && (
-            <Section title="Listen for · Formative assessment">
-              {body([diagnosis.evidenceToGather, lesson.formativeAssessment])}
+          {listenFor && (
+            <Section title="Listen for">
+              <p>{listenFor.replace(/\s+/g, " ")}</p>
             </Section>
           )}
           {[
@@ -348,6 +352,7 @@ export function PrintableLesson({
             >
               {body([lesson.scaffoldFadingPlan])}
               {diagnosis.fadeWhen &&
+                !fadingListHasReadiness &&
                 !seen.has(normalized(diagnosis.fadeWhen)) && (
                   <div className="lesson-print-cue">
                     <h3>Ready for less support</h3>

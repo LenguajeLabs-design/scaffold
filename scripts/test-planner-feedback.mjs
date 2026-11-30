@@ -234,8 +234,10 @@ try {
   const samplePrint = await samplePage.locator(".lesson-print").innerText();
   assert.ok(!/not recorded/i.test(samplePrint));
   for (const [key, value] of Object.entries(DEMO_LESSON_PLAN.instructionalReasoning)) {
-    if (key !== "judgmentStatus") assert.ok(samplePrint.includes(key === "classroomEvidence" ? value.replace(/^[^:]+:\s*/, "") : value), `sample print: ${key}`);
+    if (key !== "judgmentStatus" && key !== "fadeWhen") assert.ok(samplePrint.includes(key === "classroomEvidence" ? value.replace(/^[^:]+:\s*/, "") : value), `sample print: ${key}`);
   }
+  assert.ok(samplePrint.includes(DEMO_LESSON_PLAN.scaffoldFadingPlan.split("\n")[1].replace(/^\d+\.\s*/, "")), "the fading list retains the readiness condition");
+  assert.ok(!samplePrint.includes("Ready for less support"), "no second readiness cue when the fading list covers it");
   await samplePage.emulateMedia({ media: "screen" });
   await sampleResults.getByTestId("planning-diagnosis").scrollIntoViewIfNeeded();
   await samplePage.screenshot({ path: path.join(screenshots, "sample-why-desktop.png") });

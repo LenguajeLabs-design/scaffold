@@ -28,6 +28,22 @@ export function uniquePrintText(values: (string | undefined)[]) {
   });
 }
 
+/** A listed fade condition takes precedence over the separate readiness cue. */
+export function fadingListIncludesReadiness(text: string) {
+  return text.split("\n").some((line) => {
+    const item = line.match(/^\s*(?:\d+[.)]|[•*\-])\s+(.+)/)?.[1];
+    return (
+      item &&
+      (/^(?:Only\s+)?(?:fade|remove|reduce|withdraw)\b[^.!?]*\b(?:when|once|after)\b/i.test(
+        item,
+      ) ||
+        /^(?:when|once|after)\b[^.!?]*,\s*(?:fade|remove|reduce|withdraw)\b/i.test(
+          item,
+        ))
+    );
+  });
+}
+
 export function splitPrintReasoning(text: string) {
   const support: string[] = [];
   const reasons: string[] = [];

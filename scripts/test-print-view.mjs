@@ -82,6 +82,24 @@ const separated = helpers.splitPrintReasoning(
 );
 assert.ok(!separated.support.includes("continues"));
 assert.ok(separated.reasons[0].includes("This continues the supplied reason."));
+assert.equal(
+  helpers.fadingListIncludesReadiness(sample.scaffoldFadingPlan),
+  true,
+);
+assert.equal(
+  helpers.fadingListIncludesReadiness(
+    "1. Offer a frame.\n2. Remove it gradually.",
+  ),
+  false,
+  "keep a separate readiness cue when the list has no condition",
+);
+assert.equal(
+  helpers.fadingListIncludesReadiness(
+    "1. Do not fade when students still need the frame.",
+  ),
+  false,
+  "a warning is not a readiness condition",
+);
 const timingBundle = await build({
   entryPoints: [
     path.join(root, "artifacts/speak-your-lesson/src/lib/lesson-timing.ts"),
@@ -443,9 +461,41 @@ try {
       assert.equal(
         await page
           .locator(".lesson-print h2")
-          .filter({ hasText: "Listen for · Formative assessment" })
+          .filter({ hasText: /^Listen for$/ })
           .count(),
         1,
+      );
+      const listen = page
+        .locator(".lesson-print-section")
+        .filter({
+          has: page.getByRole("heading", { name: "Listen for", exact: true }),
+        });
+      assert.equal(
+        await listen.locator("p").count(),
+        1,
+        "one listening paragraph",
+      );
+      assert.equal(
+        await listen.locator("p").innerText(),
+        sample.instructionalReasoning.evidenceToGather,
+      );
+      assert.ok(
+        !printed.includes(sample.formativeAssessment),
+        "formative assessment is only a fallback",
+      );
+      assert.ok(
+        !printed.includes("Ready for less support"),
+        "the fading list already provides the readiness cue",
+      );
+      assert.ok(
+        !printed.includes(sample.instructionalReasoning.fadeWhen),
+        "no duplicate readiness paragraph",
+      );
+      assert.ok(
+        printed.includes(
+          sample.scaffoldFadingPlan.split("\n")[1].replace(/^\d+\.\s*/, ""),
+        ),
+        "the listed readiness condition remains",
       );
       assert.ok(printed.includes("50 minutes"));
       assert.ok(printed.includes("Steps add up to 45 of 50 min"));
@@ -675,6 +725,49 @@ try {
   assert.equal(await page.locator(".lesson-print-reasoning").count(), 1);
   await pdf("sample-with-reasoning");
   await reset();
+  const fallback = {
+    ...writing,
+    title: "Fictional listening and fading fallback",
+    formativeAssessment:
+      "Check whether students connect their interpretation to a detail.\n\nAsk them to explain their choice.",
+    scaffoldFadingPlan: "1. Offer a short frame.\n2. Remove parts gradually.",
+    instructionalReasoning: {
+      ...writing.instructionalReasoning,
+      evidenceToGather: " \n ",
+      fadeWhen:
+        "Remove the frame when students explain their own interpretation using a detail without prompting.",
+    },
+  };
+  await openFixture(fallback);
+  await teacher();
+  const fallbackListen = page
+    .locator(".lesson-print-section")
+    .filter({
+      has: page.getByRole("heading", { name: "Listen for", exact: true }),
+    });
+  assert.equal(
+    await fallbackListen.locator("p").count(),
+    1,
+    "multiline fallback assessment becomes one paragraph",
+  );
+  assert.equal(
+    await fallbackListen.locator("p").innerText(),
+    fallback.formativeAssessment.replace(/\s+/g, " "),
+  );
+  assert.equal(
+    await page
+      .locator(".lesson-print")
+      .getByRole("heading", { name: "Ready for less support", exact: true })
+      .count(),
+    1,
+    "retain the readiness cue when the list does not cover it",
+  );
+  assert.ok(
+    (await page.locator(".lesson-print").innerText()).includes(
+      fallback.instructionalReasoning.fadeWhen,
+    ),
+  );
+  await reset();
   const long = {
     ...writing,
     title: "Fictional long lesson flow",
@@ -709,7 +802,7 @@ try {
           "name/date, goal-based checklist, frame writing lines and three own-sentence lines",
           "optional reasoning default off",
           "deduplicated classroom notes and one fading section",
-          "merged listening and assessment",
+          "one listening paragraph with assessment fallback; no second readiness cue when the fading list covers it",
           "editable timings print and persist as entered despite a mismatch; Fit adjusts only the main activity; blank length prints no schedule",
           "long flow retained with real page counters",
         ],

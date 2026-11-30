@@ -319,9 +319,10 @@ try {
   assert.equal(await printRoot.locator(".lesson-print-review").count(), 0);
   const printed = (await printRoot.textContent()).replace(/\s+/g, " ");
   const resolved = { ...writing, contentObjective: proposal };
-  for (const value of Object.values(resolved).filter(
-    (value) => typeof value === "string",
+  for (const [key, value] of Object.entries(resolved).filter(
+    ([, value]) => typeof value === "string",
   )) {
+    if (key === "formativeAssessment" && resolved.instructionalReasoning?.evidenceToGather?.trim()) continue;
     if (!value.trim()) continue;
     for (const line of value.split("\n").filter((line) => line.trim())) {
       const content = line
