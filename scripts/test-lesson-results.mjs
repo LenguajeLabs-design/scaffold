@@ -438,6 +438,8 @@ try {
   assert.equal(stored[0].lesson.title, updatedTitle);
   assert.equal(stored[0].lesson.sentenceFrames.length, 4);
   await results.getByRole("button", { name: "Print teacher plan", exact: true }).click();
+  await page.getByRole("dialog").getByRole("checkbox", { name: "Include reasoning", exact: true }).check();
+  await page.getByRole("dialog").getByRole("button", { name: "Print teacher plan", exact: true }).click();
   await page.waitForFunction(() => window.__printed === true);
   await page.emulateMedia({ media: "print" });
   const printable = page.locator(".planner-page > .print\\:block");
@@ -459,7 +461,7 @@ try {
     sample.teacherNotes,
     sample.scaffoldPlan,
     sample.scaffoldFadingPlan,
-    sample.formativeAssessment,
+    sample.instructionalReasoning.evidenceToGather,
   ]) {
     for (const line of value.split("\n").filter((line) => line.trim())) {
       const content = line

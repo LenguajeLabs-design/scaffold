@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   WandSparkles,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -89,20 +89,27 @@ export function OnboardingDialog({
   onOpenChange,
   onStart,
 }: OnboardingDialogProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bottom-3 left-3 right-3 top-auto flex max-h-[calc(100vh-1.5rem)] w-auto max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-[1.75rem] border-white/85 bg-card p-0 shadow-[0_32px_100px_rgba(15,45,74,0.28)] sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-1/2 sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2">
+      <DialogContent
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          heading.current?.focus();
+        }}
+        className="bottom-[12px] left-[12px] right-[12px] top-auto flex max-h-[calc(100dvh-24px)] w-auto max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-[1.75rem] border-white/85 bg-card p-0 shadow-[0_32px_100px_rgba(15,45,74,0.28)] sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-1/2 sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2"
+      >
         <div
           className="h-1.5 bg-gradient-to-r from-[var(--brand-teal)] via-[var(--brand-blue)] to-[var(--brand-sun)]"
           aria-hidden="true"
         />
-        <div className="relative shrink-0 overflow-hidden border-b border-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(232,247,250,0.54))] px-5 pb-4 pt-4 sm:px-8 sm:pb-5 sm:pt-5">
+        <div className="relative shrink-0 overflow-hidden border-b border-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(232,247,250,0.54))] px-[16px] pb-4 pt-4 sm:px-8 sm:pb-5 sm:pt-5">
           <div className="mb-3 flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-[1.1rem] bg-white text-primary shadow-[0_14px_34px_rgba(15,45,74,0.12)] ring-1 ring-[var(--brand-blue)]/15">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+              <div className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[1.1rem] bg-white text-primary shadow-[0_14px_34px_rgba(15,45,74,0.12)] ring-1 ring-[var(--brand-blue)]/15">
                 <ScaffoldMark />
               </div>
-              <div>
+              <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-teal-strong)]">
                   Guided lesson planning
                 </p>
@@ -116,8 +123,12 @@ export function OnboardingDialog({
               First visit
             </span>
           </div>
-          <DialogHeader className="relative pr-7 text-left">
-            <DialogTitle className="max-w-lg text-[1.6rem] font-semibold leading-tight text-[var(--brand-indigo)] sm:text-[1.9rem]">
+          <DialogHeader className="relative text-left">
+            <DialogTitle
+              ref={heading}
+              tabIndex={-1}
+              className="max-w-lg pr-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--scaffold-accent)] text-[1.6rem] font-semibold leading-tight text-[var(--brand-indigo)] sm:text-[1.9rem]"
+            >
               Welcome to Scaffold
             </DialogTitle>
             <DialogDescription className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -143,7 +154,7 @@ export function OnboardingDialog({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3 sm:px-8 sm:py-4">
+        <div className="shrink-0 px-[16px] py-3 sm:px-8 sm:py-4">
           <ol className="relative space-y-2 before:absolute before:bottom-7 before:left-4.5 before:top-7 before:w-px before:bg-border">
             {steps.map((step, index) => {
               const Icon = step.icon;
@@ -173,14 +184,16 @@ export function OnboardingDialog({
           </ol>
         </div>
 
-        <div className="shrink-0 border-t border-border/70 bg-card px-5 py-3 sm:px-8">
+        <div className="shrink-0 border-t border-border/70 bg-card px-[16px] py-3 sm:px-8">
           <Button
             type="button"
-            className="h-11 w-full text-sm font-semibold shadow-[0_14px_30px_rgba(15,45,74,0.18)]"
+            className="h-auto min-h-11 w-full whitespace-normal px-3 sm:px-5 text-sm font-semibold shadow-[0_14px_30px_rgba(15,45,74,0.18)]"
             onClick={onStart}
             data-testid="button-start-first-lesson"
           >
-            {isSampleMode ? "Try the sample plan" : "Plan a lesson with Scaffold"}
+            {isSampleMode
+              ? "Try the sample plan"
+              : "Plan a lesson with Scaffold"}
           </Button>
           <p className="mt-1.5 text-center text-[11px] leading-relaxed text-muted-foreground">
             {isSampleMode ? "Sample mode. " : ""}No student names. Every

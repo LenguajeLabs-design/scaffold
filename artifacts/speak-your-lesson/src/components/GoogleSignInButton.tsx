@@ -103,6 +103,7 @@ export function GoogleSignInButton({
       )}
       <div
         ref={button}
+        role="group"
         aria-label={label}
         className={loading ? "h-0 overflow-hidden" : "min-h-10 max-w-full"}
       />

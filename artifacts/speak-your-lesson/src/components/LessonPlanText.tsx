@@ -19,7 +19,7 @@ function parse(raw: string): Line {
 
 function Inline({ text }: { text: string }) {
   const label = text.match(
-    /^((?:Teacher move|Student move|Student ownership|Teacher look-fors|Setup|Debrief|Share|Directions|Success criteria|Content|Language|Independence|Option [A-Z])(?:\s*\([^\n:]*\))?):\s+(.+)$/i,
+    /^((?:Say|Teacher says|Partner says|Teacher move|Student move|Student ownership|Teacher look-fors|Setup|Debrief|Share|Directions|Success criteria|Content|Language|Independence|Option [A-Z])(?:\s*\([^\n:]*\))?):\s+(.+)$/i,
   );
   return label ? (
     <>
@@ -36,9 +36,9 @@ export function LessonPlanText({
   headingLevel = 5,
 }: {
   text: string;
-  headingLevel?: 4 | 5;
+  headingLevel?: 3 | 4 | 5;
 }) {
-  const Heading = headingLevel === 4 ? "h4" : "h5";
+  const Heading = ({ 3: "h3", 4: "h4", 5: "h5" } as const)[headingLevel];
   const blocks = text.split(/\n\s*\n/).filter((block) => block.trim());
   return (
     <div className="lesson-plan-text">
@@ -80,7 +80,11 @@ export function LessonPlanText({
                     <li
                       key={n}
                       value={item.number}
-                      className={item.text.endsWith(":") ? "lesson-plan-lead-in" : undefined}
+                      className={
+                        item.text.endsWith(":")
+                          ? "lesson-plan-lead-in"
+                          : undefined
+                      }
                     >
                       <Inline text={item.text} />
                     </li>
@@ -98,7 +102,14 @@ export function LessonPlanText({
             );
           } else
             nodes.push(
-              <p key={i}>
+              <p
+                key={i}
+                className={
+                  /^(?:Say|Teacher says|Partner says):/i.test(line.text)
+                    ? "lesson-plan-say"
+                    : undefined
+                }
+              >
                 <Inline text={line.text} />
               </p>,
             );

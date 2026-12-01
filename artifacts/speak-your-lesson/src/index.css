@@ -1071,6 +1071,63 @@
 }
 
 /* Paste → Check → Print: shared app presentation. */
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  max-width: calc(100% - 1rem);
+  padding: 0.75rem 1rem;
+  color: var(--scaffold-white);
+  background: var(--scaffold-primary);
+  border-radius: 0.5rem;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 3px solid var(--scaffold-accent);
+  outline-offset: 3px;
+}
+.app-nav :is(a, button):focus-visible,
+.landing-page a:focus-visible,
+[role="option"]:focus-visible,
+[role="menuitem"]:focus-visible {
+  outline: 3px solid var(--scaffold-accent);
+  outline-offset: 3px;
+}
+[role="option"]:focus-visible,
+[role="menuitem"]:focus-visible {
+  outline-offset: -3px;
+}
+.landing-page main {
+  overflow-wrap: anywhere;
+}
+.landing-page .grid > * {
+  min-width: 0;
+}
+.landing-page button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 639px) {
+  .landing-page button {
+    height: auto;
+    min-height: 2.75rem;
+  }
+}
+@media (max-width: 479px) {
+  .lesson-library-open {
+    padding-inline: 12px;
+  }
+  .lesson-library-open > svg {
+    display: none;
+  }
+  .lesson-library-title {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
 .planner-kicker {
   color: var(--scaffold-kicker);
   font-size: 0.78rem;

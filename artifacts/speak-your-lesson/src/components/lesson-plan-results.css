@@ -729,3 +729,44 @@
   color: var(--scaffold-flow-ink);
   background: var(--scaffold-flow);
 }
+
+.lesson-result-print-tip {
+  font-size: 0.8rem;
+  color: var(--scaffold-muted);
+  line-height: 1.6;
+  margin-top: 0.7rem;
+}
+
+.lesson-result-timing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--scaffold-control-line);
+  border-radius: 12px;
+  background: var(--scaffold-white);
+}
+.lesson-result-timing label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.lesson-result-timing label span {
+  font-weight: 400;
+  color: var(--scaffold-muted);
+}
+.lesson-result-timing p {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--scaffold-muted);
+}
+
+@media (max-width: 479px) {
+  .lesson-result-timing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson-result-timing input {
+    max-width: 9rem;
+  }
+}

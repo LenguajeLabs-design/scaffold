@@ -1,4 +1,5 @@
 import type { LessonPlan } from "@workspace/api-client-react";
+import { readLessonTiming, type LessonTiming } from "./lesson-timing";
 import type { PlanningDiagnosis } from "@/lib/planning-diagnosis";
 
 const SHARE_VERSION = 1;
@@ -11,6 +12,7 @@ export interface SharedPlanSnapshot {
   topic: string;
   unitProfile?: string;
   planningDiagnosis?: PlanningDiagnosis;
+  lessonTiming?: LessonTiming;
 }
 
 interface ShareEnvelope {
@@ -22,7 +24,9 @@ function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = "";
   const chunkSize = 8192;
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+    binary += String.fromCharCode(
+      ...bytes.subarray(offset, offset + chunkSize),
+    );
   }
   return btoa(binary)
     .replace(/\+/g, "-")
@@ -66,7 +70,9 @@ async function decompress(
 }
 
 function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === "string");
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === "string")
+  );
 }
 
 function isPlanningDiagnosis(value: unknown): value is PlanningDiagnosis {
@@ -81,8 +87,15 @@ function isPlanningDiagnosis(value: unknown): value is PlanningDiagnosis {
     (diagnosis.judgmentStatus === undefined ||
       diagnosis.judgmentStatus === "supported" ||
       diagnosis.judgmentStatus === "provisional") &&
-    ["classroomEvidence", "evidenceToGather", "studentOwnedWork", "fadeWhen", "changeOrIncreaseWhen"].every(
-      (field) => diagnosis[field] === undefined || typeof diagnosis[field] === "string",
+    [
+      "classroomEvidence",
+      "evidenceToGather",
+      "studentOwnedWork",
+      "fadeWhen",
+      "changeOrIncreaseWhen",
+    ].every(
+      (field) =>
+        diagnosis[field] === undefined || typeof diagnosis[field] === "string",
     )
   );
 }
@@ -112,8 +125,10 @@ function isLessonPlan(value: unknown): value is LessonPlan {
     isStringArray(lesson.keyVocabulary) &&
     isStringArray(lesson.sentenceFrames) &&
     isStringArray(lesson.sourcesUsed) &&
-    (lesson.scaffoldSummary === undefined || typeof lesson.scaffoldSummary === "string") &&
-    (lesson.instructionalReasoning === undefined || isInstructionalReasoning(lesson.instructionalReasoning))
+    (lesson.scaffoldSummary === undefined ||
+      typeof lesson.scaffoldSummary === "string") &&
+    (lesson.instructionalReasoning === undefined ||
+      isInstructionalReasoning(lesson.instructionalReasoning))
   );
 }
 
@@ -121,10 +136,16 @@ function isInstructionalReasoning(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
   const reasoning = value as Record<string, unknown>;
   return (
-    (reasoning.judgmentStatus === "supported" || reasoning.judgmentStatus === "provisional") &&
-    ["classroomEvidence", "likelyBarrier", "evidenceToGather", "studentOwnedWork", "fadeWhen", "changeOrIncreaseWhen"].every(
-      (field) => typeof reasoning[field] === "string",
-    )
+    (reasoning.judgmentStatus === "supported" ||
+      reasoning.judgmentStatus === "provisional") &&
+    [
+      "classroomEvidence",
+      "likelyBarrier",
+      "evidenceToGather",
+      "studentOwnedWork",
+      "fadeWhen",
+      "changeOrIncreaseWhen",
+    ].every((field) => typeof reasoning[field] === "string")
   );
 }
 
@@ -134,7 +155,8 @@ function isSharedPlanSnapshot(value: unknown): value is SharedPlanSnapshot {
   return (
     isLessonPlan(plan.lesson) &&
     typeof plan.gradeLevel === "string" &&
-    (typeof plan.languageSupportLevel === "string" || typeof (plan as Record<string, unknown>).widaBand === "string") &&
+    (typeof plan.languageSupportLevel === "string" ||
+      typeof (plan as Record<string, unknown>).widaBand === "string") &&
     typeof plan.topic === "string" &&
     (plan.unitProfile === undefined || typeof plan.unitProfile === "string") &&
     (plan.planningDiagnosis === undefined ||
@@ -147,7 +169,11 @@ export async function encodeSharedPlan(
 ): Promise<string> {
   const envelope: ShareEnvelope = {
     version: SHARE_VERSION,
-    plan: { ...plan, unitProfile: plan.unitProfile ?? undefined },
+    plan: {
+      ...plan,
+      unitProfile: plan.unitProfile ?? undefined,
+      lessonTiming: readLessonTiming(plan.lessonTiming, plan.lesson),
+    },
   };
   const bytes = new TextEncoder().encode(JSON.stringify(envelope));
   const compressed = typeof CompressionStream !== "undefined";
@@ -178,6 +204,10 @@ export async function decodeSharedPlan(
     const plan = envelope.plan && {
       ...envelope.plan,
       unitProfile: envelope.plan.unitProfile ?? undefined,
+      lessonTiming: readLessonTiming(
+        envelope.plan.lessonTiming,
+        envelope.plan.lesson,
+      ),
     };
     return isSharedPlanSnapshot(plan) ? plan : null;
   } catch {

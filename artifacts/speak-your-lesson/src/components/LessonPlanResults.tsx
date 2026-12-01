@@ -15,6 +15,8 @@ import {
   Share2,
   UserRoundPlus,
 } from "lucide-react";
+import { readLessonTiming, suggestLessonTiming, type LessonTiming } from "@/lib/lesson-timing";
+import { printStages } from "@/lib/lesson-print-presentation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,6 +66,7 @@ function SupportingDetail({
 
 export function LessonPlanResults({
   displayed,
+  onUpdateTiming,
   diagnosis,
   isDemo,
   isSharedPlan,
@@ -82,6 +85,7 @@ export function LessonPlanResults({
   rationale,
 }: {
   displayed: SharedPlanSnapshot;
+  onUpdateTiming: (timing?: LessonTiming) => void;
   diagnosis: PlanningDiagnosis;
   isDemo: boolean;
   isSharedPlan: boolean;
@@ -93,20 +97,30 @@ export function LessonPlanResults({
   onUpdateLesson: (changes: Partial<LessonPlan>) => void;
   onToggleEditing: () => void;
   onShare: () => void;
-  onPrint: () => void;
+  onPrint: (trigger: HTMLButtonElement) => void;
   onPrintStudent: () => void;
   onNewPlan: () => void;
   onSaveSharedCopy: () => void;
   rationale: ReactNode;
 }) {
   const { lesson } = displayed;
+  const timing = readLessonTiming(displayed.lessonTiming, lesson);
+  const [lengthDraft, setLengthDraft] = useState(timing ? String(timing.lessonLength) : "");
+  useEffect(() => { setLengthDraft(readLessonTiming(displayed.lessonTiming, lesson)?.lessonLength.toString() || ""); }, [lesson]);
+  const validLength = !lengthDraft || (/^\d+$/.test(lengthDraft) && Number(lengthDraft) >= 1 && Number(lengthDraft) <= 1440);
   const actionsSlot = useRef<HTMLDivElement>(null);
   const lessonHeading = useRef<HTMLHeadingElement>(null);
   const objectiveEditor = useRef<HTMLTextAreaElement>(null);
   const focusObjectiveAfterEditing = useRef(false);
   const [actionsDocked, setActionsDocked] = useState(false);
   useEffect(() => {
-    lessonHeading.current?.focus({ preventScroll: true });
+    const heading = lessonHeading.current;
+    const results = heading?.closest(".lesson-results");
+    // Do not steal focus if a teacher has already used a newly shown control.
+    if (!results?.contains(document.activeElement) &&
+        !document.querySelector('[role="dialog"],[role="alertdialog"]')) {
+      heading?.focus({ preventScroll: true });
+    }
   }, []);
   useEffect(() => {
     if (isEditing && focusObjectiveAfterEditing.current) {
@@ -121,9 +135,22 @@ export function LessonPlanResults({
     let scheduled = 0;
     const measure = () => {
       scheduled = 0;
+      const footer = document.querySelector("footer");
+      const active = document.activeElement;
+      const focusedResult = active instanceof HTMLElement &&
+        results.contains(active) && !slot.contains(active)
+          ? active.getBoundingClientRect()
+          : null;
+      // A toolbar appearing on focus must not intercept the pending click.
+      const toolbarHeight = slot.firstElementChild?.getBoundingClientRect().height || 0;
+      const wouldCoverFocus = focusedResult &&
+        focusedResult.bottom > window.innerHeight - toolbarHeight - 24 &&
+        focusedResult.top < window.innerHeight;
       setActionsDocked(
         slot.getBoundingClientRect().bottom < 0 &&
-          results.getBoundingClientRect().bottom > 160,
+          results.getBoundingClientRect().bottom > 160 &&
+          !wouldCoverFocus &&
+          (!footer || footer.getBoundingClientRect().top >= window.innerHeight),
       );
     };
     const schedule = () => {
@@ -132,11 +159,15 @@ export function LessonPlanResults({
     measure();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    window.addEventListener("focusin", measure);
+    window.addEventListener("focusout", schedule);
     const resizeObserver = new ResizeObserver(schedule);
     resizeObserver.observe(results);
     return () => {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      window.removeEventListener("focusin", measure);
+      window.removeEventListener("focusout", schedule);
       window.cancelAnimationFrame(scheduled);
       resizeObserver.disconnect();
     };
@@ -325,11 +356,23 @@ export function LessonPlanResults({
           <Button type="button" variant="outline" onClick={onShare}>
             <Share2 size={16} aria-hidden="true" /> Share
           </Button>
-          <Button type="button" variant="outline" onClick={onPrint}>
+          <Button type="button" variant="outline" onClick={(event) => onPrint(event.currentTarget)}>
             <Printer size={16} aria-hidden="true" /> Print teacher plan
           </Button>
         </div>
       </div>
+
+      {printStages.some(({key}) => lesson[key]?.trim()) && <div className="lesson-result-timing">
+        <label htmlFor="lesson-length">Lesson length <span>(minutes, optional)</span></label>
+        <Input id="lesson-length" type="number" min="1" max="1440" step="1" inputMode="numeric" value={lengthDraft} aria-invalid={!validLength} aria-describedby="lesson-length-help" onChange={(event) => {
+          const value = event.target.value;
+          setLengthDraft(value);
+          if (!value) onUpdateTiming(undefined);
+          else if (/^\d+$/.test(value) && Number(value)>=1 && Number(value)<=1440) onUpdateTiming(suggestLessonTiming(Number(value), lesson));
+          else onUpdateTiming(undefined);
+        }} />
+        <p id="lesson-length-help">{validLength ? "Leave blank to print no schedule. Add a length to suggest step times, then adjust them in Print. Times are saved with this plan in this browser." : "Enter whole minutes from 1 to 1440, or leave blank."}</p>
+      </div>}
 
       {isEditing && (
         <p role="status" className="lesson-result-edit-notice">
@@ -437,6 +480,8 @@ export function LessonPlanResults({
           )}
         </div>
       </section>
+
+      <p className="lesson-result-print-tip">Print tip: turn off your browser’s <strong>Headers and footers</strong> to remove automatic dates and web addresses.</p>
 
       {mismatch && (
         <aside

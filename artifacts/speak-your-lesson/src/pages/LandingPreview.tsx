@@ -91,9 +91,10 @@ export default function LandingPreview({
   onStartFromMaterials,
 }: LandingPreviewProps) {
   return (
-    <div className="min-h-screen bg-[#fbfaf7] text-[var(--brand-indigo)]">
+    <div className="landing-page min-h-screen bg-[#fbfaf7] text-[var(--brand-indigo)]">
+      <a className="skip-link" href="#top">Skip to content</a>
       <header className="sticky top-0 z-50 border-b border-[var(--brand-indigo)]/8 bg-[#fbfaf7]/92 backdrop-blur-xl">
-        <div className="mx-auto flex h-[4.75rem] w-full max-w-[90rem] items-center justify-between px-5 sm:px-8 lg:px-12">
+        <div className="mx-auto flex min-h-[4.75rem] w-full max-w-[90rem] flex-wrap items-center justify-between gap-2 px-5 py-2 sm:px-8 lg:px-12">
           <a
             href="#top"
             className="flex min-h-11 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -134,7 +135,7 @@ export default function LandingPreview({
         </div>
       </header>
 
-      <main id="top">
+      <main id="top" tabIndex={-1}>
         <section className="relative overflow-hidden border-b border-[var(--brand-indigo)]/8">
           <div className="landing-dot-field absolute inset-0" aria-hidden="true" />
           <div className="relative mx-auto grid min-h-[calc(100vh-4.75rem)] w-full max-w-[90rem] items-center gap-10 px-5 py-14 sm:gap-12 sm:px-8 sm:py-20 lg:grid-cols-2 lg:px-12 lg:py-16">
@@ -278,7 +279,7 @@ export default function LandingPreview({
                 const Icon = step.icon;
                 return (
                   <li key={step.number} className="grid gap-5 py-8 sm:grid-cols-[5rem_minmax(0,0.85fr)_minmax(0,1.15fr)] sm:items-center sm:py-10">
-                    <span className="text-sm font-semibold tracking-[0.15em] text-[var(--brand-indigo)]/38">
+                    <span className="text-sm font-semibold tracking-[0.15em] text-muted-foreground">
                       N° {step.number}
                     </span>
                     <div className="flex items-center gap-4">
@@ -377,7 +378,7 @@ export default function LandingPreview({
                       ["Language demand", "Connect action, interpretation, and evidence"],
                     ].map(([label, value]) => (
                       <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.07] p-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-white/48">{label}</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-white/65">{label}</p>
                         <p className="mt-1.5 text-sm leading-5 text-white/86">{value}</p>
                       </div>
                     ))}

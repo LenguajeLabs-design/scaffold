@@ -297,6 +297,17 @@ try {
     .locator("#lesson-flow")
     .evaluate((node) => node.scrollIntoView({ block: "start" }));
   await page.screenshot({ path: path.join(output, "writing-flow-mobile.png") });
+  await results.getByRole("button", { name: "Print teacher plan", exact: true }).click();
+  assert.equal(await page.getByRole("dialog").getByRole("checkbox", { name: "Include reasoning", exact: true }).isChecked(), false);
+  await page.getByRole("dialog").getByRole("button", { name: "Print teacher plan", exact: true }).click();
+  await page.emulateMedia({ media: "print" });
+  const defaultPdf = await page.pdf({ path: path.join(output, "writing-plan-default.pdf"), preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false });
+  assert.ok((defaultPdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length <= 3, "the existing longer writing fixture fits three teacher pages by default");
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await results.getByRole("button", { name: "Print teacher plan", exact: true }).click();
+  await page.getByRole("dialog").getByRole("checkbox", { name: "Include reasoning", exact: true }).check();
+  await page.getByRole("dialog").getByRole("button", { name: "Print teacher plan", exact: true }).click();
   await page.emulateMedia({ media: "print" });
   const printRoot = page.locator(".lesson-print");
   assert.ok(await printRoot.isVisible());
@@ -308,13 +319,16 @@ try {
   assert.equal(await printRoot.locator(".lesson-print-review").count(), 0);
   const printed = (await printRoot.textContent()).replace(/\s+/g, " ");
   const resolved = { ...writing, contentObjective: proposal };
-  for (const value of Object.values(resolved).filter(
-    (value) => typeof value === "string",
+  for (const [key, value] of Object.entries(resolved).filter(
+    ([, value]) => typeof value === "string",
   )) {
+    if (key === "formativeAssessment" && resolved.instructionalReasoning?.evidenceToGather?.trim()) continue;
     if (!value.trim()) continue;
     for (const line of value.split("\n").filter((line) => line.trim())) {
       const content = line
         .replace(/^\s*(?:[•*\-]|\d+\.)\s+/, "")
+        .replace(/^Student ownership:\s*/i, "")
+        .replace(/\s*\(\s*\d+(?:\s*[–—-]\s*\d+)?\s*(?:minutes?|mins?)\s*\)/gi, "")
         .replace(/\s+/g, " ")
         .trim();
       assert.ok(

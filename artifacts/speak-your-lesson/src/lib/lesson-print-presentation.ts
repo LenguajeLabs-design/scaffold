@@ -1,0 +1,149 @@
+import type { LessonPlan } from "@workspace/api-client-react";
+
+export const printStages = [
+  { key: "warmUp", label: "Warm-up" },
+  { key: "mainActivity", label: "Main activity" },
+  { key: "speakingActivity", label: "Speaking activity" },
+  { key: "exitTicket", label: "Exit ticket" },
+] as const;
+export type PrintStageKey = (typeof printStages)[number]["key"];
+export type PrintTimings = Partial<Record<PrintStageKey, string>>;
+
+export function printJudgment(status?: string) {
+  if (status === "supported")
+    return "Based on your observations. Check that it fits your class.";
+  if (status === "provisional")
+    return "A starting suggestion. Check what students can do first.";
+  return "Check this support against what students can do now.";
+}
+
+/** Exact supplied wording only: no semantic merging or guessed importance. */
+export function uniquePrintText(values: (string | undefined)[]) {
+  const seen = new Set<string>();
+  return values.filter((value): value is string => {
+    const key = value?.trim().replace(/\s+/g, " ");
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** A listed fade condition takes precedence over the separate readiness cue. */
+export function fadingListIncludesReadiness(text: string) {
+  return text.split("\n").some((line) => {
+    const item = line.match(/^\s*(?:\d+[.)]|[•*\-])\s+(.+)/)?.[1];
+    return (
+      item &&
+      (/^(?:Only\s+)?(?:fade|remove|reduce|withdraw)\b[^.!?]*\b(?:when|once|after)\b/i.test(
+        item,
+      ) ||
+        /^(?:when|once|after)\b[^.!?]*,\s*(?:fade|remove|reduce|withdraw)\b/i.test(
+          item,
+        ))
+    );
+  });
+}
+
+export function splitPrintReasoning(text: string) {
+  const support: string[] = [];
+  const reasons: string[] = [];
+  for (const block of text.split(/\n\s*\n/)) {
+    let reason = "";
+    for (const line of block.split("\n")) {
+      if (/^\s*(?:Why(?:\s+[^:]+)?|Por qué(?:\s+[^:]+)?):/i.test(line)) {
+        if (reason) reasons.push(reason);
+        reason = line;
+      } else if (
+        reason &&
+        !/^\s*(?:Teacher move|Student move|Student ownership):/i.test(line)
+      ) {
+        reason += "\n" + line;
+      } else {
+        if (reason) {
+          reasons.push(reason);
+          reason = "";
+        }
+        support.push(line);
+      }
+    }
+    if (reason) reasons.push(reason);
+    support.push("");
+  }
+  return { support: support.join("\n").trim(), reasons };
+}
+
+export function withoutPrintReasons(text: string) {
+  return splitPrintReasoning(text).support;
+}
+
+/** Extract only an explicit materials label and its immediately following bullets. */
+export function printMaterials(notes: string) {
+  const lines = notes.split("\n");
+  const start = lines.findIndex((line) =>
+    /^\s*Materials(?: needed)?:/i.test(line),
+  );
+  if (start < 0) return { materials: "", notes };
+  let end = start + 1;
+  while (end < lines.length && /^\s*[•*\-]\s+/.test(lines[end])) end++;
+  const materials = lines
+    .slice(start, end)
+    .join("\n")
+    .replace(/^\s*Materials(?: needed)?:\s*/i, "")
+    .trim();
+  return materials
+    ? {
+        materials,
+        notes: [...lines.slice(0, start), ...lines.slice(end)]
+          .join("\n")
+          .trim(),
+      }
+    : { materials: "", notes };
+}
+
+export function studentPrintPrompts(lesson: LessonPlan) {
+  const goal = lesson.contentObjective.trim();
+  // Narrow, explicit matches to the goal; titles/book names never establish a task.
+  if (
+    /character/i.test(goal) &&
+    /actions?/i.test(goal) &&
+    /reveal|show/i.test(goal) &&
+    /evidence|detail|text/i.test(goal)
+  ) {
+    return {
+      title: "What does the character’s action show?",
+      checklist: [
+        "Name the action.",
+        "Say what it reveals.",
+        "Give a detail from the text.",
+      ],
+    };
+  }
+  if (
+    /introduction/i.test(goal) &&
+    /conclusion/i.test(goal) &&
+    /(?:\b(?:will|can|and|then|to|students?)\s+(?:draft|write)\b|^(?:draft|write)\b)/i.test(
+      goal,
+    ) &&
+    !/\b(?:not|never|without)\s+(?:fully\s+)?(?:draft|write)\b/i.test(goal)
+  ) {
+    return {
+      title: "My introduction and conclusion",
+      checklist: [
+        "Write my introduction.",
+        "Write my conclusion.",
+        "Check that both express my main idea.",
+      ],
+    };
+  }
+  const task = goal.replace(/^students?\s+(?:will\s+|can\s+)?/i, "");
+  return {
+    title: task
+      ? task.charAt(0).toLocaleUpperCase() + task.slice(1).replace(/\.$/, "")
+      : "My ideas, in my own words",
+    checklist: [
+      "Use a frame if it helps.",
+      "Choose words that express my idea.",
+      "Read my sentence and check the meaning.",
+    ],
+  };
+}
