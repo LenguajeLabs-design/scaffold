@@ -136,9 +136,20 @@ export function LessonPlanResults({
     const measure = () => {
       scheduled = 0;
       const footer = document.querySelector("footer");
+      const active = document.activeElement;
+      const focusedResult = active instanceof HTMLElement &&
+        results.contains(active) && !slot.contains(active)
+          ? active.getBoundingClientRect()
+          : null;
+      // A toolbar appearing on focus must not intercept the pending click.
+      const toolbarHeight = slot.firstElementChild?.getBoundingClientRect().height || 0;
+      const wouldCoverFocus = focusedResult &&
+        focusedResult.bottom > window.innerHeight - toolbarHeight - 24 &&
+        focusedResult.top < window.innerHeight;
       setActionsDocked(
         slot.getBoundingClientRect().bottom < 0 &&
           results.getBoundingClientRect().bottom > 160 &&
+          !wouldCoverFocus &&
           (!footer || footer.getBoundingClientRect().top >= window.innerHeight),
       );
     };
@@ -149,12 +160,14 @@ export function LessonPlanResults({
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     window.addEventListener("focusin", measure);
+    window.addEventListener("focusout", schedule);
     const resizeObserver = new ResizeObserver(schedule);
     resizeObserver.observe(results);
     return () => {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("focusin", measure);
+      window.removeEventListener("focusout", schedule);
       window.cancelAnimationFrame(scheduled);
       resizeObserver.disconnect();
     };

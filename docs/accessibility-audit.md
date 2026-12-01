@@ -17,6 +17,7 @@ The review covers the homepage, planner, plan results, teacher/student print vie
 - Made Lesson focus genuinely optional in the client. A blank focus is derived from the supplied notes before sending the existing request shape. The required notes field receives validation focus and retains both its guidance and error description. Controls only reference generated help descriptions when that help is mounted.
 - Kept each saved-plan button's visible title and metadata in its accessible name.
 - Added a main landmark to each isolated print view and corrected the heading depth for supplied phases inside print sections. Newly appearing results do not steal focus from a control the teacher has already reached.
+- The release CI run exposed the floating toolbar appearing between mouse-down and mouse-up over Edit expectations. Docking now also respects focused result controls near the bottom of the viewport, preserving both the click and unobscured focus. The practical-print regression exercises that click and the focused goal editor.
 
 ## Automated coverage
 
