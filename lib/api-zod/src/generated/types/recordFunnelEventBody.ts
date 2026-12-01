@@ -7,11 +7,20 @@
  */
 import type { RecordFunnelEventBodyCampaign } from "./recordFunnelEventBodyCampaign";
 import type { RecordFunnelEventBodyEvent } from "./recordFunnelEventBodyEvent";
+import type { RecordFunnelEventBodyPrintTarget } from "./recordFunnelEventBodyPrintTarget";
 import type { RecordFunnelEventBodySurface } from "./recordFunnelEventBodySurface";
 
 export type RecordFunnelEventBody = {
   event: RecordFunnelEventBodyEvent;
   surface: RecordFunnelEventBodySurface;
+  /**
+   * Anonymous elapsed time from valid creation to the first print-dialog opening. Only for first_print_opened.
+   * @minimum 0
+   * @maximum 86400000
+   */
+  durationMs?: number;
+  /** Which print dialog was opened first; no plan or account identifier. */
+  printTarget?: RecordFunnelEventBodyPrintTarget;
   /** Optional campaign slugs only. Never include identities, lesson content, full URLs, or student information. */
   campaign?: RecordFunnelEventBodyCampaign;
 };

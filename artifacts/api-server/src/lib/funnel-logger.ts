@@ -14,6 +14,7 @@ export const FUNNEL_EVENTS = [
   "lesson_generated",
   "feedback_invitation_viewed",
   "feedback_survey_clicked",
+  "first_print_opened",
 ] as const;
 
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
@@ -51,6 +52,7 @@ export function logFunnel(
   surface: FunnelSurface,
   reason?: FunnelReason,
   campaign?: FunnelCampaign,
+  timing?: { durationMs: number; printTarget: "teacher" | "student" },
 ): void {
   const cleanCampaign = sanitizeCampaign(campaign);
   logger.info(
@@ -58,6 +60,9 @@ export function logFunnel(
       type: "funnel",
       event,
       surface,
+      ...(timing
+        ? { durationMs: timing.durationMs, printTarget: timing.printTarget }
+        : {}),
       ...(reason ? { reason } : {}),
       ...(Object.keys(cleanCampaign).length ? { campaign: cleanCampaign } : {}),
     },

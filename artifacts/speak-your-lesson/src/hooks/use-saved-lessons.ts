@@ -1,3 +1,4 @@
+import { cleanLessonXray } from "@/lib/lesson-xray";
 /**
  * Lesson library — persists to localStorage so lessons survive tab switches
  * and page refreshes. The storage layer is isolated here so it can be swapped
@@ -27,7 +28,7 @@ export interface SavedLesson {
 function readFromStorage(): SavedLesson[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as SavedLesson[]) : [];
+    return raw ? (JSON.parse(raw) as SavedLesson[]).map(entry => ({ ...entry, lesson: cleanLessonXray(entry.lesson) })) : [];
   } catch {
     return [];
   }

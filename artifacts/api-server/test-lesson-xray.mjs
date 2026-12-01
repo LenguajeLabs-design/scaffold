@@ -21,11 +21,12 @@ const {
   validateLessonPlanOutput,
   GenerateLessonPlanBody,
   GenerateLessonPlanResponse,
+  SaveAccountLessonBody,
   buildLessonPlanPrompt,
   sample,
 } = await load(`
 export * from './src/lib/lesson-xray.ts';
-export { GenerateLessonPlanBody, GenerateLessonPlanResponse } from '@workspace/api-zod';
+export { GenerateLessonPlanBody, GenerateLessonPlanResponse, SaveAccountLessonBody } from '@workspace/api-zod';
 export { buildLessonPlanPrompt } from './src/services/prompts.ts';
 export { DEMO_LESSON_PLAN as sample } from '../speak-your-lesson/src/data/demo-lesson.ts';`);
 const source =
@@ -124,6 +125,27 @@ assert.equal(
 );
 const plan = validateLessonPlanOutput({ ...sample, lessonXray: raw }, source);
 assert.ok(GenerateLessonPlanResponse.safeParse(plan).success);
+assert.deepEqual(
+  validateLessonPlanOutput(
+    { ...sample, sentenceFrames: [], keyVocabulary: [], lessonXray: raw },
+    source,
+  ).lessonXray.moves[0].printables,
+  ["checklist", "writing_lines"],
+  "moves name only materials that the student page actually has",
+);
+const account = SaveAccountLessonBody.parse({
+  id: "11111111-1111-4111-8111-111111111111",
+  title: plan.title,
+  gradeLevel: "Grade 4",
+  languageSupportLevel: "4",
+  topic: "Character actions",
+  lesson: plan,
+});
+assert.deepEqual(
+  account.lesson.lessonXray,
+  plan.lessonXray,
+  "account-save validation retains the optional X-ray without a database migration",
+);
 assert.equal(
   validateLessonPlanOutput(
     { ...sample, lessonXray: { demands: "bad" } },

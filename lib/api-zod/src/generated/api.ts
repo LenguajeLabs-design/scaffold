@@ -610,6 +610,9 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary Record a privacy-safe activation funnel event
  */
+export const recordFunnelEventBodyDurationMsMin = 0;
+export const recordFunnelEventBodyDurationMsMax = 86400000;
+
 export const recordFunnelEventBodyCampaignUtmSourceMax = 80;
 
 export const recordFunnelEventBodyCampaignUtmSourceRegExp = new RegExp(
@@ -641,6 +644,7 @@ export const RecordFunnelEventBody = zod.object({
     "lesson_generated",
     "feedback_invitation_viewed",
     "feedback_survey_clicked",
+    "first_print_opened",
   ]),
   surface: zod.enum([
     "landing",
@@ -649,6 +653,20 @@ export const RecordFunnelEventBody = zod.object({
     "lesson_plan_card",
     "footer",
   ]),
+  durationMs: zod
+    .number()
+    .min(recordFunnelEventBodyDurationMsMin)
+    .max(recordFunnelEventBodyDurationMsMax)
+    .optional()
+    .describe(
+      "Anonymous elapsed time from valid creation to the first print-dialog opening. Only for first_print_opened.",
+    ),
+  printTarget: zod
+    .enum(["teacher", "student"])
+    .optional()
+    .describe(
+      "Which print dialog was opened first; no plan or account identifier.",
+    ),
   campaign: zod
     .object({
       utm_source: zod

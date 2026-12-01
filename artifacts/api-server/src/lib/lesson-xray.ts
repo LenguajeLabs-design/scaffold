@@ -112,5 +112,17 @@ export function validateLessonPlanOutput(
   const parsed = GenerateLessonPlanResponse.safeParse(base);
   if (!parsed.success) throw new Error("Invalid lesson output");
   const verified = sanitizeLessonXray(lessonXray, source);
+  if (verified) {
+    verified.moves = verified.moves.map((move) => ({
+      ...move,
+      printables: [...new Set(move.printables)].filter(
+        (item) =>
+          (item !== "frames" ||
+            parsed.data.sentenceFrames.some((frame) => frame.trim())) &&
+          (item !== "word_bank" ||
+            parsed.data.keyVocabulary.some((word) => word.trim())),
+      ),
+    }));
+  }
   return { ...parsed.data, ...(verified ? { lessonXray: verified } : {}) };
 }

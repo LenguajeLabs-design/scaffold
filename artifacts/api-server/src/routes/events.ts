@@ -24,6 +24,27 @@ router.post("/events", (req, res) => {
     return;
   }
 
+  if (event === "first_print_opened") {
+    const { durationMs, printTarget } = req.body;
+    if (
+      surface !== "planner" ||
+      !Number.isSafeInteger(durationMs) ||
+      durationMs < 0 ||
+      durationMs > 86_400_000 ||
+      (printTarget !== "teacher" && printTarget !== "student")
+    ) {
+      res.status(400).json({ error: "Invalid timing event." });
+      return;
+    }
+    // No campaign, account, plan, source text or observations enter this metric.
+    logFunnel("first_print_opened", "planner", undefined, undefined, {
+      durationMs,
+      printTarget,
+    });
+    res.status(204).end();
+    return;
+  }
+
   logFunnel(
     event as (typeof FUNNEL_EVENTS)[number],
     surface as FunnelSurface,

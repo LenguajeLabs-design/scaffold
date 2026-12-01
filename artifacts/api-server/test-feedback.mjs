@@ -159,6 +159,124 @@ try {
   assert.deepEqual(feedbackLogs.at(-1).campaign, {
     utm_campaign: "phase-ii-teachers",
   });
+  assert.equal(
+    send({
+      event: "first_print_opened",
+      surface: "planner",
+      durationMs: 12345,
+      printTarget: "student",
+      campaign,
+      lesson: "private",
+      accountId: "private",
+      learnerContext: "private",
+    }),
+    204,
+  );
+  assert.deepEqual(feedbackLogs.at(-1), {
+    type: "funnel",
+    event: "first_print_opened",
+    surface: "planner",
+    durationMs: 12345,
+    printTarget: "student",
+  });
+  for (const durationMs of [-1, 1.5, "120", null, Infinity, 86400001]) {
+    assert.equal(
+      send({
+        event: "first_print_opened",
+        surface: "planner",
+        durationMs,
+        printTarget: "teacher",
+      }),
+      400,
+    );
+  }
+  assert.equal(
+    send({
+      event: "first_print_opened",
+      surface: "footer",
+      durationMs: 1,
+      printTarget: "student",
+    }),
+    400,
+  );
+  assert.equal(
+    send({
+      event: "first_print_opened",
+      surface: "planner",
+      durationMs: 1,
+      printTarget: "private",
+    }),
+    400,
+  );
+
+  // No keys, models or wall-clock waiting: exercise the production timer.
+  const timingFile = path.join(temporary, "timing.mjs");
+  await build({
+    entryPoints: ["../speak-your-lesson/src/lib/first-print-timing.ts"],
+    outfile: timingFile,
+    bundle: true,
+    platform: "browser",
+    format: "esm",
+    define: { "import.meta.env.VITE_API_BASE_URL": '""' },
+  });
+  const { createFirstPrintTimer } = await import(pathToFileURL(timingFile));
+  const timingRequests = [];
+  globalThis.fetch = async (url, options) =>
+    timingRequests.push({ url, ...options, body: JSON.parse(options.body) });
+  let clock = 100;
+  const timer = createFirstPrintTimer(() => clock);
+  timer.print("teacher");
+  timer.start();
+  timer.print("teacher");
+  assert.equal(
+    timingRequests.length,
+    0,
+    "sample, opened saves and pending generations do not count",
+  );
+  timer.ready();
+  clock = 12400;
+  timer.print("student");
+  timer.print("teacher");
+  assert.equal(
+    timingRequests.length,
+    1,
+    "only the first print per generation counts",
+  );
+  assert.deepEqual(timingRequests[0].body, {
+    event: "first_print_opened",
+    surface: "planner",
+    durationMs: 12300,
+    printTarget: "student",
+  });
+  assert.equal(timingRequests[0].credentials, "omit");
+  assert.equal(timingRequests[0].keepalive, true);
+  timer.start();
+  timer.cancel();
+  timer.ready();
+  timer.print("teacher");
+  assert.equal(
+    timingRequests.length,
+    1,
+    "failed or abandoned generation does not count",
+  );
+  timer.start();
+  timer.ready();
+  clock += 86400001;
+  timer.print("teacher");
+  assert.equal(
+    timingRequests.length,
+    1,
+    "expired timing is not fabricated or clamped",
+  );
+  const brokenTimer = createFirstPrintTimer(
+    () => clock,
+    () => {
+      throw Error("offline");
+    },
+  );
+  brokenTimer.start();
+  brokenTimer.ready();
+  assert.doesNotThrow(() => brokenTimer.print("teacher"));
   console.log(
     "PASS: feedback event validation, click sources, campaign persistence, privacy filtering, and offline/storage failure handling",
   );

@@ -36,6 +36,7 @@ export * from "./lessonXray";
 export * from "./recordFunnelEventBody";
 export * from "./recordFunnelEventBodyCampaign";
 export * from "./recordFunnelEventBodyEvent";
+export * from "./recordFunnelEventBodyPrintTarget";
 export * from "./recordFunnelEventBodySurface";
 export * from "./saveAccountLessonBody";
 export * from "./saveAccountLessonResponse";

@@ -1,3 +1,5 @@
+import { LessonXray } from "./LessonXray";
+import { readLessonXray } from "@/lib/lesson-xray";
 import type { ReactNode } from "react";
 import { ClipboardList, Languages, Pencil, Route } from "lucide-react";
 import type { SharedPlanSnapshot } from "@/lib/shared-plan";
@@ -329,9 +331,10 @@ export function PrintableLesson({
               </li>
             ))}
           </ol>
+          <LessonXray value={lesson.lessonXray} print />
         </section>
       )}
-      {hasReviewContent && (
+      {(hasReviewContent || (!stages.length && readLessonXray(lesson.lessonXray))) && (
         <section
           className="lesson-print-page lesson-print-reference"
           aria-label="Listen, adjust and notes"
@@ -386,6 +389,7 @@ export function PrintableLesson({
               </ul>
             </Section>
           )}
+          {!stages.length && <LessonXray value={lesson.lessonXray} print />}
           {includeReasoning &&
             (diagnosis.likelyBarrier?.trim() || whyLines.length > 0) && (
               <Section

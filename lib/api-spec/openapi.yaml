@@ -175,9 +175,19 @@ paths:
                     - lesson_generated
                     - feedback_invitation_viewed
                     - feedback_survey_clicked
+                    - first_print_opened
                 surface:
                   type: string
                   enum: [landing, planner, copilot, lesson_plan_card, footer]
+                durationMs:
+                  type: integer
+                  minimum: 0
+                  maximum: 86400000
+                  description: Anonymous elapsed time from valid creation to the first print-dialog opening. Only for first_print_opened.
+                printTarget:
+                  type: string
+                  enum: [teacher, student]
+                  description: Which print dialog was opened first; no plan or account identifier.
                 campaign:
                   type: object
                   description: Optional campaign slugs only. Never include identities, lesson content, full URLs, or student information.

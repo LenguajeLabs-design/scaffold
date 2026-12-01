@@ -365,6 +365,7 @@ export const RecordFunnelEventBodyEvent = {
   lesson_generated: "lesson_generated",
   feedback_invitation_viewed: "feedback_invitation_viewed",
   feedback_survey_clicked: "feedback_survey_clicked",
+  first_print_opened: "first_print_opened",
 } as const;
 
 export type RecordFunnelEventBodySurface =
@@ -376,6 +377,17 @@ export const RecordFunnelEventBodySurface = {
   copilot: "copilot",
   lesson_plan_card: "lesson_plan_card",
   footer: "footer",
+} as const;
+
+/**
+ * Which print dialog was opened first; no plan or account identifier.
+ */
+export type RecordFunnelEventBodyPrintTarget =
+  (typeof RecordFunnelEventBodyPrintTarget)[keyof typeof RecordFunnelEventBodyPrintTarget];
+
+export const RecordFunnelEventBodyPrintTarget = {
+  teacher: "teacher",
+  student: "student",
 } as const;
 
 /**
@@ -402,6 +414,14 @@ export type RecordFunnelEventBodyCampaign = {
 export type RecordFunnelEventBody = {
   event: RecordFunnelEventBodyEvent;
   surface: RecordFunnelEventBodySurface;
+  /**
+   * Anonymous elapsed time from valid creation to the first print-dialog opening. Only for first_print_opened.
+   * @minimum 0
+   * @maximum 86400000
+   */
+  durationMs?: number;
+  /** Which print dialog was opened first; no plan or account identifier. */
+  printTarget?: RecordFunnelEventBodyPrintTarget;
   /** Optional campaign slugs only. Never include identities, lesson content, full URLs, or student information. */
   campaign?: RecordFunnelEventBodyCampaign;
 };

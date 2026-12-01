@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { runAccessibilityChecks } from "./accessibility-checks.mjs";
+import { runLessonXrayChecks } from "./lesson-xray-checks.mjs";
 
 const workspace = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(workspace, "artifacts/speak-your-lesson/dist/public");
@@ -265,6 +266,7 @@ try {
   await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
   await page.setViewportSize({ width: 1440, height: 1100 });
   await notes.fill("My unfinished draft: students need help connecting evidence to a claim.");
+  await page.getByTestId("input-learner-writing").fill("Can choose a detail but does not yet write the connection.");
   await page.locator("summary").filter({ hasText: "More options" }).click();
   await page.getByTestId("input-source-material").first().fill("Temporary lesson text for my unfinished draft.");
   for (const [status, code, message] of [
@@ -300,6 +302,7 @@ try {
   await page.getByRole("button", { name: "Restore unfinished draft", exact: true }).click();
   assert.match(await notes.inputValue(), /My unfinished draft/);
   assert.match(await page.getByTestId("input-source-material").first().inputValue(), /Temporary lesson text/);
+  assert.equal(await page.getByTestId("input-learner-writing").inputValue(), "Can choose a detail but does not yet write the connection.", "task-specific learner descriptions recover with the unfinished draft");
 
   await page.getByTestId("button-open-recent-plans").click();
   await page.getByRole("dialog").getByRole("button", { name: /Legacy science plan/ }).click();
@@ -355,6 +358,7 @@ try {
   await page.getByRole("option", { name: "Grade 1", exact: true }).press("Enter");
   assert.match(await page.getByTestId("select-grade-level").first().innerText(), /Grade 1/);
   await notes.fill("A different unfinished draft entered while generation was pending.");
+  await page.getByTestId("input-learner-speaking").fill("A newer fictional observation entered while waiting.");
   await page.getByTestId("button-open-recent-plans").click();
   await page.getByRole("dialog").getByRole("button", { name: /Legacy science plan/ }).click();
   assert.equal(await notes.inputValue(), "");
@@ -390,6 +394,7 @@ try {
   await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
   await page.getByRole("button", { name: "Restore unfinished draft", exact: true }).click();
   assert.match(await notes.inputValue(), /different unfinished draft/);
+  assert.equal(await page.getByTestId("input-learner-speaking").inputValue(), "A newer fictional observation entered while waiting.", "learner observations entered during generation stay recoverable");
   assert.match(await page.getByTestId("select-grade-level").first().innerText(), /Grade 1/);
 
   const share = `u.${Buffer.from(JSON.stringify({ version: 1, plan: { lesson: legacy, gradeLevel: "Grade 4", languageSupportLevel: "1", topic: "Reading evidence" } })).toString("base64url")}`;
@@ -431,6 +436,7 @@ try {
   await page.screenshot({ path: path.join(screenshots, "homepage-mobile.png"), fullPage: true });
   assert.deepEqual(errors, [], "no runtime page errors");
   await runAccessibilityChecks(browser, { origin, output: screenshots, sample: DEMO_LESSON_PLAN });
+  await runLessonXrayChecks(browser, { origin, sample: DEMO_LESSON_PLAN });
   console.log("Passed: public route status/metadata, saved-plan settings, draft recovery, complete objectives, request snapshots, evidence guidance, print, mobile, enlarged text, legacy shared links, public About, and homepage promises. No live API calls.");
 } catch (error) {
   const page = browser?.contexts()[0]?.pages()[0];
