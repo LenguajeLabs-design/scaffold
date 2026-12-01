@@ -36,6 +36,95 @@ export interface InstructionalReasoning {
   changeOrIncreaseWhen: string;
 }
 
+export type LessonLanguageDemandModesItem =
+  (typeof LessonLanguageDemandModesItem)[keyof typeof LessonLanguageDemandModesItem];
+
+export const LessonLanguageDemandModesItem = {
+  speaking: "speaking",
+  listening: "listening",
+  reading: "reading",
+  writing: "writing",
+} as const;
+
+export interface LessonLanguageDemand {
+  /**
+   * @minLength 1
+   * @maxLength 24
+   */
+  id: string;
+  /**
+   * @minLength 1
+   * @maxLength 160
+   */
+  description: string;
+  /**
+   * @minItems 1
+   * @maxItems 4
+   */
+  modes: LessonLanguageDemandModesItem[];
+  /**
+   * @minLength 8
+   * @maxLength 180
+   */
+  sourceQuote: string;
+  /**
+   * Server-computed first line of the matching pasted text.
+   * @minimum 1
+   */
+  lineStart: number;
+  /**
+   * Server-computed last line of the matching pasted text.
+   * @minimum 1
+   */
+  lineEnd: number;
+}
+
+export type LessonLanguageMovePrintablesItem =
+  (typeof LessonLanguageMovePrintablesItem)[keyof typeof LessonLanguageMovePrintablesItem];
+
+export const LessonLanguageMovePrintablesItem = {
+  frames: "frames",
+  word_bank: "word_bank",
+  checklist: "checklist",
+  writing_lines: "writing_lines",
+} as const;
+
+export interface LessonLanguageMove {
+  /**
+   * @minLength 1
+   * @maxLength 180
+   */
+  action: string;
+  /**
+   * @minLength 1
+   * @maxLength 160
+   */
+  why: string;
+  /**
+   * @minItems 1
+   * @maxItems 5
+   */
+  demandIds: string[];
+  /** @maxItems 4 */
+  printables: LessonLanguageMovePrintablesItem[];
+}
+
+/**
+ * Likely language demands grounded in the pasted lesson, separate from learner observations. Absent when fewer than two quotes can be matched.
+ */
+export interface LessonXray {
+  /**
+   * @minItems 2
+   * @maxItems 5
+   */
+  demands: LessonLanguageDemand[];
+  /**
+   * @minItems 1
+   * @maxItems 2
+   */
+  moves: LessonLanguageMove[];
+}
+
 export interface LessonPlan {
   title: string;
   integratedUnitGoal: string;
@@ -54,6 +143,7 @@ export interface LessonPlan {
   /** One complete sentence naming the main support, without truncation */
   scaffoldSummary?: string;
   instructionalReasoning?: InstructionalReasoning;
+  lessonXray?: LessonXray;
   scaffoldFadingPlan: string;
   formativeAssessment: string;
   sourcesUsed: string[];
@@ -169,6 +259,18 @@ export const GenerateLessonPlanBodyStudentMaterialsLanguage = {
   es: "es",
 } as const;
 
+/**
+ * Optional teacher observations for this task, not scores or inferred learner traits. No student names.
+ */
+export interface LearnerContext {
+  /** @maxLength 300 */
+  speaking?: string;
+  /** @maxLength 300 */
+  reading?: string;
+  /** @maxLength 300 */
+  writing?: string;
+}
+
 export interface GenerateLessonPlanBody {
   /** Rough planning notes from the teacher */
   notes: string;
@@ -177,6 +279,7 @@ export interface GenerateLessonPlanBody {
    * @maxLength 8000
    */
   sourceMaterial?: string;
+  learnerContext?: LearnerContext;
   gradeLevel: GenerateLessonPlanBodyGradeLevel;
   languageSupportLevel: GenerateLessonPlanBodyLanguageSupportLevel;
   /** Topic or subject for the lesson */

@@ -26,6 +26,30 @@ export const ValidateAccessCodeResponse = zod.object({
 /**
  * @summary List saved lessons for the verified account
  */
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemIdMax = 24;
+
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemDescriptionMax = 160;
+
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemModesMax = 4;
+
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemSourceQuoteMin = 8;
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemSourceQuoteMax = 180;
+
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsMin = 2;
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsMax = 5;
+
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemActionMax = 180;
+
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemWhyMax = 160;
+
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemDemandIdsItemMax = 24;
+
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemDemandIdsMax = 5;
+
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemPrintablesMax = 4;
+
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesMax = 2;
+
 export const ListAccountLessonsResponse = zod.object({
   account: zod.object({
     email: zod.string().email(),
@@ -79,6 +103,109 @@ export const ListAccountLessonsResponse = zod.object({
           .describe(
             "Generated interpretation of teacher context for professional review, not a learner assessment",
           ),
+        lessonXray: zod
+          .object({
+            demands: zod
+              .array(
+                zod.object({
+                  id: zod
+                    .string()
+                    .min(1)
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemIdMax,
+                    ),
+                  description: zod
+                    .string()
+                    .min(1)
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemDescriptionMax,
+                    ),
+                  modes: zod
+                    .array(
+                      zod.enum(["speaking", "listening", "reading", "writing"]),
+                    )
+                    .min(1)
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemModesMax,
+                    ),
+                  sourceQuote: zod
+                    .string()
+                    .min(
+                      listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemSourceQuoteMin,
+                    )
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemSourceQuoteMax,
+                    ),
+                  lineStart: zod
+                    .number()
+                    .min(1)
+                    .describe(
+                      "Server-computed first line of the matching pasted text.",
+                    ),
+                  lineEnd: zod
+                    .number()
+                    .min(1)
+                    .describe(
+                      "Server-computed last line of the matching pasted text.",
+                    ),
+                }),
+              )
+              .min(
+                listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsMin,
+              )
+              .max(
+                listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsMax,
+              ),
+            moves: zod
+              .array(
+                zod.object({
+                  action: zod
+                    .string()
+                    .min(1)
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemActionMax,
+                    ),
+                  why: zod
+                    .string()
+                    .min(1)
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemWhyMax,
+                    ),
+                  demandIds: zod
+                    .array(
+                      zod
+                        .string()
+                        .max(
+                          listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemDemandIdsItemMax,
+                        ),
+                    )
+                    .min(1)
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemDemandIdsMax,
+                    ),
+                  printables: zod
+                    .array(
+                      zod.enum([
+                        "frames",
+                        "word_bank",
+                        "checklist",
+                        "writing_lines",
+                      ]),
+                    )
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemPrintablesMax,
+                    ),
+                }),
+              )
+              .min(1)
+              .max(
+                listAccountLessonsResponseLessonsItemLessonLessonXrayMovesMax,
+              ),
+          })
+          .optional()
+          .describe(
+            "Likely language demands grounded in the pasted lesson, separate from learner observations. Absent when fewer than two quotes can be matched.",
+          ),
         scaffoldFadingPlan: zod.string(),
         formativeAssessment: zod.string(),
         sourcesUsed: zod.array(zod.string()),
@@ -126,6 +253,30 @@ export const ListAdminAccountsResponse = zod.object({
 /**
  * @summary Save or update a lesson for the verified account
  */
+export const saveAccountLessonBodyLessonLessonXrayDemandsItemIdMax = 24;
+
+export const saveAccountLessonBodyLessonLessonXrayDemandsItemDescriptionMax = 160;
+
+export const saveAccountLessonBodyLessonLessonXrayDemandsItemModesMax = 4;
+
+export const saveAccountLessonBodyLessonLessonXrayDemandsItemSourceQuoteMin = 8;
+export const saveAccountLessonBodyLessonLessonXrayDemandsItemSourceQuoteMax = 180;
+
+export const saveAccountLessonBodyLessonLessonXrayDemandsMin = 2;
+export const saveAccountLessonBodyLessonLessonXrayDemandsMax = 5;
+
+export const saveAccountLessonBodyLessonLessonXrayMovesItemActionMax = 180;
+
+export const saveAccountLessonBodyLessonLessonXrayMovesItemWhyMax = 160;
+
+export const saveAccountLessonBodyLessonLessonXrayMovesItemDemandIdsItemMax = 24;
+
+export const saveAccountLessonBodyLessonLessonXrayMovesItemDemandIdsMax = 5;
+
+export const saveAccountLessonBodyLessonLessonXrayMovesItemPrintablesMax = 4;
+
+export const saveAccountLessonBodyLessonLessonXrayMovesMax = 2;
+
 export const SaveAccountLessonBody = zod.object({
   id: zod.string().uuid(),
   title: zod.string(),
@@ -172,12 +323,125 @@ export const SaveAccountLessonBody = zod.object({
       .describe(
         "Generated interpretation of teacher context for professional review, not a learner assessment",
       ),
+    lessonXray: zod
+      .object({
+        demands: zod
+          .array(
+            zod.object({
+              id: zod
+                .string()
+                .min(1)
+                .max(saveAccountLessonBodyLessonLessonXrayDemandsItemIdMax),
+              description: zod
+                .string()
+                .min(1)
+                .max(
+                  saveAccountLessonBodyLessonLessonXrayDemandsItemDescriptionMax,
+                ),
+              modes: zod
+                .array(
+                  zod.enum(["speaking", "listening", "reading", "writing"]),
+                )
+                .min(1)
+                .max(saveAccountLessonBodyLessonLessonXrayDemandsItemModesMax),
+              sourceQuote: zod
+                .string()
+                .min(
+                  saveAccountLessonBodyLessonLessonXrayDemandsItemSourceQuoteMin,
+                )
+                .max(
+                  saveAccountLessonBodyLessonLessonXrayDemandsItemSourceQuoteMax,
+                ),
+              lineStart: zod
+                .number()
+                .min(1)
+                .describe(
+                  "Server-computed first line of the matching pasted text.",
+                ),
+              lineEnd: zod
+                .number()
+                .min(1)
+                .describe(
+                  "Server-computed last line of the matching pasted text.",
+                ),
+            }),
+          )
+          .min(saveAccountLessonBodyLessonLessonXrayDemandsMin)
+          .max(saveAccountLessonBodyLessonLessonXrayDemandsMax),
+        moves: zod
+          .array(
+            zod.object({
+              action: zod
+                .string()
+                .min(1)
+                .max(saveAccountLessonBodyLessonLessonXrayMovesItemActionMax),
+              why: zod
+                .string()
+                .min(1)
+                .max(saveAccountLessonBodyLessonLessonXrayMovesItemWhyMax),
+              demandIds: zod
+                .array(
+                  zod
+                    .string()
+                    .max(
+                      saveAccountLessonBodyLessonLessonXrayMovesItemDemandIdsItemMax,
+                    ),
+                )
+                .min(1)
+                .max(
+                  saveAccountLessonBodyLessonLessonXrayMovesItemDemandIdsMax,
+                ),
+              printables: zod
+                .array(
+                  zod.enum([
+                    "frames",
+                    "word_bank",
+                    "checklist",
+                    "writing_lines",
+                  ]),
+                )
+                .max(
+                  saveAccountLessonBodyLessonLessonXrayMovesItemPrintablesMax,
+                ),
+            }),
+          )
+          .min(1)
+          .max(saveAccountLessonBodyLessonLessonXrayMovesMax),
+      })
+      .optional()
+      .describe(
+        "Likely language demands grounded in the pasted lesson, separate from learner observations. Absent when fewer than two quotes can be matched.",
+      ),
     scaffoldFadingPlan: zod.string(),
     formativeAssessment: zod.string(),
     sourcesUsed: zod.array(zod.string()),
   }),
   marketingOptIn: zod.boolean().optional(),
 });
+
+export const saveAccountLessonResponseLessonLessonLessonXrayDemandsItemIdMax = 24;
+
+export const saveAccountLessonResponseLessonLessonLessonXrayDemandsItemDescriptionMax = 160;
+
+export const saveAccountLessonResponseLessonLessonLessonXrayDemandsItemModesMax = 4;
+
+export const saveAccountLessonResponseLessonLessonLessonXrayDemandsItemSourceQuoteMin = 8;
+export const saveAccountLessonResponseLessonLessonLessonXrayDemandsItemSourceQuoteMax = 180;
+
+export const saveAccountLessonResponseLessonLessonLessonXrayDemandsMin = 2;
+export const saveAccountLessonResponseLessonLessonLessonXrayDemandsMax = 5;
+
+export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemActionMax = 180;
+
+export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemWhyMax = 160;
+
+export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemDemandIdsItemMax = 24;
+
+export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemDemandIdsMax = 5;
+
+export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemPrintablesMax = 4;
+
+export const saveAccountLessonResponseLessonLessonLessonXrayMovesMax = 2;
 
 export const SaveAccountLessonResponse = zod.object({
   account: zod.object({
@@ -230,6 +494,103 @@ export const SaveAccountLessonResponse = zod.object({
         .optional()
         .describe(
           "Generated interpretation of teacher context for professional review, not a learner assessment",
+        ),
+      lessonXray: zod
+        .object({
+          demands: zod
+            .array(
+              zod.object({
+                id: zod
+                  .string()
+                  .min(1)
+                  .max(
+                    saveAccountLessonResponseLessonLessonLessonXrayDemandsItemIdMax,
+                  ),
+                description: zod
+                  .string()
+                  .min(1)
+                  .max(
+                    saveAccountLessonResponseLessonLessonLessonXrayDemandsItemDescriptionMax,
+                  ),
+                modes: zod
+                  .array(
+                    zod.enum(["speaking", "listening", "reading", "writing"]),
+                  )
+                  .min(1)
+                  .max(
+                    saveAccountLessonResponseLessonLessonLessonXrayDemandsItemModesMax,
+                  ),
+                sourceQuote: zod
+                  .string()
+                  .min(
+                    saveAccountLessonResponseLessonLessonLessonXrayDemandsItemSourceQuoteMin,
+                  )
+                  .max(
+                    saveAccountLessonResponseLessonLessonLessonXrayDemandsItemSourceQuoteMax,
+                  ),
+                lineStart: zod
+                  .number()
+                  .min(1)
+                  .describe(
+                    "Server-computed first line of the matching pasted text.",
+                  ),
+                lineEnd: zod
+                  .number()
+                  .min(1)
+                  .describe(
+                    "Server-computed last line of the matching pasted text.",
+                  ),
+              }),
+            )
+            .min(saveAccountLessonResponseLessonLessonLessonXrayDemandsMin)
+            .max(saveAccountLessonResponseLessonLessonLessonXrayDemandsMax),
+          moves: zod
+            .array(
+              zod.object({
+                action: zod
+                  .string()
+                  .min(1)
+                  .max(
+                    saveAccountLessonResponseLessonLessonLessonXrayMovesItemActionMax,
+                  ),
+                why: zod
+                  .string()
+                  .min(1)
+                  .max(
+                    saveAccountLessonResponseLessonLessonLessonXrayMovesItemWhyMax,
+                  ),
+                demandIds: zod
+                  .array(
+                    zod
+                      .string()
+                      .max(
+                        saveAccountLessonResponseLessonLessonLessonXrayMovesItemDemandIdsItemMax,
+                      ),
+                  )
+                  .min(1)
+                  .max(
+                    saveAccountLessonResponseLessonLessonLessonXrayMovesItemDemandIdsMax,
+                  ),
+                printables: zod
+                  .array(
+                    zod.enum([
+                      "frames",
+                      "word_bank",
+                      "checklist",
+                      "writing_lines",
+                    ]),
+                  )
+                  .max(
+                    saveAccountLessonResponseLessonLessonLessonXrayMovesItemPrintablesMax,
+                  ),
+              }),
+            )
+            .min(1)
+            .max(saveAccountLessonResponseLessonLessonLessonXrayMovesMax),
+        })
+        .optional()
+        .describe(
+          "Likely language demands grounded in the pasted lesson, separate from learner observations. Absent when fewer than two quotes can be matched.",
         ),
       scaffoldFadingPlan: zod.string(),
       formativeAssessment: zod.string(),
@@ -317,6 +678,12 @@ export const RecordFunnelEventBody = zod.object({
  */
 export const generateLessonPlanBodySourceMaterialMax = 8000;
 
+export const generateLessonPlanBodyLearnerContextSpeakingMax = 300;
+
+export const generateLessonPlanBodyLearnerContextReadingMax = 300;
+
+export const generateLessonPlanBodyLearnerContextWritingMax = 300;
+
 export const GenerateLessonPlanBody = zod.object({
   notes: zod.string().describe("Rough planning notes from the teacher"),
   sourceMaterial: zod
@@ -325,6 +692,25 @@ export const GenerateLessonPlanBody = zod.object({
     .optional()
     .describe(
       "Optional pasted lesson material used as temporary planning context",
+    ),
+  learnerContext: zod
+    .object({
+      speaking: zod
+        .string()
+        .max(generateLessonPlanBodyLearnerContextSpeakingMax)
+        .optional(),
+      reading: zod
+        .string()
+        .max(generateLessonPlanBodyLearnerContextReadingMax)
+        .optional(),
+      writing: zod
+        .string()
+        .max(generateLessonPlanBodyLearnerContextWritingMax)
+        .optional(),
+    })
+    .optional()
+    .describe(
+      "Optional teacher observations for this task, not scores or inferred learner traits. No student names.",
     ),
   gradeLevel: zod.enum(["Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5"]),
   languageSupportLevel: zod.enum(["1", "2", "3", "4", "5", "6"]),
@@ -348,6 +734,30 @@ export const GenerateLessonPlanBody = zod.object({
     .optional()
     .describe("Optional school access code for private-beta authorization"),
 });
+
+export const generateLessonPlanResponseLessonXrayDemandsItemIdMax = 24;
+
+export const generateLessonPlanResponseLessonXrayDemandsItemDescriptionMax = 160;
+
+export const generateLessonPlanResponseLessonXrayDemandsItemModesMax = 4;
+
+export const generateLessonPlanResponseLessonXrayDemandsItemSourceQuoteMin = 8;
+export const generateLessonPlanResponseLessonXrayDemandsItemSourceQuoteMax = 180;
+
+export const generateLessonPlanResponseLessonXrayDemandsMin = 2;
+export const generateLessonPlanResponseLessonXrayDemandsMax = 5;
+
+export const generateLessonPlanResponseLessonXrayMovesItemActionMax = 180;
+
+export const generateLessonPlanResponseLessonXrayMovesItemWhyMax = 160;
+
+export const generateLessonPlanResponseLessonXrayMovesItemDemandIdsItemMax = 24;
+
+export const generateLessonPlanResponseLessonXrayMovesItemDemandIdsMax = 5;
+
+export const generateLessonPlanResponseLessonXrayMovesItemPrintablesMax = 4;
+
+export const generateLessonPlanResponseLessonXrayMovesMax = 2;
 
 export const GenerateLessonPlanResponse = zod.object({
   title: zod.string(),
@@ -387,6 +797,84 @@ export const GenerateLessonPlanResponse = zod.object({
     .optional()
     .describe(
       "Generated interpretation of teacher context for professional review, not a learner assessment",
+    ),
+  lessonXray: zod
+    .object({
+      demands: zod
+        .array(
+          zod.object({
+            id: zod
+              .string()
+              .min(1)
+              .max(generateLessonPlanResponseLessonXrayDemandsItemIdMax),
+            description: zod
+              .string()
+              .min(1)
+              .max(
+                generateLessonPlanResponseLessonXrayDemandsItemDescriptionMax,
+              ),
+            modes: zod
+              .array(zod.enum(["speaking", "listening", "reading", "writing"]))
+              .min(1)
+              .max(generateLessonPlanResponseLessonXrayDemandsItemModesMax),
+            sourceQuote: zod
+              .string()
+              .min(
+                generateLessonPlanResponseLessonXrayDemandsItemSourceQuoteMin,
+              )
+              .max(
+                generateLessonPlanResponseLessonXrayDemandsItemSourceQuoteMax,
+              ),
+            lineStart: zod
+              .number()
+              .min(1)
+              .describe(
+                "Server-computed first line of the matching pasted text.",
+              ),
+            lineEnd: zod
+              .number()
+              .min(1)
+              .describe(
+                "Server-computed last line of the matching pasted text.",
+              ),
+          }),
+        )
+        .min(generateLessonPlanResponseLessonXrayDemandsMin)
+        .max(generateLessonPlanResponseLessonXrayDemandsMax),
+      moves: zod
+        .array(
+          zod.object({
+            action: zod
+              .string()
+              .min(1)
+              .max(generateLessonPlanResponseLessonXrayMovesItemActionMax),
+            why: zod
+              .string()
+              .min(1)
+              .max(generateLessonPlanResponseLessonXrayMovesItemWhyMax),
+            demandIds: zod
+              .array(
+                zod
+                  .string()
+                  .max(
+                    generateLessonPlanResponseLessonXrayMovesItemDemandIdsItemMax,
+                  ),
+              )
+              .min(1)
+              .max(generateLessonPlanResponseLessonXrayMovesItemDemandIdsMax),
+            printables: zod
+              .array(
+                zod.enum(["frames", "word_bank", "checklist", "writing_lines"]),
+              )
+              .max(generateLessonPlanResponseLessonXrayMovesItemPrintablesMax),
+          }),
+        )
+        .min(1)
+        .max(generateLessonPlanResponseLessonXrayMovesMax),
+    })
+    .optional()
+    .describe(
+      "Likely language demands grounded in the pasted lesson, separate from learner observations. Absent when fewer than two quotes can be matched.",
     ),
   scaffoldFadingPlan: zod.string(),
   formativeAssessment: zod.string(),
