@@ -4,11 +4,8 @@ import {
 } from "@workspace/api-zod";
 
 const xraySchema = GenerateLessonPlanResponse.shape.lessonXray.unwrap();
-const demandSchema = xraySchema.shape.demands.element.omit({
-  lineStart: true,
-  lineEnd: true,
-});
 const moveSchema = xraySchema.shape.moves.element;
+const MAX_QUOTE_LENGTH = 180;
 type Xray = NonNullable<LessonPlan["lessonXray"]>;
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -46,17 +43,59 @@ export function matchSourceQuote(source: string, quote: string) {
   const normalized = normalize(source);
   const needle = normalize(quote).value;
   if (!needle) return null;
-  const match = normalized.value.indexOf(needle);
-  if (match < 0) return null;
-  const start = normalized.starts[match],
-    end = normalized.ends[match + needle.length - 1];
   const lineAt = (offset: number) =>
     source.slice(0, offset).split(/\r\n|\r|\n/).length;
-  return {
-    sourceQuote: source.slice(start, end).replace(/\s+/gu, " ").trim(),
-    lineStart: lineAt(start),
-    lineEnd: lineAt(end - 1),
+  const fromRange = (first: number, last: number) => {
+    const start = normalized.starts[first],
+      end = normalized.ends[last - 1];
+    const sourceQuote = source.slice(start, end).replace(/\s+/gu, " ").trim();
+    if (sourceQuote.length > MAX_QUOTE_LENGTH) return null;
+    return { sourceQuote, lineStart: lineAt(start), lineEnd: lineAt(end - 1) };
   };
+  const exact = normalized.value.indexOf(needle);
+  if (exact >= 0) return fromRange(exact, exact + needle.length);
+  if (!/(?:\.{3,}|…)/u.test(needle)) return null;
+
+  const pieces = needle
+    .split(/(?:\.{3,}|…)+/u)
+    .map((piece) => piece.trim())
+    .filter(Boolean);
+  // Expand only ordered, substantial pieces in one short paragraph. Restore
+  // every intervening source word, including qualifications or negations.
+  if (pieces.length > 1 && pieces.every((piece) => piece.length >= 8)) {
+    for (
+      let first = normalized.value.indexOf(pieces[0]);
+      first >= 0;
+      first = normalized.value.indexOf(pieces[0], first + 1)
+    ) {
+      let end = first + pieces[0].length;
+      let matched = true;
+      for (const piece of pieces.slice(1)) {
+        const next = normalized.value.indexOf(piece, end);
+        if (next < 0 || next + piece.length - first > MAX_QUOTE_LENGTH) {
+          matched = false;
+          break;
+        }
+        end = next + piece.length;
+      }
+      if (!matched) continue;
+      const passage = source
+        .slice(normalized.starts[first], normalized.ends[end - 1])
+        .replace(/\r\n?/g, "\n");
+      if (/\n[^\S\n]*\n/u.test(passage)) continue;
+      const expanded = fromRange(first, end);
+      if (expanded) return expanded;
+    }
+  }
+  // No stitching across a long gap, paragraphs, or reversed pieces. Retain
+  // just the longest independently matching piece that fits the contract.
+  for (const piece of pieces
+    .filter((piece) => piece.length >= 8 && piece.length <= MAX_QUOTE_LENGTH)
+    .sort((a, b) => b.length - a.length)) {
+    const first = normalized.value.indexOf(piece);
+    if (first >= 0) return fromRange(first, first + piece.length);
+  }
+  return null;
 }
 
 /** A malformed/misquoted optional X-ray never discards a usable base plan. */
@@ -68,15 +107,15 @@ export function sanitizeLessonXray(
   const demands: Xray["demands"] = [];
   const ids = new Set<string>();
   for (const candidate of value.demands.slice(0, 5)) {
-    const parsed = demandSchema.safeParse(candidate);
-    if (!parsed.success || ids.has(parsed.data.id)) continue;
-    const match = matchSourceQuote(source, parsed.data.sourceQuote);
+    if (!record(candidate) || typeof candidate.sourceQuote !== "string")
+      continue;
+    const match = matchSourceQuote(source, candidate.sourceQuote);
     if (!match) continue;
     const verified = xraySchema.shape.demands.element.safeParse({
-      ...parsed.data,
+      ...candidate,
       ...match,
     });
-    if (!verified.success) continue;
+    if (!verified.success || ids.has(verified.data.id)) continue;
     ids.add(verified.data.id);
     demands.push(verified.data);
   }

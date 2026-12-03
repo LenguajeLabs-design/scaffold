@@ -57,6 +57,72 @@ assert.equal(
     .lineStart,
   1,
 );
+assert.deepEqual(
+  matchSourceQuote(
+    "Heading\r\nRead “the passage” but do not copy it.\r\nExplain your own idea.",
+    'Read "the passage"…Explain your own idea.',
+  ),
+  {
+    sourceQuote:
+      "Read “the passage” but do not copy it. Explain your own idea.",
+    lineStart: 2,
+    lineEnd: 3,
+  },
+  "ellipsis recovery restores every omitted word and original punctuation",
+);
+const firstPiece = "Read the passage";
+const lastPiece = "Explain your own idea.";
+for (const gap of [" extra detail".repeat(20), "\n\n"]) {
+  assert.deepEqual(
+    matchSourceQuote(
+      `${firstPiece}${gap}${lastPiece}`,
+      `${firstPiece}...${lastPiece}`,
+    ),
+    {
+      sourceQuote: lastPiece,
+      lineStart: gap === "\n\n" ? 3 : 1,
+      lineEnd: gap === "\n\n" ? 3 : 1,
+    },
+    "long spans and separate paragraphs fall back to the longest matching piece",
+  );
+}
+assert.deepEqual(
+  matchSourceQuote(
+    `${lastPiece} Then ${firstPiece}`,
+    `${firstPiece}…${lastPiece}`,
+  ),
+  { sourceQuote: lastPiece, lineStart: 1, lineEnd: 1 },
+  "reversed pieces cannot be joined",
+);
+assert.deepEqual(
+  matchSourceQuote(`${firstPiece} before writing.`, `Read…${firstPiece}`),
+  { sourceQuote: firstPiece, lineStart: 1, lineEnd: 1 },
+  "a piece shorter than eight characters cannot justify expansion",
+);
+assert.equal(
+  matchSourceQuote("Read now and discuss.", "Read…invented passage"),
+  null,
+);
+assert.equal(
+  matchSourceQuote(source, "Invented beginning...Invented ending"),
+  null,
+);
+assert.deepEqual(
+  matchSourceQuote(
+    `${firstPiece} ${"intervening detail ".repeat(12)} ${firstPiece}; ${lastPiece}`,
+    `${firstPiece}…${lastPiece}`,
+  ),
+  { sourceQuote: `${firstPiece}; ${lastPiece}`, lineStart: 1, lineEnd: 1 },
+  "a later occurrence may supply the matching short passage",
+);
+assert.deepEqual(
+  matchSourceQuote(
+    "Read the phrase ‘Wait…think’. Then explain.",
+    "Read the phrase 'Wait…think'.",
+  ),
+  { sourceQuote: "Read the phrase ‘Wait…think’.", lineStart: 1, lineEnd: 1 },
+  "literal ellipses in an exact source quote remain source text",
+);
 const demands = [
   {
     id: "read",
@@ -124,6 +190,71 @@ assert.equal(
   undefined,
 );
 const plan = validateLessonPlanOutput({ ...sample, lessonXray: raw }, source);
+const ellipsisCapture = JSON.parse(
+  await readFile(
+    new URL("./fixtures/xray-ellipsis-reading.json", import.meta.url),
+    "utf8",
+  ),
+);
+const repairedReading = validateLessonPlanOutput(
+  { ...sample, lessonXray: ellipsisCapture.lessonXray },
+  ellipsisCapture.sourceMaterial,
+).lessonXray;
+assert.equal(
+  repairedReading.demands.length,
+  3,
+  "captured Grade 4 ellipses no longer hide the X-ray",
+);
+assert.equal(repairedReading.moves.length, 1);
+assert.deepEqual(
+  repairedReading.demands
+    .slice(1)
+    .map(({ sourceQuote, lineStart, lineEnd }) => ({
+      sourceQuote,
+      lineStart,
+      lineEnd,
+    })),
+  [
+    {
+      sourceQuote:
+        "Describe in depth a character, setting, or event in a story or drama, drawing on specific details",
+      lineStart: 3,
+      lineEnd: 3,
+    },
+    {
+      sourceQuote:
+        "Come to discussions prepared, having read or studied required material; explicitly draw on that preparation",
+      lineStart: 4,
+      lineEnd: 4,
+    },
+  ],
+);
+assert.deepEqual(
+  repairedReading.moves[0].demandIds,
+  ellipsisCapture.lessonXray.moves[0].demandIds,
+);
+assert.ok(repairedReading.demands.every((d) => d.sourceQuote.length <= 180));
+const oversizedRaw = validateLessonPlanOutput(
+  {
+    ...sample,
+    lessonXray: {
+      ...raw,
+      demands: [
+        demands[0],
+        {
+          ...demands[1],
+          sourceQuote: `${"Unmatched invented text ".repeat(10)}...Explain your idea to a partner.`,
+        },
+      ],
+    },
+  },
+  source,
+).lessonXray;
+assert.equal(
+  oversizedRaw.demands[1].sourceQuote,
+  "Explain your idea to a partner.",
+  "validate the recovered quote rather than reject an overlong raw ellipsis quote",
+);
 const captured = JSON.parse(
   await readFile(
     new URL("./fixtures/xray-long-move.json", import.meta.url),
@@ -208,6 +339,19 @@ for (const scenario of scenarios.filter((s) => s.id.startsWith("xray-"))) {
     prompt.userPrompt.includes(JSON.stringify(scenario.learnerContext ?? {})),
   );
   assert.ok(prompt.userPrompt.includes("never teacher observations"));
+  assert.ok(prompt.userPrompt.includes("copy one continuous passage"));
+  assert.ok(
+    prompt.userPrompt.includes("Forbid both “…” and “...” inside sourceQuote"),
+  );
+  assert.ok(
+    prompt.userPrompt.includes("materials the student page already prints"),
+  );
+  assert.ok(
+    prompt.userPrompt.includes("one short Prepare: line in teacherNotes"),
+  );
+  assert.ok(
+    prompt.userPrompt.includes("Never list extra materials in printables"),
+  );
 }
 const request = {
   ...scenarios[0],
