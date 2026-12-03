@@ -1,5 +1,6 @@
 import { pool } from "@workspace/db";
 import type { Actor } from "./auth";
+import { savedPlanSettings, type PlanSettings } from "./plan-settings";
 
 export interface SavedAccountLesson {
   id: string;
@@ -10,6 +11,7 @@ export interface SavedAccountLesson {
   topic: string;
   unitProfile?: string;
   lesson: Record<string, unknown>;
+  planSettings?: PlanSettings;
 }
 
 export interface AccountProfile {
@@ -27,6 +29,7 @@ export interface AccountLessonInput {
   unitProfile?: string;
   lesson: Record<string, unknown>;
   marketingOptIn?: boolean;
+  planSettings?: PlanSettings;
 }
 
 export interface AdminAccountSummary {
@@ -67,6 +70,7 @@ export async function initializeAccountStore(): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS scaffold_saved_lessons_account_time
       ON scaffold_saved_lessons(account_id, updated_at DESC);
+    ALTER TABLE scaffold_saved_lessons ADD COLUMN IF NOT EXISTS plan_settings jsonb;
   `);
 }
 
@@ -105,7 +109,8 @@ export async function listAccountLessons(
         language_support_level AS "languageSupportLevel",
         topic,
         unit_profile AS "unitProfile",
-        lesson
+        lesson,
+        plan_settings AS "planSettings"
       FROM scaffold_saved_lessons
       WHERE account_id = $1
       ORDER BY updated_at DESC
@@ -113,7 +118,7 @@ export async function listAccountLessons(
     [actor.id],
   );
 
-  return rows;
+  return rows.map(savedPlanSettings);
 }
 
 export async function saveAccountLesson(
@@ -130,9 +135,11 @@ export async function saveAccountLesson(
         language_support_level,
         topic,
         unit_profile,
-        lesson
+        lesson,
+        plan_settings
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb,
+        NULLIF(jsonb_strip_nulls($9::jsonb), '{}'::jsonb))
       ON CONFLICT (account_id, client_id) DO UPDATE SET
         title = EXCLUDED.title,
         grade_level = EXCLUDED.grade_level,
@@ -140,6 +147,8 @@ export async function saveAccountLesson(
         topic = EXCLUDED.topic,
         unit_profile = EXCLUDED.unit_profile,
         lesson = EXCLUDED.lesson,
+        plan_settings = CASE WHEN $9::jsonb IS NULL THEN scaffold_saved_lessons.plan_settings
+          ELSE NULLIF(jsonb_strip_nulls(COALESCE(scaffold_saved_lessons.plan_settings, '{}'::jsonb) || $9::jsonb), '{}'::jsonb) END,
         updated_at = now()
       RETURNING
         client_id AS id,
@@ -149,7 +158,8 @@ export async function saveAccountLesson(
         language_support_level AS "languageSupportLevel",
         topic,
         unit_profile AS "unitProfile",
-        lesson
+        lesson,
+        plan_settings AS "planSettings"
     `,
     [
       actor.id,
@@ -160,10 +170,13 @@ export async function saveAccountLesson(
       input.topic,
       input.unitProfile ?? null,
       JSON.stringify(input.lesson),
+      input.planSettings === undefined
+        ? null
+        : JSON.stringify(input.planSettings),
     ],
   );
 
-  return lesson;
+  return savedPlanSettings(lesson);
 }
 
 export async function listAdminAccounts(): Promise<{

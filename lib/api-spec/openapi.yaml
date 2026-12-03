@@ -320,6 +320,8 @@ components:
           type: string
         lesson:
           $ref: "#/components/schemas/LessonPlan"
+        planSettings:
+          $ref: "#/components/schemas/PlanSettings"
       required:
         - id
         - savedAt
@@ -358,6 +360,8 @@ components:
           type: string
         lesson:
           $ref: "#/components/schemas/LessonPlan"
+        planSettings:
+          $ref: "#/components/schemas/PlanSettings"
         marketingOptIn:
           type: boolean
       required:
@@ -377,6 +381,61 @@ components:
       required:
         - account
         - lesson
+    PlanCheckIn:
+      type: object
+      additionalProperties: false
+      properties:
+        choice:
+          type: string
+          enum: [fade, hold, increase]
+          description: The teacher's final support choice, not a learner assessment.
+        date:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: Local planning date, YYYY-MM-DD. No student details.
+      required: [choice, date]
+    LessonTimings:
+      type: object
+      additionalProperties: false
+      properties:
+        lessonLength:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        stepMinutes:
+          type: object
+          additionalProperties: false
+          properties:
+            warmUp:
+              type: number
+              minimum: 0
+              maximum: 1440
+            mainActivity:
+              type: number
+              minimum: 0
+              maximum: 1440
+            speakingActivity:
+              type: number
+              minimum: 0
+              maximum: 1440
+            exitTicket:
+              type: number
+              minimum: 0
+              maximum: 1440
+      required: [lessonLength, stepMinutes]
+    PlanSettings:
+      type: object
+      additionalProperties: false
+      description: Optional saved-plan settings, separate from generated lesson content. Omitted keys preserve existing settings; explicit null removes that setting. Returned settings omit cleared keys.
+      properties:
+        checkIn:
+          anyOf:
+            - $ref: "#/components/schemas/PlanCheckIn"
+            - type: "null"
+        lessonTimings:
+          anyOf:
+            - $ref: "#/components/schemas/LessonTimings"
+            - type: "null"
     AdminAccountSummary:
       type: object
       properties:

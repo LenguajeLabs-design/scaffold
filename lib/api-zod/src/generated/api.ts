@@ -50,6 +50,22 @@ export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemPrint
 
 export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesMax = 2;
 
+export const listAccountLessonsResponseLessonsItemPlanSettingsCheckInOneDateRegExp =
+  new RegExp("^\\d{4}-\\d{2}-\\d{2}$");
+export const listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneLessonLengthMax = 1440;
+
+export const listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesWarmUpMin = 0;
+export const listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesWarmUpMax = 1440;
+
+export const listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesMainActivityMin = 0;
+export const listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesMainActivityMax = 1440;
+
+export const listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMin = 0;
+export const listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMax = 1440;
+
+export const listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesExitTicketMin = 0;
+export const listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesExitTicketMax = 1440;
+
 export const ListAccountLessonsResponse = zod.object({
   account: zod.object({
     email: zod.string().email(),
@@ -210,6 +226,84 @@ export const ListAccountLessonsResponse = zod.object({
         formativeAssessment: zod.string(),
         sourcesUsed: zod.array(zod.string()),
       }),
+      planSettings: zod
+        .object({
+          checkIn: zod
+            .union([
+              zod.object({
+                choice: zod
+                  .enum(["fade", "hold", "increase"])
+                  .describe(
+                    "The teacher's final support choice, not a learner assessment.",
+                  ),
+                date: zod
+                  .string()
+                  .regex(
+                    listAccountLessonsResponseLessonsItemPlanSettingsCheckInOneDateRegExp,
+                  )
+                  .describe(
+                    "Local planning date, YYYY-MM-DD. No student details.",
+                  ),
+              }),
+              zod.null(),
+            ])
+            .optional(),
+          lessonTimings: zod
+            .union([
+              zod.object({
+                lessonLength: zod
+                  .number()
+                  .min(1)
+                  .max(
+                    listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneLessonLengthMax,
+                  ),
+                stepMinutes: zod.object({
+                  warmUp: zod
+                    .number()
+                    .min(
+                      listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesWarmUpMin,
+                    )
+                    .max(
+                      listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesWarmUpMax,
+                    )
+                    .optional(),
+                  mainActivity: zod
+                    .number()
+                    .min(
+                      listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesMainActivityMin,
+                    )
+                    .max(
+                      listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesMainActivityMax,
+                    )
+                    .optional(),
+                  speakingActivity: zod
+                    .number()
+                    .min(
+                      listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMin,
+                    )
+                    .max(
+                      listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMax,
+                    )
+                    .optional(),
+                  exitTicket: zod
+                    .number()
+                    .min(
+                      listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesExitTicketMin,
+                    )
+                    .max(
+                      listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneStepMinutesExitTicketMax,
+                    )
+                    .optional(),
+                }),
+              }),
+              zod.null(),
+            ])
+            .optional(),
+        })
+        .optional()
+        .describe(
+          "Optional saved-plan settings, separate from generated lesson content. Omitted keys preserve existing settings; explicit null removes that setting. Returned settings omit cleared keys.",
+        ),
     }),
   ),
 });
@@ -276,6 +370,23 @@ export const saveAccountLessonBodyLessonLessonXrayMovesItemDemandIdsMax = 5;
 export const saveAccountLessonBodyLessonLessonXrayMovesItemPrintablesMax = 4;
 
 export const saveAccountLessonBodyLessonLessonXrayMovesMax = 2;
+
+export const saveAccountLessonBodyPlanSettingsCheckInOneDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
+export const saveAccountLessonBodyPlanSettingsLessonTimingsOneLessonLengthMax = 1440;
+
+export const saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesWarmUpMin = 0;
+export const saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesWarmUpMax = 1440;
+
+export const saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesMainActivityMin = 0;
+export const saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesMainActivityMax = 1440;
+
+export const saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMin = 0;
+export const saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMax = 1440;
+
+export const saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesExitTicketMin = 0;
+export const saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesExitTicketMax = 1440;
 
 export const SaveAccountLessonBody = zod.object({
   id: zod.string().uuid(),
@@ -416,6 +527,80 @@ export const SaveAccountLessonBody = zod.object({
     formativeAssessment: zod.string(),
     sourcesUsed: zod.array(zod.string()),
   }),
+  planSettings: zod
+    .object({
+      checkIn: zod
+        .union([
+          zod.object({
+            choice: zod
+              .enum(["fade", "hold", "increase"])
+              .describe(
+                "The teacher's final support choice, not a learner assessment.",
+              ),
+            date: zod
+              .string()
+              .regex(saveAccountLessonBodyPlanSettingsCheckInOneDateRegExp)
+              .describe("Local planning date, YYYY-MM-DD. No student details."),
+          }),
+          zod.null(),
+        ])
+        .optional(),
+      lessonTimings: zod
+        .union([
+          zod.object({
+            lessonLength: zod
+              .number()
+              .min(1)
+              .max(
+                saveAccountLessonBodyPlanSettingsLessonTimingsOneLessonLengthMax,
+              ),
+            stepMinutes: zod.object({
+              warmUp: zod
+                .number()
+                .min(
+                  saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesWarmUpMin,
+                )
+                .max(
+                  saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesWarmUpMax,
+                )
+                .optional(),
+              mainActivity: zod
+                .number()
+                .min(
+                  saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesMainActivityMin,
+                )
+                .max(
+                  saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesMainActivityMax,
+                )
+                .optional(),
+              speakingActivity: zod
+                .number()
+                .min(
+                  saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMin,
+                )
+                .max(
+                  saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMax,
+                )
+                .optional(),
+              exitTicket: zod
+                .number()
+                .min(
+                  saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesExitTicketMin,
+                )
+                .max(
+                  saveAccountLessonBodyPlanSettingsLessonTimingsOneStepMinutesExitTicketMax,
+                )
+                .optional(),
+            }),
+          }),
+          zod.null(),
+        ])
+        .optional(),
+    })
+    .optional()
+    .describe(
+      "Optional saved-plan settings, separate from generated lesson content. Omitted keys preserve existing settings; explicit null removes that setting. Returned settings omit cleared keys.",
+    ),
   marketingOptIn: zod.boolean().optional(),
 });
 
@@ -442,6 +627,22 @@ export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemDemandIdsMa
 export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemPrintablesMax = 4;
 
 export const saveAccountLessonResponseLessonLessonLessonXrayMovesMax = 2;
+
+export const saveAccountLessonResponseLessonPlanSettingsCheckInOneDateRegExp =
+  new RegExp("^\\d{4}-\\d{2}-\\d{2}$");
+export const saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneLessonLengthMax = 1440;
+
+export const saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesWarmUpMin = 0;
+export const saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesWarmUpMax = 1440;
+
+export const saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesMainActivityMin = 0;
+export const saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesMainActivityMax = 1440;
+
+export const saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMin = 0;
+export const saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMax = 1440;
+
+export const saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesExitTicketMin = 0;
+export const saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesExitTicketMax = 1440;
 
 export const SaveAccountLessonResponse = zod.object({
   account: zod.object({
@@ -596,6 +797,84 @@ export const SaveAccountLessonResponse = zod.object({
       formativeAssessment: zod.string(),
       sourcesUsed: zod.array(zod.string()),
     }),
+    planSettings: zod
+      .object({
+        checkIn: zod
+          .union([
+            zod.object({
+              choice: zod
+                .enum(["fade", "hold", "increase"])
+                .describe(
+                  "The teacher's final support choice, not a learner assessment.",
+                ),
+              date: zod
+                .string()
+                .regex(
+                  saveAccountLessonResponseLessonPlanSettingsCheckInOneDateRegExp,
+                )
+                .describe(
+                  "Local planning date, YYYY-MM-DD. No student details.",
+                ),
+            }),
+            zod.null(),
+          ])
+          .optional(),
+        lessonTimings: zod
+          .union([
+            zod.object({
+              lessonLength: zod
+                .number()
+                .min(1)
+                .max(
+                  saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneLessonLengthMax,
+                ),
+              stepMinutes: zod.object({
+                warmUp: zod
+                  .number()
+                  .min(
+                    saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesWarmUpMin,
+                  )
+                  .max(
+                    saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesWarmUpMax,
+                  )
+                  .optional(),
+                mainActivity: zod
+                  .number()
+                  .min(
+                    saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesMainActivityMin,
+                  )
+                  .max(
+                    saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesMainActivityMax,
+                  )
+                  .optional(),
+                speakingActivity: zod
+                  .number()
+                  .min(
+                    saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMin,
+                  )
+                  .max(
+                    saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesSpeakingActivityMax,
+                  )
+                  .optional(),
+                exitTicket: zod
+                  .number()
+                  .min(
+                    saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesExitTicketMin,
+                  )
+                  .max(
+                    saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinutesExitTicketMax,
+                  )
+                  .optional(),
+              }),
+            }),
+            zod.null(),
+          ])
+          .optional(),
+      })
+      .optional()
+      .describe(
+        "Optional saved-plan settings, separate from generated lesson content. Omitted keys preserve existing settings; explicit null removes that setting. Returned settings omit cleared keys.",
+      ),
   }),
 });
 

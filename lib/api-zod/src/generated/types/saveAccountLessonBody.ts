@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { LessonPlan } from "./lessonPlan";
+import type { PlanSettings } from "./planSettings";
 
 export interface SaveAccountLessonBody {
   id: string;
@@ -15,5 +16,6 @@ export interface SaveAccountLessonBody {
   topic: string;
   unitProfile?: string;
   lesson: LessonPlan;
+  planSettings?: PlanSettings;
   marketingOptIn?: boolean;
 }
