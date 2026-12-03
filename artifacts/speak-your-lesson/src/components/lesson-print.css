@@ -262,6 +262,26 @@
     margin-bottom: 13pt;
     break-inside: avoid;
   }
+  /* Long saved steps must be able to continue, rather than strand a short
+     warm-up on a mostly blank page. Normal steps still stay together. */
+  .lesson-print-flow .lesson-print-stage--long {
+    break-inside: auto;
+  }
+  .lesson-print-reference .lesson-print-section {
+    break-inside: auto;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .lesson-print-reference {
+    font-size: 10pt;
+  }
+  .lesson-print-reference .lesson-print-major {
+    font-size: 16pt;
+    margin-bottom: 8pt;
+  }
+  .lesson-print .lesson-xray {
+    break-inside: avoid;
+  }
   .lesson-print-stage-heading {
     display: flex;
     align-items: center;

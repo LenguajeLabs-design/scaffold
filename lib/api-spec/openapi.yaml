@@ -586,11 +586,11 @@ components:
         action:
           type: string
           minLength: 1
-          maxLength: 180
+          maxLength: 300
         why:
           type: string
           minLength: 1
-          maxLength: 160
+          maxLength: 240
         demandIds:
           type: array
           minItems: 1

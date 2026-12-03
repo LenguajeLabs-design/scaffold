@@ -92,12 +92,12 @@ export const LessonLanguageMovePrintablesItem = {
 export interface LessonLanguageMove {
   /**
    * @minLength 1
-   * @maxLength 180
+   * @maxLength 300
    */
   action: string;
   /**
    * @minLength 1
-   * @maxLength 160
+   * @maxLength 240
    */
   why: string;
   /**

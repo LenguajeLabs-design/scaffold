@@ -99,8 +99,25 @@
   .lesson-print .lesson-xray :is(p, li, blockquote) {
     font-size: 9pt;
   }
+  .lesson-print .lesson-xray :is(ol, h3) {
+    margin-block: 4pt;
+  }
+  .lesson-print .lesson-xray .lesson-xray-note {
+    margin: 3pt 0 5pt;
+  }
+  .lesson-print .lesson-xray-demand,
+  .lesson-print .lesson-xray-modes,
+  .lesson-print .lesson-xray blockquote > p {
+    display: inline;
+    margin: 0;
+  }
+  .lesson-print .lesson-xray-modes::before,
+  .lesson-print .lesson-xray-source::before {
+    content: " · ";
+  }
   .lesson-print .lesson-xray blockquote {
-    padding: 1.5mm 2mm;
+    padding: 3pt 6pt;
+    margin: 3pt 0 0;
   }
   .lesson-print .lesson-xray .lesson-xray-note,
   .lesson-print .lesson-xray .lesson-xray-modes {

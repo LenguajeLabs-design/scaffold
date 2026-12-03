@@ -38,9 +38,9 @@ export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemSou
 export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsMin = 2;
 export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsMax = 5;
 
-export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemActionMax = 180;
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemActionMax = 300;
 
-export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemWhyMax = 160;
+export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemWhyMax = 240;
 
 export const listAccountLessonsResponseLessonsItemLessonLessonXrayMovesItemDemandIdsItemMax = 24;
 
@@ -265,9 +265,9 @@ export const saveAccountLessonBodyLessonLessonXrayDemandsItemSourceQuoteMax = 18
 export const saveAccountLessonBodyLessonLessonXrayDemandsMin = 2;
 export const saveAccountLessonBodyLessonLessonXrayDemandsMax = 5;
 
-export const saveAccountLessonBodyLessonLessonXrayMovesItemActionMax = 180;
+export const saveAccountLessonBodyLessonLessonXrayMovesItemActionMax = 300;
 
-export const saveAccountLessonBodyLessonLessonXrayMovesItemWhyMax = 160;
+export const saveAccountLessonBodyLessonLessonXrayMovesItemWhyMax = 240;
 
 export const saveAccountLessonBodyLessonLessonXrayMovesItemDemandIdsItemMax = 24;
 
@@ -431,9 +431,9 @@ export const saveAccountLessonResponseLessonLessonLessonXrayDemandsItemSourceQuo
 export const saveAccountLessonResponseLessonLessonLessonXrayDemandsMin = 2;
 export const saveAccountLessonResponseLessonLessonLessonXrayDemandsMax = 5;
 
-export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemActionMax = 180;
+export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemActionMax = 300;
 
-export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemWhyMax = 160;
+export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemWhyMax = 240;
 
 export const saveAccountLessonResponseLessonLessonLessonXrayMovesItemDemandIdsItemMax = 24;
 
@@ -765,9 +765,9 @@ export const generateLessonPlanResponseLessonXrayDemandsItemSourceQuoteMax = 180
 export const generateLessonPlanResponseLessonXrayDemandsMin = 2;
 export const generateLessonPlanResponseLessonXrayDemandsMax = 5;
 
-export const generateLessonPlanResponseLessonXrayMovesItemActionMax = 180;
+export const generateLessonPlanResponseLessonXrayMovesItemActionMax = 300;
 
-export const generateLessonPlanResponseLessonXrayMovesItemWhyMax = 160;
+export const generateLessonPlanResponseLessonXrayMovesItemWhyMax = 240;
 
 export const generateLessonPlanResponseLessonXrayMovesItemDemandIdsItemMax = 24;
 

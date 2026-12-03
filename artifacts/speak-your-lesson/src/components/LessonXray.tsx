@@ -98,7 +98,7 @@ export function LessonXray({
                   Move {i + 1}
                   <Textarea
                     aria-label={`Edit language move ${i + 1}`}
-                    maxLength={180}
+                    maxLength={300}
                     value={move.action}
                     onChange={(event) =>
                       onChange({
@@ -116,7 +116,7 @@ export function LessonXray({
                   Why
                   <Textarea
                     aria-label={`Edit language move ${i + 1} why`}
-                    maxLength={160}
+                    maxLength={240}
                     value={move.why}
                     onChange={(event) =>
                       onChange({

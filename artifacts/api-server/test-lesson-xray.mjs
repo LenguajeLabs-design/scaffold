@@ -124,6 +124,41 @@ assert.equal(
   undefined,
 );
 const plan = validateLessonPlanOutput({ ...sample, lessonXray: raw }, source);
+const captured = JSON.parse(
+  await readFile(
+    new URL("./fixtures/xray-long-move.json", import.meta.url),
+    "utf8",
+  ),
+);
+const recovered = validateLessonPlanOutput(
+  { ...sample, lessonXray: captured.lessonXray },
+  captured.sourceMaterial,
+);
+assert.ok(
+  captured.lessonXray.moves[0].action.length > 180,
+  "regression reproduces the live rejection",
+);
+assert.equal(
+  recovered.lessonXray.demands.length,
+  3,
+  "a complete 188-character move must not hide three verified quotes",
+);
+assert.equal(
+  recovered.lessonXray.moves[0].action,
+  captured.lessonXray.moves[0].action,
+  "keep the complete action without truncation",
+);
+assert.equal(
+  validateLessonPlanOutput(
+    {
+      ...sample,
+      lessonXray: { ...raw, moves: [{ ...move, action: "x".repeat(301) }] },
+    },
+    source,
+  ).lessonXray,
+  undefined,
+  "malformed optional data still falls back to the base plan",
+);
 assert.ok(GenerateLessonPlanResponse.safeParse(plan).success);
 assert.deepEqual(
   validateLessonPlanOutput(

@@ -56,8 +56,8 @@ export function readLessonXray(
   for (const move of value.moves) {
     if (
       !record(move) ||
-      !text(move.action, 180, allowEmpty) ||
-      !text(move.why, 160, allowEmpty) ||
+      !text(move.action, 300, allowEmpty) ||
+      !text(move.why, 240, allowEmpty) ||
       !Array.isArray(move.demandIds) ||
       !move.demandIds.length ||
       move.demandIds.length > 5 ||

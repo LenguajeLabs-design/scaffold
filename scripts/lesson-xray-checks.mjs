@@ -13,6 +13,9 @@ export async function runLessonXrayChecks(browser, { origin, sample }) {
     ),
   );
   const fixture = scenarios.find((item) => item.id === "xray-reading-modes");
+  const captured = JSON.parse(
+    await readFile("artifacts/api-server/fixtures/xray-long-move.json", "utf8"),
+  );
   const xray = {
     demands: [
       {
@@ -43,7 +46,7 @@ export async function runLessonXrayChecks(browser, { origin, sample }) {
     ],
     moves: [
       {
-        action: "Rehearse an explanation with a partner before writing.",
+        action: captured.lessonXray.moves[0].action,
         why: "Rehearsal helps students test their own evidence connection.",
         demandIds: ["talk", "write"],
         printables: ["frames", "word_bank", "checklist", "writing_lines"],
@@ -202,17 +205,24 @@ export async function runLessonXrayChecks(browser, { origin, sample }) {
       () => (document.documentElement.style.fontSize = "200%"),
     );
     await audit("X-ray · 320px / 200% text");
-    assert.deepEqual(await section.getByRole("heading", {level: 2}).evaluate(node => {
-      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), broken = [];
-      while(walker.nextNode()) {
-        const text=walker.currentNode;
-        for(const word of text.textContent.matchAll(/[A-Za-z]+/g)) {
-          const range=document.createRange(); range.setStart(text,word.index); range.setEnd(text,word.index+word[0].length);
-          if(range.getClientRects().length>1) broken.push(word[0]);
+    assert.deepEqual(
+      await section.getByRole("heading", { level: 2 }).evaluate((node) => {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT),
+          broken = [];
+        while (walker.nextNode()) {
+          const text = walker.currentNode;
+          for (const word of text.textContent.matchAll(/[A-Za-z]+/g)) {
+            const range = document.createRange();
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            if (range.getClientRects().length > 1) broken.push(word[0]);
+          }
         }
-      }
-      return broken;
-    }), [], "the enlarged X-ray title keeps whole words");
+        return broken;
+      }),
+      [],
+      "the enlarged X-ray title keeps whole words",
+    );
     assert.ok(
       await page
         .locator(".lesson-request-bar")
@@ -236,7 +246,11 @@ export async function runLessonXrayChecks(browser, { origin, sample }) {
         () => document.documentElement.scrollWidth <= innerWidth + 1,
       ),
     );
-    await page.waitForFunction(() => document.querySelector('.lesson-result-actions').dataset.docked === 'false');
+    await page.waitForFunction(
+      () =>
+        document.querySelector(".lesson-result-actions").dataset.docked ===
+        "false",
+    );
     await page.screenshot({ path: path.join(output, "xray-200.png") });
     await page.evaluate(() => (document.documentElement.style.fontSize = ""));
     await page.setViewportSize({ width: 390, height: 1000 });

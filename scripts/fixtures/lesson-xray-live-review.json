@@ -1,0 +1,285 @@
+[
+  {
+    "id": "01-reading-character-actions",
+    "label": "Grade 4 reading",
+    "request": {
+      "gradeLevel": "Grade 4",
+      "languageSupportLevel": "4",
+      "topic": "Explain a character action",
+      "notes": "Students locate a relevant detail but need a prompt to connect it to their interpretation.",
+      "sourceMaterial": "Read the short passage and underline one character action.\nExplain to a partner what the action reveals.\nListen to the explanation and ask which detail supports it.\nWrite an explanation using evidence from the passage.",
+      "learnerContext": {
+        "speaking": "Can retell orally and answer a partner question.",
+        "reading": "Can locate a relevant detail in the passage.",
+        "writing": "Stops after one sentence without explaining the connection."
+      },
+      "teacherGuidanceLanguage": "en",
+      "studentMaterialsLanguage": "en"
+    },
+    "previousPlan": {
+      "title": "Explain What a Character Action Reveals (Detail + Meaning Connection)",
+      "integratedUnitGoal": "Students will build understanding of a character by using evidence-based language to explain what an action reveals and how a specific detail supports their interpretation.",
+      "contentObjective": "Students will be able to explain what a character action reveals about the character using a relevant detail from the passage as evidence.",
+      "languageObjective": "Students will be able to connect evidence to an interpretation using an evidence phrase and a cause/effect connector in a spoken and written explanation.",
+      "languageFunctionObjective": "Students will use the language function of explaining to state an interpretation and show how a text detail supports it.",
+      "languageFeatureObjective": "Students will use evidence phrases (for example, \"This shows...\") and connectors (because/so) to link a character action to what it reveals, using a cited detail.",
+      "keyVocabulary": [
+        "action",
+        "detail",
+        "evidence",
+        "reveals",
+        "because"
+      ],
+      "sentenceFrames": [
+        "In the text, the character ____.",
+        "This reveals that the character ____ because _____.",
+        "This detail supports my idea because _____."
+      ],
+      "warmUp": "Quick diagnostic (2 minutes):\n\u2022 Display or read aloud one character action sentence from today\u2019s passage (or a brief line you select from the passage students will read). Ask students to do a 20-second think, then write ONE sentence: \"This reveals that the character ____.\" (No frame on the board; students can use their own words.)\n\nTeacher look-for (1 minute):\n\u2022 Notice who states an interpretation vs. who retells only.\n\u2022 Notice who adds a reason (because/so) without being prompted.\n\nMicro-share (2 minutes):\n\u2022 2\u20133 students read their sentence.\n\u2022 Teacher says: \"Today we\u2019ll practice the part after the first sentence: linking the detail to the meaning so the reader understands why you think that.\"",
+      "mainActivity": "1. Read for an action + locate a detail (supported by existing strengths) (8\u201310 minutes)\n\u2022 Students read the short passage (silent or whisper read) and mark one character action.\n\u2022 Students underline one detail that shows that action.\n\u2022 Teacher circulates and briefly checks: students can locate a relevant detail (use this to move faster; no reteach unless needed).\n\n2. Teach the targeted move: Add the connection sentence (Level 4 targeted support) (7 minutes)\n\u2022 Teacher models a 2-sentence explanation on the board using a student-safe example from the passage:\n  1) Interpretation sentence (what it reveals)\n  2) Connection sentence (how the detail proves it) using because\n\u2022 Teacher think-aloud focuses only on the blocked move: \"I already have the detail. Now I must explain how it supports my idea.\" \n\n3. Guided practice with a revision cue: \u201cSay it, then add because\u201d (10 minutes)\n\u2022 Students work with their chosen action/detail.\n\u2022 Step A (oral rehearsal): Students say their interpretation sentence to a partner.\n\u2022 Step B (connection add-on): Partner prompts: \"Which detail supports it? Start with: \u2018This detail supports my idea because\u2026\u2019\"\n\u2022 Teacher listens for whether the student explains the link (not just repeats the detail).\n\nIf/Then path based on what you hear (keep it quick, do not stop the room):\n\u2022 If the student repeats the detail without explaining why it matters: teacher prompts with a single question: \"How does that detail prove your idea?\" and points to the word because.\n\u2022 If the student can explain orally but stops after one sentence in writing (matching supplied observation): teacher gives a focused instruction: \"Write your first sentence. Then write one more sentence that starts with \u2018This detail supports my idea because\u2026\u2019\"\n\n4. Supported writing (diagnostic-and-supported practice, not independent drafting) (10\u201312 minutes)\n\u2022 Students write a 2-sentence explanation (not a full paragraph): interpretation + connection.\n\u2022 Students may use the frames only if needed; teacher encourages student-generated wording first, then frame as a rescue.\n\n5. Brief share + refine (3 minutes)\n\u2022 1\u20132 students share. Teacher asks the class: \"Did we hear the link between detail and meaning? What word helped us hear the link?\"",
+      "speakingActivity": "Students explain an interpretation and use a follow-up question to press for evidence-to-meaning connection.\n\nSetup:\n\u2022 What students do: Partner A explains what the action reveals; Partner B asks for the supporting detail and the connection.\n\u2022 Partner structure: A speaks for 30 seconds, B asks one question, A answers; then switch.\n\nSample prompts:\n\u2022 \"What does that action reveal about the character?\"\n\u2022 \"Which detail supports that, and how does it support your idea?\"\n\nDebrief: Teacher cold-calls 1 pair to share one strong \u201cbecause\u201d connection and names what made it clear (the link, not the vocabulary).",
+      "exitTicket": "Write (or dictate to the teacher in a quiet 1:1 check) a 2-sentence explanation:\n\u2022 Sentence 1: What the action reveals about the character.\n\u2022 Sentence 2: How one detail supports the idea (must include because or so).\n\nSuccess criteria the teacher checks:\n\u2022 Content: Interpretation matches the chosen action (not random or contradictory).\n\u2022 Evidence: Includes a specific detail from the passage.\n\u2022 Connection: Explains how the detail proves the interpretation (not just repeats the detail).\n\nTo distinguish independent thinking from copied/prompted work:\n\u2022 Teacher asks one quick follow-up only if needed: \"Tell me in your own words: why does that detail matter?\" If the student can restate the link without the frame, count it as independent understanding; if they can only reread the frame, record scaffold dependence.",
+      "teacherNotes": "\u2022 Keep the support targeted: do not reteach finding details unless your walk-around shows students are not actually locating relevant evidence today.\n\u2022 Aim for two strong sentences, not length. The learning is the evidence-to-meaning link.\n\u2022 What to watch for: Students may write a claim + copied detail but no reasoning. Prompt with: \"How does that detail prove it?\" and point to because.\n\u2022 Optional language support: Allow students to rehearse the connection sentence in a shared language with a partner if available, then produce the final explanation in English (spoken or written).\n\u2022 Record who needs the frame to complete sentence 2 vs. who writes their own connection sentence; use this to decide whether to fade frames next lesson.",
+      "scaffoldPlan": "Teacher move: After students select an action and underline a detail, model a 2-sentence explanation and then prompt the missing move with one focused cue: \"Add a connection sentence that starts with \u2018This detail supports my idea because\u2026\u2019\"\nStudent move: Students orally rehearse their 2 sentences with a partner, then write the same 2-sentence explanation, using the cue only if they stall after sentence 1.\nStudent ownership: Students choose the action, select the supporting detail, decide what the action reveals, and explain the logic of how the detail supports their interpretation (not teacher-provided).",
+      "scaffoldSummary": "Provide a targeted \u201cconnection sentence\u201d cue (This detail supports my idea because\u2026) so students can link a located detail to their interpretation in speaking and writing.",
+      "instructionalReasoning": {
+        "judgmentStatus": "supported",
+        "classroomEvidence": "Teacher reports students can locate a relevant detail in the passage and can retell orally, but in writing they stop after one sentence without explaining the connection; teacher notes they need a prompt to connect detail to interpretation.",
+        "likelyBarrier": "Students can find evidence and state an idea, but need targeted support to express the reasoning link between the detail and what it reveals in writing.",
+        "evidenceToGather": "During partner rehearsal, listen for whether students can say the connection (how the detail proves the idea) without a frame; compare to their written output to see if the barrier is writing translation of oral reasoning or reasoning itself.",
+        "studentOwnedWork": "Students determine what the action reveals, choose the best detail, and justify the connection in their own words; the teacher provides only a cue for the linking move.",
+        "fadeWhen": "Students independently add a clear connection sentence (using because/so or equivalent wording) that explains how the detail supports the interpretation, without relying on the frame.",
+        "changeOrIncreaseWhen": "Students copy a detail without explaining why it matters or cannot answer \"How does that detail prove your idea?\"; increase support by providing a one-question prompt and brief oral-to-written transfer (write what you just said) before offering the frame."
+      },
+      "scaffoldFadingPlan": "Fade when: Students consistently write (and can say) the second connection sentence without being prompted or using the frame across 2\u20133 observations; remove the sentence frame first and keep only a small reminder word (because) available.\n\nChange or increase when: Students still stop after one sentence or repeat the detail with no reasoning; first check whether they have a clear interpretation (ask: \"What does it reveal?\") or whether the detail is actually relevant. Adjustment: Provide a quick oral rehearsal round with the teacher question \"How does that prove it?\" and then have the student write sentence 2 from their own spoken words before offering the frame.",
+      "formativeAssessment": "Students produce a 2-sentence explanation (interpretation + evidence-to-meaning connection). The teacher checks: (1) interpretation matches the action, (2) a specific detail is included, (3) sentence 2 explains how the detail supports the idea (reasoning present). Record scaffold dependence as: A) wrote sentence 2 independently, B) wrote with only the because reminder, C) required the full frame or repeated prompting.",
+      "sourcesUsed": [
+        "Scaffold instructional planning rules",
+        "Scaffold Language Support Level framework"
+      ]
+    }
+  },
+  {
+    "id": "02-writing-literary-essay",
+    "label": "Grade 5 writing",
+    "request": {
+      "gradeLevel": "Grade 5",
+      "languageSupportLevel": "4",
+      "topic": "Draft a literary essay introduction and conclusion",
+      "notes": "Fictional review scenario: students can state an interpretation and locate a relevant detail. Their introductions list details without a central claim, and conclusions repeat the introduction without explaining why the interpretation matters.",
+      "sourceMaterial": "Read the model introduction and identify the text, central claim, and preview of reasons.\nRehearse your own interpretation and reasons with a partner.\nDraft an introduction for a literary essay about a familiar text.\nDraft a conclusion that returns to your interpretation and explains why it matters.\nCheck that the claim is defensible using a relevant detail from the text.",
+      "learnerContext": {
+        "speaking": "Can explain an interpretation and a reason to a partner.",
+        "reading": "Can locate a relevant detail and identify a claim in a model.",
+        "writing": "Lists details but needs help organizing an introduction and moving beyond repetition in a conclusion."
+      },
+      "teacherGuidanceLanguage": "en",
+      "studentMaterialsLanguage": "en"
+    },
+    "previousPlan": {
+      "title": "Grade 5 Literary Essay: Drafting an Introduction and Conclusion that Make a Claim and Show Significance",
+      "integratedUnitGoal": "students will build clear interpretations of a text while using academic writing moves to introduce a defensible claim, preview reasons, and conclude by explaining why the interpretation matters.",
+      "contentObjective": "students will be able to draft an introduction that states a central interpretation and previews reasons, and draft a conclusion that returns to the interpretation and explains its significance.",
+      "languageObjective": "students will be able to write an introduction and conclusion using a clear claim and a significance statement that explains why the claim matters.",
+      "languageFunctionObjective": "students will use the language function of arguing to present an interpretation (claim), preview reasons, and explain why the interpretation matters to the reader.",
+      "languageFeatureObjective": "students will use evidence phrases and significance language (This shows\u2026 / This matters because\u2026) to connect their interpretation to a broader meaning.",
+      "keyVocabulary": [
+        "interpretation",
+        "central claim",
+        "preview",
+        "conclusion",
+        "significance"
+      ],
+      "sentenceFrames": [
+        "In (text title), (author) suggests that ____.",
+        "I will explain this by showing ____, ____, and ____.",
+        "This matters because ____."
+      ],
+      "warmUp": "Entry task (3\u20135 minutes):\n\u2022 Prompt students (student materials language): \"Write 2\u20133 sentences: What is your interpretation of the text we\u2019ve studied, and one reason you believe it?\" \n\nTeacher look-fors (do not correct yet):\n\u2022 Is there one clear claim (not a list of events/details)?\n\u2022 Is the reason connected to the claim (not a new topic)?\n\nQuick share:\n\u2022 2 volunteers read their claim + reason.\n\u2022 Teacher names the day\u2019s focus: turning a good interpretation into an intro that previews reasons, and a conclusion that explains significance (not repetition).",
+      "mainActivity": "Teaching and Learning Cycle location: Exploring the Language of the Text Type with brief guided practice (supported drafting), based on provided evidence that students can state interpretations and locate details but need support organizing introductions and strengthening conclusions.\n\n1. Read and notice the model introduction (7 minutes)\n\u2022 Teacher: Read the model introduction aloud once.\n\u2022 Students: Reread quietly and underline three parts using simple labels in the margin: Text/Topic, Central claim, Preview of reasons.\n\u2022 Check understanding quickly: Ask, \"Which sentence is the claim? How do you know?\"\n\n2. Mini-lesson: The two moves students are missing (6 minutes)\n\u2022 Teacher: On the board, create a two-row chart:\n  \u2022 Introduction does: claim + preview (not a list of details)\n  \u2022 Conclusion does: return to claim + significance (not repetition)\n\u2022 Teacher demonstrates a quick revision from \"detail list\" to \"claim + preview\" using a generic example (no need for their text\u2019s specifics).\n\n3. Partner oral rehearsal before writing (8 minutes)\n\u2022 Students rehearse aloud using the frames as optional tools (not required for everyone):\n  \u2022 Claim frame: \"In (title), (author) suggests that ____.\"\n  \u2022 Preview frame: \"I will explain this by showing ____, ____, and ____.\"\n\u2022 Teacher circulates and listens for the specific barrier named in evidence:\n  \u2022 If a student lists events, teacher prompt: \"What do those details prove? Say it as one idea.\" \n  \u2022 If a student has a claim but no preview, teacher prompt: \"Name your 2\u20133 reasons as categories, not scenes.\" \n\n4. Supported drafting: Introduction (10 minutes)\n\u2022 Students draft an introduction for their literary essay about a familiar text.\n\u2022 Targeted support path (use only if needed based on what you see):\n  \u2022 If the draft is a list of details: Student highlights details and writes one sentence above them that starts with \"The author suggests that\u2026\" (claim), then adds a preview sentence.\n  \u2022 If the claim is unclear/vague: Teacher asks a forced clarity question: \"Is your claim mostly about the character, the theme/lesson, or how the author wrote it? Choose one.\" Student revises claim to match.\n\n5. Supported drafting: Conclusion (10 minutes)\n\u2022 Teacher: Give one clear reminder: \"A conclusion is not a copy of the introduction. It adds significance: why your interpretation matters.\" \n\u2022 Students draft a conclusion that (a) restates claim in new words and (b) adds a significance statement using the frame \"This matters because ____.\" (optional).\n\u2022 Targeted support path (use only if needed):\n  \u2022 If conclusion repeats the intro: Student underlines repeated words, then adds one new sentence that answers: \"So what? What does this help the reader understand about people/life/choices?\"\n\n6. Quick peer check and revise (5 minutes)\n\u2022 Partners exchange drafts and check for two items only:\n  \u2022 Intro: Can you point to the claim and the preview?\n  \u2022 Conclusion: Can you point to the significance?\n\u2022 Students revise one sentence based on peer feedback.",
+      "speakingActivity": "Students verbally rehearse a claim + preview and a claim + significance before drafting.\n\nSetup:\n\u2022 What students do: Say their interpretation (claim), name 2\u20133 reason categories (preview), then say one significance sentence.\n\u2022 Partner structure: Pair-share; Partner A speaks for 30\u201345 seconds, Partner B points to which part they heard (claim/preview/significance), then switch.\n\nSample prompts:\n\u2022 \"What is your central claim in one sentence?\"\n\u2022 \"What are your reasons (categories) you will explain\u2014what are you going to show?\"\n\nDebrief: Ask 2 students to share a strong significance sentence; class listens for the words that show \u201cwhy it matters.\u201d",
+      "exitTicket": "Write-only quick check (4 minutes):\n\u2022 Students submit two sentences:\n  1. Their revised central claim (one sentence).\n  2. Their significance sentence starting with \"This matters because ____.\" (They may write it without the starter if they prefer.)\n\nSuccess criteria the teacher checks:\n\u2022 Claim: one arguable interpretation (not a plot summary or list).\n\u2022 Significance: adds meaning/importance (not repeating the claim).\n\nHow to distinguish independent thinking vs copied:\n\u2022 If multiple students submit identical sentences, conference briefly: ask, \"Tell me what you meant in your own words.\" Mark as scaffold-dependent if they cannot paraphrase or explain the idea orally.",
+      "teacherNotes": "\u2022 Keep supports targeted: the main fix is claim+preview in the introduction and significance in the conclusion; avoid over-scaffolding with too many organizers.\n\u2022 Use the model only to notice structure; students must choose their own claim/reasons/significance for their own text.\n\u2022 What to watch for:\n  \u2022 Introductions that list scenes/details without stating what they prove (needs claim prompt).\n  \u2022 Conclusions that copy the introduction and stop (needs \u201cSo what?\u201d significance prompt).\n  \u2022 Students who can say a strong claim orally but cannot write it (offer quick teacher scribing for one sentence, then student copies and continues independently).",
+      "scaffoldPlan": "Teacher move: During partner rehearsal and early drafting, do a 10-second check per student: point to the sentence that is the claim and ask, \"What are your reason categories?\" Then, only if needed, prompt with (a) \"What do those details prove? Say it as one idea\" for the intro, or (b) \"So what? This matters because\u2026\" for the conclusion.\nStudent move: Students rehearse their claim/preview/significance orally, then draft and revise one sentence using the targeted prompt.\nStudent ownership: Students choose the interpretation, select which reasons to preview, decide which details best support them, and decide what the interpretation means (significance) for the reader.",
+      "scaffoldSummary": "Observe whether students\u2019 drafts show claim+preview and a non-repetitive conclusion, then use a brief \u201cSo what?\u201d significance cue and optional frames only for students who are still listing details or repeating the introduction.",
+      "instructionalReasoning": {
+        "judgmentStatus": "supported",
+        "classroomEvidence": "Teacher reports students can state an interpretation and locate a relevant detail; introductions list details without a central claim, and conclusions repeat the introduction without explaining why the interpretation matters. Learner observations: speaking\u2014can explain an interpretation and a reason to a partner; reading\u2014can locate a relevant detail and identify a claim in a model; writing\u2014lists details but needs help organizing an introduction and moving beyond repetition in a conclusion.",
+        "likelyBarrier": "Students have the ideas but need targeted support with two genre-specific language moves: turning details into a single arguable claim with a preview, and adding a significance statement in the conclusion instead of repeating the introduction.",
+        "evidenceToGather": "During partner rehearsal, listen for whether students can name reason categories (not scenes) and can answer \u201cSo what?\u201d orally; compare to their first two drafted sentences to see where the breakdown occurs (idea vs written language).",
+        "studentOwnedWork": "Students generate the claim, choose which reasons to preview, select evidence, and decide what the interpretation means; teacher support only cues the structure and prompts precision.",
+        "fadeWhen": "When students draft claim+preview and add a significance sentence without using the frames or teacher prompts in successive samples, remove frames and shift to a brief self-check.",
+        "changeOrIncreaseWhen": "If students can\u2019t produce a claim/significance orally, increase support with additional model analysis and a short joint oral composition; if oral is strong but writing is weak, increase support with one-sentence teacher scribing followed by student rewrite and continued independent drafting."
+      },
+      "scaffoldFadingPlan": "Fade when: Students independently draft introductions that include a clear claim plus preview and conclusions that add significance across two writing samples; remove sentence frames first and keep only the two-item peer check.\n\nChange or increase when: Students continue to (a) list details with no claim or (b) repeat the introduction in the conclusion; check the cause by asking for an oral claim/significance. If they can say it but not write it, provide a one-sentence dictation/teacher scribe and immediate student rewrite. If they cannot say it yet, return briefly to the model and jointly craft one class example of significance (students supply the idea; teacher records language).",
+      "formativeAssessment": "Students produce: (1) a draft introduction and conclusion, plus (2) an exit ticket with a central claim sentence and a significance sentence. Teacher examines: content\u2014claim is defensible and connected to reasons; language\u2014preview uses categories and conclusion adds significance language; scaffold dependence\u2014notes whether the student needed frames/prompts or produced the moves independently, recorded as: Independent / Prompted once / Needed repeated prompting.",
+      "sourcesUsed": [
+        "Scaffold instructional planning rules",
+        "Scaffold Language Support Level framework"
+      ]
+    }
+  },
+  {
+    "id": "03-science-evaporation",
+    "label": "Grade 4 science",
+    "request": {
+      "gradeLevel": "Grade 4",
+      "languageSupportLevel": "4",
+      "topic": "Explain evaporation using observations",
+      "notes": "Fictional review scenario: students read the water amounts correctly and describe that less water remains. They need a prompt to connect the observed change to evaporation rather than saying that the water disappeared.",
+      "sourceMaterial": "Read the class observations: two identical open dishes started with 100 mL of water. After two days, the dish in the warmer location had 70 mL and the dish in the cooler location had 90 mL.\nCompare the changes in water amount using the recorded measurements.\nDiscuss where the missing liquid water went and connect your explanation to evaporation.\nDraw and label a diagram showing liquid water changing into water vapor.\nWrite an explanation supported by the water-level observations; distinguish what we observed from what we infer.",
+      "learnerContext": {
+        "speaking": "Can describe the change in water amount.",
+        "reading": "Can read the recorded measurements.",
+        "writing": "Records observations but does not yet explain how they support an evaporation explanation."
+      },
+      "teacherGuidanceLanguage": "en",
+      "studentMaterialsLanguage": "en"
+    },
+    "previousPlan": {
+      "title": "Where Did the Water Go? Explaining Evaporation with Evidence",
+      "integratedUnitGoal": "students will build content understanding of evaporation while using precise language to connect observations (measurements) to an evidence-based scientific explanation.",
+      "contentObjective": "students will be able to explain that some liquid water changed into water vapor (evaporated) and use the measurement changes to support that explanation, including why the warmer dish changed more.",
+      "languageObjective": "students will be able to clearly separate what we observed from what we infer and connect evidence to an explanation using cause-and-effect language.",
+      "languageFunctionObjective": "students will use the language function of explaining to connect recorded measurements to a claim about evaporation.",
+      "languageFeatureObjective": "students will use evidence phrases and cause-and-effect connectors (for example, because, so, this shows) to link observations to an inference about evaporation.",
+      "keyVocabulary": [
+        "evaporation",
+        "water vapor",
+        "observe",
+        "infer",
+        "evidence"
+      ],
+      "sentenceFrames": [
+        "We observed __ mL at the start and __ mL after two days, so ____.",
+        "This evidence shows evaporation because ____.",
+        "I infer the \u201cmissing\u201d water became ____."
+      ],
+      "warmUp": "Quick diagnostic (3 minutes):\n\u2022 Display or read aloud: \u201cStarted with 100 mL. After two days: warm dish 70 mL; cool dish 90 mL.\u201d\n\u2022 Students write 1\u20132 sentences: \u201cWhere did the missing water go? Use numbers.\u201d\n\nTeacher look-fors (do not correct yet):\n\u2022 Do students use the measurements accurately?\n\u2022 Do they say \u201cdisappeared/gone\u201d without naming water vapor/evaporation?\n\u2022 Do they mix observe vs infer (e.g., \u201cWe observed it evaporated\u201d)?\n\nShare 1\u20132 anonymous examples (teacher reads): one strong use of numbers, one \u201cdisappeared\u201d example to set up the day\u2019s focus.",
+      "mainActivity": "Purpose: Move students from \u201cless water remains\u201d to an explanation that names evaporation and uses evidence.\n\n1. Build the Observe vs Infer anchor (6\u20138 minutes)\n\u2022 Teacher does: On the board make two columns labeled \u201cObserved (measured/seen)\u201d and \u201cInferred (explained).\u201d Add one example to each, using today\u2019s data.\n\u2022 Students do: Suggest where statements belong. Use thumbs-up/down to confirm: \u201cIs this observed or inferred?\u201d\n\u2022 Key clarity: \u201cWe observed: 70 mL remains.\u201d \u201cWe infer: some water evaporated into water vapor.\u201d\n\n2. Targeted prompt to connect change to evaporation (Language Support Level 4 move) (8\u201310 minutes)\n\u2022 Teacher does: Model one short evidence-to-inference chain aloud with a think-aloud, then stop.\n  - Example teacher model (brief): \u201cWe observed the warm dish went from 100 mL to 70 mL. That is 30 mL less. I infer the water did not disappear; it changed into water vapor. This is evaporation.\u201d\n\u2022 Students do: Choral read (once) of the three sentence frames, then use them as an optional tool.\n\n3. Partner evidence talk, then quick whole-class refine (10\u201312 minutes)\n\u2022 Teacher does: Give the task and time limit; circulate and listen specifically for the missing link (change \u2192 evaporation) and for observe/infer confusion.\n\u2022 Students do (partners):\n  1. Say one \u201cObserved\u201d sentence using numbers.\n  2. Say one \u201cInfer\u201d sentence naming evaporation/water vapor.\n  3. Add one cause-and-effect sentence: why warmer dish changed more.\n\nIf/Then support paths (based on what you hear/see):\n\u2022 If students still say \u201cdisappeared,\u201d then prompt: \u201cWhat form could water change into that we can\u2019t see easily?\u201d and point to the word \u201cwater vapor.\u201d\n\u2022 If students struggle with observe vs infer, then require a two-column response (one observed line, one inferred line) before adding any more detail.\n\u2022 If students already connect to evaporation independently, then remove the frames for them: \u201cSay it your way; just keep the numbers and the words observe/infer.\u201d\n\n4. Supported writing practice (not a full independent draft) (10\u201312 minutes)\n\u2022 Teacher does: Provide a short prompt on board: \u201cWrite an explanation with: 1 observed sentence, 1 inferred sentence, 1 evidence link sentence (because/so/this shows).\u201d\n\u2022 Students do: Write a short explanation (3\u20135 sentences typical, but not required) using their own wording; frames are optional.\n\nOptional diagram (time permitting, 5 minutes):\n\u2022 Students add a simple labeled sketch: dish, air, arrows showing water vapor; label \u201cliquid water\u201d and \u201cwater vapor.\u201d",
+      "speakingActivity": "Students orally rehearse an evidence-based explanation that separates observation from inference.\n\nSetup:\n\u2022 What students do: In pairs, take turns giving a 30\u201345 second explanation using the measurements and the words observe/infer.\n\u2022 Partner structure: Partner A explains; Partner B listens and asks one follow-up question; then switch.\n\nSample prompts:\n\u2022 \u201cWhat did we observe in the warm dish? What do you infer from that?\u201d\n\u2022 \u201cHow does the cool dish data help your explanation?\u201d\n\nDebrief: Invite 2 volunteers to share; class listens for (1) numbers, (2) evaporation/water vapor, (3) connector word (because/so/this shows).",
+      "exitTicket": "Format: Two-part written response (5 minutes).\n\u2022 Part A (Observed): \u201cWrite one sentence that starts with \u2018We observed\u2026\u2019 and includes at least one measurement.\u201d\n\u2022 Part B (Inferred): \u201cWrite one sentence that starts with \u2018I infer\u2026\u2019 and uses the word evaporation or water vapor.\u201d\n\nSuccess criteria (teacher checks quickly):\n\u2022 Accurate numbers and comparison.\n\u2022 Inference names evaporation/water vapor (not only \u201cdisappeared\u201d).\n\u2022 Clear separation of observed vs inferred.\n\nHow to distinguish independent thinking vs copied:\n\u2022 Ask 1\u20132 students to orally paraphrase their Part B without looking; if they can explain the idea with the numbers, it\u2019s student-owned. If not, note frame dependence and reteach the link tomorrow with another example.",
+      "teacherNotes": "\u2022 Keep the support targeted: the main barrier is the reasoning-language link (change in amount \u2192 evaporation), not reading the numbers.\n\u2022 Content accuracy note: Emphasize \u201cchanged state to water vapor\u201d rather than \u201cair absorbed it\u201d or \u201cit vanished.\u201d If students mention \u201cheat,\u201d accept and refine: \u201cWarmer temperature can speed up evaporation.\u201d\n\u2022 What to watch for:\n  \u2022 Students using \u201cobserved\u201d for invisible processes (\u201cWe observed evaporation\u201d). Recast: \u201cWe observed less water. We infer evaporation.\u201d\n  \u2022 Students omitting evidence: prompt, \u201cWhich numbers prove that?\u201d\n  \u2022 Students ready to fade supports: those who spontaneously use numbers + evaporation + because/so in their own sentences.",
+      "scaffoldPlan": "Teacher move: During partner talk, use a single targeted prompt sequence: \u201cSay one Observed sentence with numbers.\u201d then \u201cNow say what you infer happened to the water (name evaporation/water vapor).\u201d Offer the frame only if the student cannot complete the second sentence.\nStudent move: Students rehearse and then write a short explanation that includes (1) measurement evidence and (2) an inference naming evaporation, using because/so/this shows to connect.\nStudent ownership: Students choose how to explain the mechanism (within scientific accuracy), which measurement(s) to cite, and how to word their explanation; frames are optional supports, not required text to copy.",
+      "scaffoldSummary": "Listen for whether students can link the measured water decrease to evaporation; if they say it \u201cdisappeared,\u201d prompt an observe/infer two-column explanation using the evidence-to-inference frame, then release to student wording.",
+      "instructionalReasoning": {
+        "judgmentStatus": "supported",
+        "classroomEvidence": "Teacher notes: students read the water amounts correctly and describe that less water remains, but need a prompt to connect the observed change to evaporation rather than saying the water disappeared. Learner observations: speaking\u2014can describe the change; reading\u2014can read recorded measurements; writing\u2014records observations but does not yet explain how they support an evaporation explanation.",
+        "likelyBarrier": "Students can report measurement evidence but need targeted language and reasoning support to state an inference (evaporation/water vapor) and explicitly link it to the observed data while separating observe vs infer.",
+        "evidenceToGather": "During partner talk, note whether students independently (a) name evaporation/water vapor, (b) use a connector (because/so/this shows), and (c) keep observe/infer distinct; record who needs the frame to do each part.",
+        "studentOwnedWork": "Students decide what claim to make from the data, which numbers to cite, and how to justify the connection between evidence and evaporation in their own words and diagrams.",
+        "fadeWhen": "Students consistently produce accurate observe/infer explanations with numbers and evaporation/water vapor without sentence frames across two lessons or multiple tasks in the same lesson.",
+        "changeOrIncreaseWhen": "Students persistently use \u201cdisappeared\u201d without a state-change explanation or confuse observed vs inferred; increase support by re-modeling a single example and requiring a two-column oral response before returning to independent wording."
+      },
+      "scaffoldFadingPlan": "Fade when: Students repeatedly (in discussion and exit tickets) produce their own observe/infer sentences that include accurate numbers and evaporation/water vapor without relying on the frame; remove the sentence frames first and keep only the Observe/Infer headings as a light reference.\n\nChange or increase when: Students continue to say \u201cit disappeared\u201d or cannot name water vapor; check whether the issue is vocabulary (doesn\u2019t know \u201cwater vapor/evaporation\u201d) or reasoning (can\u2019t connect evidence to inference). Adjustment: briefly re-model one evidence-to-inference chain and then have students sort 4 statements into Observed vs Inferred before trying the explanation again.",
+      "formativeAssessment": "Students will produce: (1) a two-part exit ticket (Observed sentence + Inferred sentence) and (2) a short explanation paragraph from the supported writing practice.\n\nTeacher examines content evidence: correct use of measurements and the idea that liquid water changes to water vapor (evaporation), with warmer condition linked to greater evaporation.\n\nTeacher examines language evidence: clear observe vs infer distinction, and at least one evidence-linking phrase (because/so/this shows).\n\nScaffold dependence record: Note which students used the frame to complete the inference and which produced an inference and link sentence without prompts; use this to decide who can work without frames next time.",
+      "sourcesUsed": [
+        "Scaffold instructional planning rules",
+        "Scaffold Language Support Level framework"
+      ]
+    }
+  },
+  {
+    "id": "04-sparse-fractions",
+    "label": "Grade 4 math \u2014 one sentence",
+    "request": {
+      "gradeLevel": "Grade 4",
+      "languageSupportLevel": "4",
+      "topic": "Compare fractions with the same denominator",
+      "notes": "",
+      "sourceMaterial": "Compare two fractions with the same denominator and explain your reasoning to a partner.",
+      "teacherGuidanceLanguage": "en",
+      "studentMaterialsLanguage": "en"
+    },
+    "previousPlan": {
+      "title": "Grade 4 Math: Compare Fractions with the Same Denominator (Explain Your Reasoning)",
+      "integratedUnitGoal": "students will build content understanding of comparing fractions while using clear math language to explain and justify their comparison to a partner.",
+      "contentObjective": "students will be able to compare two fractions with the same denominator and determine which is greater, less, or if they are equal.",
+      "languageObjective": "students will be able to explain their comparison using precise vocabulary and a because statement that names the numerator and connects it to the size of the fraction.",
+      "languageFunctionObjective": "students will use the language function of explaining and comparing to justify which fraction is greater/less/equal when denominators are the same.",
+      "languageFeatureObjective": "students will use evidence phrases (because, since) and comparison language (greater than, less than, equal to) to connect the numerator to the comparison result.",
+      "keyVocabulary": [
+        "numerator",
+        "denominator",
+        "greater than",
+        "less than",
+        "equal to"
+      ],
+      "sentenceFrames": [
+        "____ is greater than ____ because they have the same denominator and ____ has a larger numerator.",
+        "____ is less than ____ because they have the same denominator and ____ has a smaller numerator.",
+        "____ and ____ are equal because they have the same denominator and the same numerator."
+      ],
+      "warmUp": "Quick check (2 minutes): Write two examples on the board: \"3/8 __ 5/8\" and \"6/10 __ 2/10\".\n\n1. Students choose the correct symbol (> < =) for each, then whisper-read their choice to a partner.\n2. Teacher listens for what students use: Do they mention numerator/denominator? Do they explain or only state an answer?\n\nEvidence to notice (because no classroom evidence was provided):\n\u2022 Content: Do students correctly compare when denominators match?\n\u2022 Language: Do students use comparison words (greater/less/equal) and a reason (because/since)?\n\nIf many students give the correct symbol but cannot explain, proceed with the targeted language move in the main activity (brief oral rehearsal with one because sentence).",
+      "mainActivity": "Set the goal (1 minute): Tell students: \"Today we will compare fractions with the same denominator and explain why.\" Post the 3 sentence frames for optional use.\n\nMini-model with student thinking kept visible (5 minutes):\n1. Display one problem: \"4/7 __ 2/7\".\n2. Teacher models a short explanation once, pointing to each part: \"4/7 is greater than 2/7 because the denominators are the same (7). The numerator 4 is larger than 2.\" (Do not require choral repetition; invite it optionally.)\n3. Ask: \"What part stayed the same? What part changed?\" Accept short answers; revoice with numerator/denominator terms.\n\nGuided partner practice with an evidence gate (12\u201315 minutes):\n1. Give pairs 4 comparison prompts orally or on the board (examples: 1/6 vs 5/6, 7/9 vs 3/9, 4/12 vs 4/12, 10/11 vs 9/11).\n2. For each prompt, Partner A states the comparison and gives a reason; Partner B must ask one follow-up question: \"How do you know?\" then paraphrase: \"So you\u2019re saying ___.\"\n\nIf/then targeted support paths (because student needs are unknown):\n\u2022 If students compare correctly but explanations are vague (\"because it\u2019s bigger\"): point to the posted frame and prompt: \"Name numerator. Say: larger numerator/smaller numerator.\" Students redo the same problem with that precision.\n\u2022 If students confuse numerator/denominator: do a 30-second reteach using one fraction from the board; students point to numerator (top) and denominator (bottom) and say the words once, then return to the task.\n\u2022 If students think the denominator decides even when it\u2019s the same: ask them to underline/circle the denominator in both fractions and say: \"Same denominator means same-size pieces.\" Then they restate using the frame.\n\nWhole-class share (5 minutes):\n\u2022 Select 2 pairs to share one comparison and reasoning.\n\u2022 Teacher records one strong explanation on the board (student words refined for accuracy). Ask the class to identify the evidence phrase (because/since) and the math words (numerator, greater/less/equal).",
+      "speakingActivity": "Students practice an explain-and-verify partner routine that requires a claim, a because reason, and a partner paraphrase.\n\nSetup:\n\u2022 What students do: Each pair completes 3 rounds: compare, explain with because, partner asks \"How do you know?\" then paraphrases.\n\u2022 Partner structure: Partner A explains first for round 1, Partner B for round 2, choice for round 3.\n\nSample prompts:\n\u2022 \"Compare 2/8 and 7/8. Which is greater? Explain.\"\n\u2022 \"Compare 9/10 and 3/10. Which is less? Explain.\"\n\nDebrief: Ask 2 volunteers to share a paraphrase they gave (not their own original), to reinforce listening and accurate restating of math reasoning.",
+      "exitTicket": "Oral-to-quick-write (3\u20135 minutes): Put one new comparison on the board: \"5/12 __ 11/12\".\n\nStudents respond in two parts:\n\u2022 Part A (required): Write the correct symbol (> < =) between the fractions.\n\u2022 Part B (required): Write one sentence explaining why using either their own words or one of the posted frames.\n\nSuccess criteria (observable):\n\u2022 Correct comparison based on same denominator.\n\u2022 Explanation names the numerator and uses a connector (because/since).\n\nHow to distinguish independent thinking vs copied/prompted:\n\u2022 If multiple students have identical wording, quickly ask 1\u20132 to orally explain without looking; independent understanding shows consistent meaning even if wording changes.\n\u2022 Note who needed the posted frame verbatim versus who generated their own accurate because sentence.",
+      "teacherNotes": "\u2022 Keep the support targeted (Level 4): the main lift is the language of justification, not extra fraction procedures.\n\u2022 Content accuracy: Reinforce the idea \"same denominator = same-size pieces\"; then the numerator tells how many pieces.\n\u2022 What to watch for:\n\u2022 Speaking: Can students answer \"How do you know?\" with numerator language?\n\u2022 Listening: Can partners paraphrase accurately without changing the math meaning?\n\u2022 Vocabulary: Do students mix up numerator/denominator? If yes, do the quick point-and-say correction, then return to comparing.\n\u2022 Gradual release: If a student consistently explains clearly without frames, invite them to explain using their own wording and remove the prompt for that student first.",
+      "scaffoldPlan": "Teacher move: During partner comparisons, listen for explanations; if a student gives an answer without a clear reason, point to the optional frame and prompt: \"Use because and say numerator\"\u2014then have them redo the same comparison aloud.\nStudent move: Students compare fractions with the same denominator, then rehearse and deliver a complete explanation using numerator language; partners ask \"How do you know?\" and paraphrase.\nStudent ownership: Students choose the comparison symbol, decide which details to include in their justification, and express the reasoning in their own words (frame is optional and used only when needed).",
+      "scaffoldSummary": "Observe whether students can justify comparisons; if they can compare but not explain, prompt one precise because sentence naming the numerator to enable clear partner explanations.",
+      "instructionalReasoning": {
+        "judgmentStatus": "provisional",
+        "classroomEvidence": "No task-specific learner observations were supplied beyond the general task statement.",
+        "likelyBarrier": "Students may be able to choose the correct symbol but may not yet use precise language (numerator/denominator and because) to justify their reasoning; this is uncertain without observation.",
+        "evidenceToGather": "Listen to 3\u20135 partner explanations during the warm-up and first practice round, noting whether students name numerator/denominator and use a because statement.",
+        "studentOwnedWork": "Students determine the comparison, select the evidence (same denominator; larger/smaller numerator), and compose their own justification and paraphrase.",
+        "fadeWhen": "Students give accurate, complete explanations (comparison + because + numerator) across multiple items without using the posted frames.",
+        "changeOrIncreaseWhen": "Students confuse numerator/denominator or provide reasoning unrelated to the numerator; then add a brief point-and-say correction and immediate oral redo on the same item."
+      },
+      "scaffoldFadingPlan": "Fade when: Students independently (in 3+ comparisons across the lesson) use comparison words and a because reason naming numerator without pointing to the frames; remove the prompt first by covering the frames or asking for student-generated explanations.\n\nChange or increase when: Students repeatedly (2+ times) give incorrect comparisons or cannot connect the reason to numerator.\n\u2022 Check for cause: Ask them to identify numerator/denominator in one example and explain what stays the same.\n\u2022 Adjust: Add a brief teacher-led re-voicing and one guided practice item with an immediate redo, then return to partner practice; keep the goal on explaining, not extra worksheets or unrelated supports.",
+      "formativeAssessment": "Products: (1) Partner oral explanations and paraphrases during practice, (2) Exit ticket with symbol and one-sentence justification.\n\nTeacher examines:\n\u2022 Content: Correct use of > < = when denominators match.\n\u2022 Language: Presence of comparison word and because/since; correct use of numerator/denominator (or a clear equivalent like \u201ctop number\u201d used accurately).\n\u2022 Scaffold dependence: Note who needed the posted frame verbatim or repeated prompting versus who generated an explanation independently; use this to decide whether to fade the frame or keep it available for specific students next lesson.",
+      "sourcesUsed": [
+        "Scaffold instructional planning rules",
+        "Scaffold Language Support Level framework"
+      ],
+      "lessonXray": {
+        "demands": [
+          {
+            "id": "d1",
+            "description": "Compare two fractions with the same denominator and select the correct comparison (greater/less/equal).",
+            "modes": [
+              "reading"
+            ],
+            "sourceQuote": "Compare two fractions with the same denominator",
+            "lineStart": 1,
+            "lineEnd": 1
+          },
+          {
+            "id": "d2",
+            "description": "Explain mathematical reasoning using precise vocabulary and a causal connector to justify the comparison.",
+            "modes": [
+              "speaking"
+            ],
+            "sourceQuote": "explain your reasoning",
+            "lineStart": 1,
+            "lineEnd": 1
+          },
+          {
+            "id": "d3",
+            "description": "Listen to a partner\u2019s explanation and respond appropriately in a short academic exchange.",
+            "modes": [
+              "listening",
+              "speaking"
+            ],
+            "sourceQuote": "to a partner",
+            "lineStart": 1,
+            "lineEnd": 1
+          }
+        ],
+        "moves": [
+          {
+            "action": "During partner work, listen for incomplete reasons and prompt one optional because sentence that names the numerator, then have students redo the same comparison aloud.",
+            "why": "This targets the key language move (justifying with numerator-based reasoning) needed to participate successfully in the partner explanation task.",
+            "demandIds": [
+              "d2",
+              "d3"
+            ],
+            "printables": [
+              "frames"
+            ]
+          }
+        ]
+      }
+    }
+  }
+]
