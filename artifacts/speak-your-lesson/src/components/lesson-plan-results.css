@@ -357,6 +357,9 @@
 }
 
 @media (max-width: 639px) {
+  .lesson-result-actions {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 4rem), 1fr));
+  }
   .lesson-result-actions[data-docked="true"] {
     position: fixed;
     bottom: max(12px, env(safe-area-inset-bottom));
@@ -611,6 +614,7 @@
 .lesson-request-bar {
   scroll-margin-top: 6rem;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -622,6 +626,7 @@
 }
 .lesson-request-bar > div {
   min-width: 0;
+  flex: 1 1 12rem;
 }
 .lesson-request-bar strong {
   color: hsl(var(--foreground));
@@ -763,6 +768,9 @@
 }
 
 @media (max-width: 479px) {
+  .lesson-request-bar {
+    padding-inline: 16px;
+  }
   .lesson-result-timing {
     grid-template-columns: minmax(0, 1fr);
   }

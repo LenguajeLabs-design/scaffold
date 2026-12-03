@@ -1,3 +1,5 @@
+import { LessonXray } from "./LessonXray";
+import { readLessonXray } from "@/lib/lesson-xray";
 import type { ReactNode } from "react";
 import { ClipboardList, Languages, Pencil, Route } from "lucide-react";
 import type { SharedPlanSnapshot } from "@/lib/shared-plan";
@@ -10,6 +12,7 @@ import {
 import {
   printJudgment,
   fadingListIncludesReadiness,
+  fadingTextIncludesAdjustment,
   splitPrintReasoning,
   printMaterials,
   printStages,
@@ -290,9 +293,12 @@ export function PrintableLesson({
             )}
           </Section>
         )}
-        {fullSupport.some((v) => !seen.has(normalized(v))) && (
-          <Section title="Teaching support">{body(fullSupport)}</Section>
-        )}
+        {!stages.length &&
+          !hasReviewContent &&
+          !readLessonXray(lesson.lessonXray) &&
+          fullSupport.some((v) => !seen.has(normalized(v))) && (
+            <Section title="Teaching support">{body(fullSupport)}</Section>
+          )}
       </section>
       {stages.length > 0 && (
         <section
@@ -310,9 +316,18 @@ export function PrintableLesson({
               </small>
             )}
           </h2>
+          {fullSupport.some((v) => !seen.has(normalized(v))) && (
+            <div className="lesson-print-section">
+              <h3>Teaching support</h3>
+              {body(fullSupport, 4)}
+            </div>
+          )}
           <ol className="lesson-print-sequence">
             {stages.map(({ key, label }, i) => (
-              <li key={key} className="lesson-print-stage">
+              <li
+                key={key}
+                className={`lesson-print-stage${lesson[key].length > 1200 ? " lesson-print-stage--long" : ""}`}
+              >
                 <div className="lesson-print-stage-heading">
                   <span className="lesson-print-number">{i + 1}</span>
                   <h3>{label}</h3>
@@ -331,17 +346,22 @@ export function PrintableLesson({
           </ol>
         </section>
       )}
-      {hasReviewContent && (
+      {(hasReviewContent || readLessonXray(lesson.lessonXray)) && (
         <section
           className="lesson-print-page lesson-print-reference"
           aria-label="Listen, adjust and notes"
         >
           <h2 className="lesson-print-major">Listen, adjust and notes</h2>
+          <LessonXray value={lesson.lessonXray} print />
           {listenFor && (
             <Section title="Listen for">
               <p>{listenFor.replace(/\s+/g, " ")}</p>
             </Section>
           )}
+          {!stages.length &&
+            fullSupport.some((v) => !seen.has(normalized(v))) && (
+              <Section title="Teaching support">{body(fullSupport)}</Section>
+            )}
           {[
             lesson.scaffoldFadingPlan,
             diagnosis.fadeWhen,
@@ -361,6 +381,9 @@ export function PrintableLesson({
                   </div>
                 )}
               {diagnosis.changeOrIncreaseWhen &&
+                !fadingTextIncludesAdjustment(
+                  lesson.scaffoldFadingPlan || "",
+                ) &&
                 !seen.has(normalized(diagnosis.changeOrIncreaseWhen)) && (
                   <div className="lesson-print-cue">
                     <h3>If students need a different cue</h3>

@@ -29,6 +29,8 @@ import {
   lessonSupportLabels,
 } from "@/lib/lesson-presentation";
 import { LessonPlanText } from "./LessonPlanText";
+import { LessonXray } from "./LessonXray";
+import { readLessonXray } from "@/lib/lesson-xray";
 import "./lesson-plan-results.css";
 
 function SupportingDetail({
@@ -146,8 +148,11 @@ export function LessonPlanResults({
       const wouldCoverFocus = focusedResult &&
         focusedResult.bottom > window.innerHeight - toolbarHeight - 24 &&
         focusedResult.top < window.innerHeight;
+      const fitsDockedActions = window.innerWidth - 24 >=
+        16 * parseFloat(getComputedStyle(document.documentElement).fontSize);
       setActionsDocked(
-        slot.getBoundingClientRect().bottom < 0 &&
+        fitsDockedActions &&
+          slot.getBoundingClientRect().bottom < 0 &&
           results.getBoundingClientRect().bottom > 160 &&
           !wouldCoverFocus &&
           (!footer || footer.getBoundingClientRect().top >= window.innerHeight),
@@ -398,7 +403,9 @@ export function LessonPlanResults({
             onClick={onPrintStudent}
             disabled={
               !lesson.sentenceFrames.some((value) => value.trim()) &&
-              !lesson.keyVocabulary.some((value) => value.trim())
+              !lesson.keyVocabulary.some((value) => value.trim()) &&
+              !readLessonXray(lesson.lessonXray)?.moves.some(move =>
+                move.printables.includes("checklist") || move.printables.includes("writing_lines"))
             }
           >
             <Printer size={18} aria-hidden="true" />
@@ -480,6 +487,8 @@ export function LessonPlanResults({
           )}
         </div>
       </section>
+
+      <LessonXray value={lesson.lessonXray} isEditing={isEditing} onChange={lessonXray => onUpdateLesson({ lessonXray })} onCopy={text => onCopy("lesson-xray", text)} copied={copiedSection === "lesson-xray"} />
 
       <p className="lesson-result-print-tip">Print tip: turn off your browser’s <strong>Headers and footers</strong> to remove automatic dates and web addresses.</p>
 

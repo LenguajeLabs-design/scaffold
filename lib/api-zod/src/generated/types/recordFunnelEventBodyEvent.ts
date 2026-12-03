@@ -23,4 +23,5 @@ export const RecordFunnelEventBodyEvent = {
   lesson_generated: "lesson_generated",
   feedback_invitation_viewed: "feedback_invitation_viewed",
   feedback_survey_clicked: "feedback_survey_clicked",
+  first_print_opened: "first_print_opened",
 } as const;

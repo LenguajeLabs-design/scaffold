@@ -1,3 +1,4 @@
+import { cleanLessonXray } from "./lesson-xray";
 import type { LessonPlan } from "@workspace/api-client-react";
 import { readLessonTiming, type LessonTiming } from "./lesson-timing";
 import type { PlanningDiagnosis } from "@/lib/planning-diagnosis";
@@ -171,6 +172,7 @@ export async function encodeSharedPlan(
     version: SHARE_VERSION,
     plan: {
       ...plan,
+      lesson: cleanLessonXray(plan.lesson),
       unitProfile: plan.unitProfile ?? undefined,
       lessonTiming: readLessonTiming(plan.lessonTiming, plan.lesson),
     },
@@ -209,7 +211,7 @@ export async function decodeSharedPlan(
         envelope.plan.lesson,
       ),
     };
-    return isSharedPlanSnapshot(plan) ? plan : null;
+    return isSharedPlanSnapshot(plan) ? { ...plan, lesson: cleanLessonXray(plan.lesson) } : null;
   } catch {
     return null;
   }

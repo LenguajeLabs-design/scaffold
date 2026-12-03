@@ -1,0 +1,43 @@
+{
+  "provenance": {
+    "grade": 4,
+    "subject": "reading",
+    "unit": 1,
+    "bend": "II",
+    "session": 3,
+    "document": "curriculum/grade-4/reading/Grade-4---Reading---Unit-1-Common-Core-Curriculum-Map---2026-Publication.pdf",
+    "pdfPages": [15, 16],
+    "capture": "Grade 4 reading live review, 2026-12-03; published session targets, not student data or a full lesson script"
+  },
+  "sourceMaterial": "Bend II, Session 3: Use Evidence to Form Theories about Characters\nRL.4.1: Refer to details and examples in a text when explaining what the text says explicitly and when drawing inferences from the text.\nRL.4.3: Describe in depth a character, setting, or event in a story or drama, drawing on specific details in the text (e.g., a character's thoughts, words, or actions).\nSL.4.1a: Come to discussions prepared, having read or studied required material; explicitly draw on that preparation and other information known about the topic to explore ideas under discussion.",
+  "lessonXray": {
+    "demands": [
+      {
+        "id": "d1",
+        "description": "Explain an inference using specific text evidence (details/examples).",
+        "modes": ["reading", "writing", "speaking"],
+        "sourceQuote": "Refer to details and examples in a text when explaining"
+      },
+      {
+        "id": "d2",
+        "description": "Describe a character in depth using thoughts, words, actions as evidence.",
+        "modes": ["reading", "speaking", "writing"],
+        "sourceQuote": "Describe in depth a character...drawing on specific details"
+      },
+      {
+        "id": "d3",
+        "description": "Discuss prepared ideas and explicitly use preparation during talk.",
+        "modes": ["speaking", "listening"],
+        "sourceQuote": "Come to discussions prepared...explicitly draw on that preparation"
+      }
+    ],
+    "moves": [
+      {
+        "action": "Teach and post one reusable prompt chain: Evidence (quote/page) → This shows… → So I think…; then release students to choose evidence.",
+        "why": "It targets the key language move (linking evidence to a theory) while keeping student thinking and evidence choice central.",
+        "demandIds": ["d1", "d2", "d3"],
+        "printables": ["frames"]
+      }
+    ]
+  }
+}

@@ -30,6 +30,7 @@ export function uniquePrintText(values: (string | undefined)[]) {
 
 /** A listed fade condition takes precedence over the separate readiness cue. */
 export function fadingListIncludesReadiness(text: string) {
+  if (/^\s*Fade when:\s*\S/im.test(text)) return true;
   return text.split("\n").some((line) => {
     const item = line.match(/^\s*(?:\d+[.)]|[•*\-])\s+(.+)/)?.[1];
     return (
@@ -42,6 +43,10 @@ export function fadingListIncludesReadiness(text: string) {
         ))
     );
   });
+}
+
+export function fadingTextIncludesAdjustment(text: string) {
+  return /^\s*(?:[•*\-]|\d+[.)])?\s*Change or increase when:\s*\S/im.test(text);
 }
 
 export function splitPrintReasoning(text: string) {
@@ -107,7 +112,7 @@ export function studentPrintPrompts(lesson: LessonPlan) {
     /character/i.test(goal) &&
     /actions?/i.test(goal) &&
     /reveal|show/i.test(goal) &&
-    /evidence|detail|text/i.test(goal)
+    /evidence|detail|text/i.test(`${goal} ${lesson.languageObjective}`)
   ) {
     return {
       title: "What does the character’s action show?",
@@ -128,18 +133,56 @@ export function studentPrintPrompts(lesson: LessonPlan) {
   ) {
     return {
       title: "My introduction and conclusion",
+      checklist: /literary essay|interpretation/i.test(goal)
+        ? [
+            "State my claim and preview reasons.",
+            "Return to my claim in the conclusion.",
+            "Explain why my interpretation matters.",
+          ]
+        : [
+            "Write my introduction.",
+            "Write my conclusion.",
+            "Check that both express my main idea.",
+          ],
+    };
+  }
+  if (
+    /compar|greater|less/i.test(goal) &&
+    /fractions?/i.test(goal) &&
+    /same[- ]denominator/i.test(goal)
+  ) {
+    return {
+      title: "Which fraction is greater?",
       checklist: [
-        "Write my introduction.",
-        "Write my conclusion.",
-        "Check that both express my main idea.",
+        "Compare the fractions.",
+        "Explain how I know.",
+        "Check that the parts are the same size.",
       ],
     };
   }
-  const task = goal.replace(/^students?\s+(?:will\s+|can\s+)?/i, "");
+  if (
+    /explain/i.test(goal) &&
+    /evaporat|water vapor/i.test(goal) &&
+    /measurement|observations?/i.test(goal)
+  ) {
+    return {
+      title: "Where did the water go?",
+      checklist: [
+        "Describe what I observed.",
+        "Explain where the water went.",
+        "Use a measurement as evidence.",
+      ],
+    };
+  }
+  const task = goal.replace(
+    /^students?\s+(?:will\s+|can\s+)?(?:be able to\s+)?/i,
+    "",
+  );
   return {
-    title: task
-      ? task.charAt(0).toLocaleUpperCase() + task.slice(1).replace(/\.$/, "")
-      : "My ideas, in my own words",
+    title:
+      task && task.length <= 90
+        ? task.charAt(0).toLocaleUpperCase() + task.slice(1).replace(/\.$/, "")
+        : "My ideas, in my own words",
     checklist: [
       "Use a frame if it helps.",
       "Choose words that express my idea.",

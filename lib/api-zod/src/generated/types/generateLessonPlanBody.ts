@@ -10,6 +10,7 @@ import type { GenerateLessonPlanBodyLanguageSupportLevel } from "./generateLesso
 import type { GenerateLessonPlanBodyStudentMaterialsLanguage } from "./generateLessonPlanBodyStudentMaterialsLanguage";
 import type { GenerateLessonPlanBodyTeacherGuidanceLanguage } from "./generateLessonPlanBodyTeacherGuidanceLanguage";
 import type { GenerateLessonPlanBodyUnitProfile } from "./generateLessonPlanBodyUnitProfile";
+import type { LearnerContext } from "./learnerContext";
 
 export interface GenerateLessonPlanBody {
   /** Rough planning notes from the teacher */
@@ -19,6 +20,7 @@ export interface GenerateLessonPlanBody {
    * @maxLength 8000
    */
   sourceMaterial?: string;
+  learnerContext?: LearnerContext;
   gradeLevel: GenerateLessonPlanBodyGradeLevel;
   languageSupportLevel: GenerateLessonPlanBodyLanguageSupportLevel;
   /** Topic or subject for the lesson */

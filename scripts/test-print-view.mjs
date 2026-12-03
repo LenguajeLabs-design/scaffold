@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
+import { runLessonXrayPrintChecks } from "./lesson-xray-print-checks.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let origin = process.env.RESULTS_PREVIEW_URL;
 let server;
@@ -99,6 +100,47 @@ assert.equal(
   ),
   false,
   "a warning is not a readiness condition",
+);
+assert.equal(
+  helpers.fadingListIncludesReadiness(
+    "Fade when: Students explain the link without the frame.",
+  ),
+  true,
+);
+assert.equal(
+  helpers.fadingTextIncludesAdjustment(
+    "Change or increase when: Students cannot explain the link.",
+  ),
+  true,
+);
+assert.equal(
+  helpers.fadingTextIncludesAdjustment("Remove support slowly."),
+  false,
+);
+assert.equal(
+  helpers.studentPrintPrompts({
+    ...sample,
+    contentObjective:
+      "Students will be able to compare two fractions with the same denominator and explain their comparison.",
+  }).title,
+  "Which fraction is greater?",
+);
+assert.equal(
+  helpers.studentPrintPrompts({
+    ...sample,
+    contentObjective:
+      "Students will explain evaporation using water-level observations and measurements.",
+  }).title,
+  "Where did the water go?",
+);
+assert.equal(
+  helpers.studentPrintPrompts({
+    ...sample,
+    contentObjective:
+      "Students will " + "explain their ideas in a meaningful way ".repeat(8),
+  }).title,
+  "My ideas, in my own words",
+  "long arbitrary goals never become a whole paragraph in the student title",
 );
 const timingBundle = await build({
   entryPoints: [
@@ -465,11 +507,9 @@ try {
           .count(),
         1,
       );
-      const listen = page
-        .locator(".lesson-print-section")
-        .filter({
-          has: page.getByRole("heading", { name: "Listen for", exact: true }),
-        });
+      const listen = page.locator(".lesson-print-section").filter({
+        has: page.getByRole("heading", { name: "Listen for", exact: true }),
+      });
       assert.equal(
         await listen.locator("p").count(),
         1,
@@ -740,11 +780,9 @@ try {
   };
   await openFixture(fallback);
   await teacher();
-  const fallbackListen = page
-    .locator(".lesson-print-section")
-    .filter({
-      has: page.getByRole("heading", { name: "Listen for", exact: true }),
-    });
+  const fallbackListen = page.locator(".lesson-print-section").filter({
+    has: page.getByRole("heading", { name: "Listen for", exact: true }),
+  });
   assert.equal(
     await fallbackListen.locator("p").count(),
     1,
@@ -815,6 +853,10 @@ try {
     "PASS: print options, isolated artifacts, complete frames, one-page student worksheets, three-page teacher plans and untruncated long-plan overflow.",
   );
   console.log(JSON.stringify(pages));
+  await runLessonXrayPrintChecks(browser, {
+    origin,
+    output: path.join(output, "captured-live"),
+  });
 } catch (error) {
   console.error("Print failure at", new URL(page.url()).pathname);
   await page.screenshot({ path: path.join(output, "print-failure.png") });

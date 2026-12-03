@@ -44,4 +44,4 @@ Target: **3 teacher pages + 1 student page** (see `docs/mockups/print-view.html`
 - **Page 3:** what to listen for, when to fade, what students still own, and teacher notes. Reasoning is printed only if "Include reasoning" is checked.
 - **Student page:** large type, checklist, frames with blanks, and a word bank. It prints on its own.
 - Timing totals are guidance, never a print gate. Show the total and offer to fit the main activity to the lesson length; preserve entered times when printing even if the totals differ.
-- No blank pages, no page count mismatches ("of 8" on a 6-page print), and no step split across a page break.
+- No blank pages or page count mismatches ("of 8" on a 6-page print). Keep normal steps together; unusually long saved steps may continue at paragraph/list boundaries so content is preserved without mostly empty pages. Keep each heading with its following content.

@@ -175,9 +175,19 @@ paths:
                     - lesson_generated
                     - feedback_invitation_viewed
                     - feedback_survey_clicked
+                    - first_print_opened
                 surface:
                   type: string
                   enum: [landing, planner, copilot, lesson_plan_card, footer]
+                durationMs:
+                  type: integer
+                  minimum: 0
+                  maximum: 86400000
+                  description: Anonymous elapsed time from valid creation to the first print-dialog opening. Only for first_print_opened.
+                printTarget:
+                  type: string
+                  enum: [teacher, student]
+                  description: Which print dialog was opened first; no plan or account identifier.
                 campaign:
                   type: object
                   description: Optional campaign slugs only. Never include identities, lesson content, full URLs, or student information.
@@ -426,6 +436,8 @@ components:
           type: string
           maxLength: 8000
           description: Optional pasted lesson material used as temporary planning context
+        learnerContext:
+          $ref: "#/components/schemas/LearnerContext"
         gradeLevel:
           type: string
           enum: ["Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5"]
@@ -495,6 +507,8 @@ components:
           description: One complete sentence naming the main support, without truncation
         instructionalReasoning:
           $ref: "#/components/schemas/InstructionalReasoning"
+        lessonXray:
+          $ref: "#/components/schemas/LessonXray"
         scaffoldFadingPlan:
           type: string
         formativeAssessment:
@@ -521,6 +535,93 @@ components:
         - scaffoldFadingPlan
         - formativeAssessment
         - sourcesUsed
+    LearnerContext:
+      type: object
+      description: Optional teacher observations for this task, not scores or inferred learner traits. No student names.
+      additionalProperties: false
+      properties:
+        speaking:
+          type: string
+          maxLength: 300
+        reading:
+          type: string
+          maxLength: 300
+        writing:
+          type: string
+          maxLength: 300
+    LessonLanguageDemand:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 24
+        description:
+          type: string
+          minLength: 1
+          maxLength: 160
+        modes:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: string
+            enum: [speaking, listening, reading, writing]
+        sourceQuote:
+          type: string
+          minLength: 8
+          maxLength: 180
+        lineStart:
+          type: integer
+          minimum: 1
+          description: Server-computed first line of the matching pasted text.
+        lineEnd:
+          type: integer
+          minimum: 1
+          description: Server-computed last line of the matching pasted text.
+      required: [id, description, modes, sourceQuote, lineStart, lineEnd]
+    LessonLanguageMove:
+      type: object
+      properties:
+        action:
+          type: string
+          minLength: 1
+          maxLength: 300
+        why:
+          type: string
+          minLength: 1
+          maxLength: 240
+        demandIds:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 24
+        printables:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            enum: [frames, word_bank, checklist, writing_lines]
+      required: [action, why, demandIds, printables]
+    LessonXray:
+      type: object
+      description: Likely language demands grounded in the pasted lesson, separate from learner observations. Absent when fewer than two quotes can be matched.
+      properties:
+        demands:
+          type: array
+          minItems: 2
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/LessonLanguageDemand"
+        moves:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            $ref: "#/components/schemas/LessonLanguageMove"
+      required: [demands, moves]
     InstructionalReasoning:
       type: object
       description: Generated interpretation of teacher context for professional review, not a learner assessment

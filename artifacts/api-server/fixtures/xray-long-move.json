@@ -1,0 +1,45 @@
+{
+  "sourceMaterial": "Read the short passage and underline one character action.\nExplain to a partner what the action reveals.\nListen to the explanation and ask which detail supports it.\nWrite an explanation using evidence from the passage.",
+  "lessonXray": {
+    "demands": [
+      {
+        "id": "d1",
+        "description": "Select a character action from a passage and identify it precisely enough to use as evidence.",
+        "modes": [
+          "reading"
+        ],
+        "sourceQuote": "underline one character action"
+      },
+      {
+        "id": "d2",
+        "description": "Explain an interpretation about what the action reveals and connect it to evidence in spoken discussion.",
+        "modes": [
+          "speaking",
+          "listening"
+        ],
+        "sourceQuote": "Explain to a partner what the action reveals."
+      },
+      {
+        "id": "d3",
+        "description": "Write an explanation that links evidence from the passage to an interpretation (detail \u2192 meaning connection).",
+        "modes": [
+          "writing"
+        ],
+        "sourceQuote": "Write an explanation using evidence from the passage."
+      }
+    ],
+    "moves": [
+      {
+        "action": "Use one targeted because-link prompt plus a single reusable sentence frame only when students stop after one sentence, so they add the missing connection between detail and interpretation.",
+        "why": "This directly addresses the observed gap: students can locate details but need a prompt to explain how the detail supports their interpretation in writing.",
+        "demandIds": [
+          "d2",
+          "d3"
+        ],
+        "printables": [
+          "frames"
+        ]
+      }
+    ]
+  }
+}

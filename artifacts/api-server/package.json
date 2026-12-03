@@ -10,8 +10,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:access": "node test-access.mjs",
     "test:feedback": "node test-feedback.mjs",
-    "test:instructional": "node test-instructional-contract.mjs",
-    "test:usage": "node test-usage.mjs"
+    "test:instructional": "node test-instructional-contract.mjs && node test-lesson-xray.mjs",
+    "test:usage": "node test-usage.mjs",
+    "test:xray": "node test-lesson-xray.mjs"
   },
   "dependencies": {
     "@workspace/api-zod": "workspace:*",

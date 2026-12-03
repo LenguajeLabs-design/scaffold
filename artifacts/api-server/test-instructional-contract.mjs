@@ -20,7 +20,7 @@ try {
     const prompt = buildLessonPlanPrompt(scenario);
     assert.ok(prompt.userPrompt.includes(scenario.notes), scenario.id);
     const context = prompt.userPrompt.split("Canonical guide context:\n")[1].split("Teacher's Classroom Evidence")[0];
-    assert.ok(!context.includes(scenario.notes), `${scenario.id}: observations must not become source material`);
+    assert.ok(!scenario.notes || !context.includes(scenario.notes), `${scenario.id}: observations must not become source material`);
     assert.ok(context.includes("no human-approved unit profile is active"));
     if (scenario.sourceMaterial) {
       assert.ok(!context.includes(scenario.sourceMaterial));
@@ -31,10 +31,11 @@ try {
       ...shape,
       instructionalReasoning: { ...shape.instructionalReasoning, judgmentStatus: scenario.expectedJudgment },
     };
-    assert.ok(GenerateLessonPlanResponse.safeParse(complete).success);
+    assert.ok(GenerateLessonPlanResponse.safeParse({ ...complete, lessonXray: undefined }).success);
     const legacy = { ...complete };
     delete legacy.instructionalReasoning;
     delete legacy.scaffoldSummary;
+    delete legacy.lessonXray;
     assert.ok(GenerateLessonPlanResponse.safeParse(legacy).success, "existing saved plans remain valid");
     assert.ok(!GenerateLessonPlanResponse.safeParse({
       ...complete, instructionalReasoning: { ...complete.instructionalReasoning, judgmentStatus: "certified" },

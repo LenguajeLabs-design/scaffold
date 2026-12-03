@@ -1,3 +1,5 @@
+import { createFirstPrintTimer } from "@/lib/first-print-timing";
+import { finishLessonXrayEdits, formatLessonXrayForCopy } from "@/lib/lesson-xray";
 import { printedTiming, readLessonTiming, type LessonTiming } from "@/lib/lesson-timing";
 import { PlannerSteps } from "@/components/PlannerSteps";
 import { generationErrorMessage } from "../lib/generation-error";
@@ -157,7 +159,6 @@ const formSchema = z.object({
   ),
   notes: z
     .string()
-    .min(5, "Planning notes are required")
     .max(
       MAX_NOTES_CHARS,
       `Planning notes must be ${MAX_NOTES_CHARS} characters or fewer`,
@@ -169,7 +170,20 @@ const formSchema = z.object({
       `Lesson material must be ${MAX_SOURCE_MATERIAL_CHARS} characters or fewer`,
     )
     .optional(),
+  learnerContext: z.object({
+    speaking: z.string().max(300).optional(),
+    reading: z.string().max(300).optional(),
+    writing: z.string().max(300).optional(),
+  }).optional(),
+}).superRefine((value, context) => {
+  if (value.notes.trim().length < 5 && (value.sourceMaterial?.trim().length ?? 0) < 5) {
+    context.addIssue({ code: "custom", path: ["notes"], message: "Planning notes are required when no lesson text is pasted (at least 5 characters)." });
+  }
 });
+
+function cleanLearnerContext(value?: GenerateLessonPlanBody["learnerContext"]) {
+  return Object.fromEntries(Object.entries(value ?? {}).filter(([, entry]) => entry?.trim()).map(([key, entry]) => [key, entry!.trim()]));
+}
 
 function topicFromBrief(brief: string): string {
   const normalized = brief.trim().replace(/\s+/g, " ");
@@ -225,6 +239,7 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
 
   return [
     lesson.title,
+    formatLessonXrayForCopy(lesson.lessonXray),
     `${displayed.gradeLevel} · ${supportLevelLabels[displayed.languageSupportLevel] || "Language support"} for this task`,
     lesson.integratedUnitGoal
       ? `INTEGRATED UNIT GOAL\n${lesson.integratedUnitGoal}`
@@ -272,6 +287,7 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
 }
 
 export default function Home({ accessCode, isDemo }: HomeProps) {
+  const firstPrint = useRef(createFirstPrintTimer());
   const { lessons, save, update, duplicate, remove, mergeRemote } =
     useSavedLessons();
   const {
@@ -333,6 +349,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         GenerateLessonPlanBodyLanguageSupportLevel.NUMBER_1,
       notes: "",
       sourceMaterial: "",
+      learnerContext: { speaking: "", reading: "", writing: "" },
     },
   });
   const [recoverableDraft, setRecoverableDraft] = useState<
@@ -341,9 +358,10 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const [planningNotice, setPlanningNotice] = useState<string | null>(null);
 
   function matchFormToPlan(plan: DisplayedLesson) {
+    firstPrint.current.cancel();
     setIsEditingRequest(false);
     const draft = form.getValues();
-    if (draft.notes.trim() || draft.sourceMaterial?.trim()) {
+    if (draft.notes.trim() || draft.sourceMaterial?.trim() || Object.keys(cleanLearnerContext(draft.learnerContext)).length) {
       setRecoverableDraft({ ...draft });
     }
     form.reset({
@@ -353,6 +371,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       topic: plan.topic,
       notes: "",
       sourceMaterial: "",
+      learnerContext: { speaking: "", reading: "", writing: "" },
     });
     setPlanningNotice(
       "Your request matches the opened plan. Add current classroom observations to adapt the support.",
@@ -360,6 +379,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }
 
   function restoreUnfinishedDraft() {
+    firstPrint.current.cancel();
     if (!recoverableDraft) return;
     form.reset(recoverableDraft);
     setRecoverableDraft(null);
@@ -430,7 +450,10 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }, []);
   useEffect(() => {
     if (!printRequest) return;
-    const frame = window.requestAnimationFrame(() => window.print());
+    const frame = window.requestAnimationFrame(() => {
+      firstPrint.current.print(printRequest.target);
+      window.print();
+    });
     return () => window.cancelAnimationFrame(frame);
   }, [printRequest]);
   const [showSourceMaterials, setShowSourceMaterials] = useState(
@@ -501,6 +524,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       languageSupportLevel: GenerateLessonPlanBodyLanguageSupportLevel.NUMBER_4,
       notes: DEMO_CLASSROOM_PROBLEM,
       sourceMaterial: "",
+      learnerContext: { speaking: "", reading: "", writing: "" },
     });
     setDisplayed({
       lesson: getPreviewLessonPlan(
@@ -631,8 +655,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    const topic = values.topic.trim() ? values.topic : topicFromBrief(values.notes);
-    const submittedValues = { ...values, topic };
+    const topic = values.topic.trim() ? values.topic : topicFromBrief(values.notes.trim() || values.sourceMaterial || "");
+    const submittedValues = { ...values, topic, learnerContext: cleanLearnerContext(values.learnerContext) };
     if (topic !== values.topic) form.setValue("topic", topic);
     setIsEditingRequest(false);
     trackFunnelEvent("planner_started", "planner");
@@ -663,6 +687,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       });
       return;
     }
+    firstPrint.current.start();
     setSavedId(null);
     setDisplayed(null);
     generateLessonPlan({
@@ -676,6 +701,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }
 
   function handleGeneratedLesson(result: LessonPlan, vals: GenerateLessonPlanBody) {
+    firstPrint.current.ready();
     setIsEditingRequest(false);
     const currentDraft = form.getValues();
     if (
@@ -683,11 +709,12 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       currentDraft.languageSupportLevel !== vals.languageSupportLevel ||
       currentDraft.topic !== vals.topic ||
       currentDraft.notes !== vals.notes ||
-      (currentDraft.sourceMaterial ?? "") !== (vals.sourceMaterial ?? "")
+      (currentDraft.sourceMaterial ?? "") !== (vals.sourceMaterial ?? "") ||
+      JSON.stringify(cleanLearnerContext(currentDraft.learnerContext)) !== JSON.stringify(cleanLearnerContext(vals.learnerContext))
     ) {
       // Browsing a saved plan clears its unsaved inputs. Keep the draft that
       // browsing already preserved rather than replacing it with that blank form.
-      if (currentDraft.notes.trim() || currentDraft.sourceMaterial?.trim()) {
+      if (currentDraft.notes.trim() || currentDraft.sourceMaterial?.trim() || Object.keys(cleanLearnerContext(currentDraft.learnerContext)).length) {
         setRecoverableDraft({ ...currentDraft });
       }
       form.reset({
@@ -696,6 +723,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         topic: vals.topic,
         notes: vals.notes,
         sourceMaterial: vals.sourceMaterial ?? "",
+        learnerContext: vals.learnerContext ?? { speaking: "", reading: "", writing: "" },
       });
       setPlanningNotice("This plan uses the request you submitted. Your unfinished changes are available to restore.");
     }
@@ -743,6 +771,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   // Parse cooldown from API error
   useEffect(() => {
     if (!error) return;
+    firstPrint.current.cancel();
     const msg: string =
       (error as { data?: { error?: string } })?.data?.error ??
       (error as Error)?.message ??
@@ -859,6 +888,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     }
     if (isEditing && displayed) {
       updateLesson({
+        lessonXray: finishLessonXrayEdits(displayed.lesson.lessonXray),
         title: displayed.lesson.title.trim() || "Untitled lesson",
         keyVocabulary: displayed.lesson.keyVocabulary
           .map((item) => item.trim())
@@ -895,6 +925,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }
 
   function startNewPlan() {
+    firstPrint.current.cancel();
     const current = form.getValues();
     form.reset({
       gradeLevel: current.gradeLevel,
@@ -902,6 +933,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       topic: "",
       notes: "",
       sourceMaterial: "",
+      learnerContext: { speaking: "", reading: "", writing: "" },
     });
     setDisplayed(null);
     setPlanningNotice(null);
@@ -1146,6 +1178,28 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
 
                     <FormField
                       control={form.control}
+                      name="sourceMaterial"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-semibold">Paste your lesson <span className="font-normal text-muted-foreground">(optional)</span></FormLabel>
+                          <FormControl>
+                            <Textarea
+                              {...field}
+                              value={field.value ?? ""}
+                              data-testid="input-source-material"
+                              maxLength={MAX_SOURCE_MATERIAL_CHARS}
+                              placeholder="Paste the lesson goal, task directions, success criteria, or relevant planning notes."
+                              className="planner-control min-h-32 resize-y rounded-xl border-black/[0.10] bg-white text-sm leading-6 shadow-none"
+                            />
+                          </FormControl>
+                          <p className="text-xs leading-5 text-muted-foreground">Use this only for the relevant lesson text. Do not paste student records or identifiable student work.</p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
                       name="notes"
                       render={({ field }) => (
                         <FormItem>
@@ -1155,10 +1209,10 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                                 <span className="planner-label-icon h-7 w-7 bg-[var(--brand-sun)]/25 text-[var(--scaffold-warning-ink)]">
                                   <MessageSquareQuote className="h-4 w-4" aria-hidden="true" />
                                 </span>
-                                What are students learning, and where do they need support?
+                                What have you noticed in this task?
                               </FormLabel>
                               <p id="classroom-need-guidance" className="mt-1 text-sm leading-5 text-muted-foreground">
-                                Include the task, what students can already do, and where they get stuck.
+                                Describe what students can do and where they get stuck. Optional when you paste a lesson; unknown observations stay unknown.
                               </p>
                             </div>
                             <span className={`shrink-0 text-xs tabular-nums ${notesLength > MAX_NOTES_CHARS * 0.9 ? "font-medium text-destructive" : "text-muted-foreground"}`}>
@@ -1169,10 +1223,10 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                             <Textarea
                               {...field}
                               data-testid="input-notes"
-                              aria-required="true"
+                              aria-required={sourceMaterialValue.trim().length < 5}
                               aria-describedby="classroom-need-guidance classroom-need-privacy"
                               maxLength={MAX_NOTES_CHARS}
-                              placeholder="Paste a goal, task, notes, or describe what students can do and where they get stuck."
+                              placeholder="e.g. Students can find a detail but need help explaining the connection. Or describe the lesson task if you have no text to paste."
                               className="planner-control min-h-[190px] resize-y rounded-2xl border-black/[0.10] bg-[var(--scaffold-white)] text-base leading-relaxed shadow-none"
                               onChange={(event) => {
                                 field.onChange(event);
@@ -1195,6 +1249,20 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                       )}
                     />
 
+                    <fieldset className="space-y-3 rounded-xl border p-4" aria-describedby="learner-context-privacy">
+                      <legend className="px-1 text-sm font-semibold">Learners in this task (optional)</legend>
+                      <p id="learner-context-privacy" className="text-sm text-muted-foreground">Describe speaking, reading and writing separately. No student names or private information.</p>
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        {([
+                          ["speaking", "Speaking", "Can retell orally and answer a partner’s question."],
+                          ["reading", "Reading", "Can find a detail but needs help reading unfamiliar words."],
+                          ["writing", "Writing", "Can retell orally but stops after one sentence when writing."],
+                        ] as const).map(([mode, label, example]) => <FormField key={mode} control={form.control} name={`learnerContext.${mode}`} render={({ field }) => <FormItem>
+                          <FormLabel>{label}</FormLabel><FormControl><Textarea {...field} value={field.value ?? ""} aria-describedby="learner-context-privacy" data-testid={`input-learner-${mode}`} maxLength={300} placeholder={example} className="min-h-28" /></FormControl><FormMessage />
+                        </FormItem>} />)}
+                      </div>
+                    </fieldset>
+
                     <details className="planner-options group rounded-xl border">
                       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                         <span className="flex items-center gap-2">
@@ -1206,27 +1274,6 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                         <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
                       </summary>
                       <div className="space-y-5 border-t border-black/[0.07] p-5">
-                        <FormField
-                          control={form.control}
-                          name="sourceMaterial"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-sm font-semibold">Lesson materials <span className="font-normal text-muted-foreground">(optional)</span></FormLabel>
-                              <FormControl>
-                                <Textarea
-                                  {...field}
-                                  value={field.value ?? ""}
-                                  data-testid="input-source-material"
-                                  maxLength={MAX_SOURCE_MATERIAL_CHARS}
-                                  placeholder="Paste the lesson goal, task directions, success criteria, or relevant planning notes."
-                                  className="planner-control min-h-32 resize-y rounded-xl border-black/[0.10] bg-white text-sm leading-6 shadow-none"
-                                />
-                              </FormControl>
-                              <p className="text-xs leading-5 text-muted-foreground">Use this only for the relevant lesson text. Do not paste student records or identifiable student work.</p>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
                         <fieldset>
                           <legend className="text-sm font-semibold text-foreground">Output languages</legend>
                           <div className="mt-3 grid gap-4 sm:grid-cols-2">

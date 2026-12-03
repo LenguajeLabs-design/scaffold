@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { InstructionalReasoning } from "./instructionalReasoning";
+import type { LessonXray } from "./lessonXray";
 
 export interface LessonPlan {
   title: string;
@@ -25,6 +26,7 @@ export interface LessonPlan {
   /** One complete sentence naming the main support, without truncation */
   scaffoldSummary?: string;
   instructionalReasoning?: InstructionalReasoning;
+  lessonXray?: LessonXray;
   scaffoldFadingPlan: string;
   formativeAssessment: string;
   sourcesUsed: string[];

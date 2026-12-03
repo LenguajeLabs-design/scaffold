@@ -1,0 +1,130 @@
+.lesson-xray {
+  min-width: 0;
+  scroll-margin-top: 6rem;
+  padding: 1.25rem;
+  border: 1px solid var(--scaffold-line);
+  border-radius: 1rem;
+  background: var(--scaffold-white);
+  overflow-wrap: anywhere;
+}
+.lesson-xray > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.lesson-xray > header h2 {
+  display: flex;
+  align-items: start;
+  gap: 0.6rem;
+  flex: 1 1 18rem;
+  margin: 0;
+}
+.lesson-xray > header h2 svg {
+  flex: none;
+  margin-top: 0.2em;
+}
+.lesson-xray .lesson-xray-note {
+  color: var(--scaffold-muted);
+  font-size: 0.85rem;
+  margin: 0.6rem 0 1rem;
+}
+.lesson-xray-demands,
+.lesson-xray-moves {
+  list-style: decimal;
+  padding-left: 1.4rem;
+  margin: 0.75rem 0;
+}
+.lesson-xray-demands > li,
+.lesson-xray-moves > li {
+  margin-block: 0 1rem;
+  padding-left: 0.15rem;
+  break-inside: avoid;
+}
+.lesson-xray-demand {
+  font-weight: 600;
+}
+.lesson-xray p {
+  margin-block: 0.3rem;
+}
+.lesson-xray .lesson-xray-modes {
+  color: var(--scaffold-muted);
+  font-size: 0.8rem;
+  text-transform: capitalize;
+}
+.lesson-xray blockquote {
+  margin: 0.4rem 0 0;
+  padding: 0.65rem 0.8rem;
+  border-left: 3px solid #aab3bc;
+  background: #f2f3f4;
+  border-radius: 0 0.4rem 0.4rem 0;
+}
+.lesson-xray .lesson-xray-source,
+.lesson-xray .lesson-xray-materials {
+  color: var(--scaffold-muted);
+  font-size: 0.8rem;
+}
+.lesson-xray textarea {
+  min-height: 5rem;
+}
+@media (max-width: 479px) {
+  .lesson-results .lesson-xray > header h2 {
+    display: block;
+  }
+  .lesson-xray > header h2 svg {
+    display: inline-block;
+    vertical-align: middle;
+    margin: 0 8px .15em 0;
+  }
+  .lesson-xray {
+    padding: 16px;
+  }
+  .lesson-xray-demands,
+  .lesson-xray-moves {
+    padding-left: 20px;
+  }
+  .lesson-xray blockquote {
+    padding: 10px 12px;
+  }
+}
+@media print {
+  .lesson-print .lesson-xray {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    margin: 3mm 0;
+    background: transparent;
+  }
+  .lesson-print .lesson-xray :is(p, li, blockquote) {
+    font-size: 9pt;
+  }
+  .lesson-print .lesson-xray :is(ol, h3) {
+    margin-block: 4pt;
+  }
+  .lesson-print .lesson-xray .lesson-xray-note {
+    margin: 3pt 0 5pt;
+  }
+  .lesson-print .lesson-xray-demand,
+  .lesson-print .lesson-xray-modes,
+  .lesson-print .lesson-xray blockquote > p {
+    display: inline;
+    margin: 0;
+  }
+  .lesson-print .lesson-xray-modes::before,
+  .lesson-print .lesson-xray-source::before {
+    content: " · ";
+  }
+  .lesson-print .lesson-xray blockquote {
+    padding: 3pt 6pt;
+    margin: 3pt 0 0;
+  }
+  .lesson-print .lesson-xray .lesson-xray-note,
+  .lesson-print .lesson-xray .lesson-xray-modes {
+    font-size: 8pt;
+  }
+  .lesson-print .lesson-xray-demands > li,
+  .lesson-print .lesson-xray-moves > li {
+    margin-bottom: 2mm;
+  }
+}
