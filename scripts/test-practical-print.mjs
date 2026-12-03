@@ -311,6 +311,24 @@ try {
   await page.emulateMedia({ media: "print" });
   const printRoot = page.locator(".lesson-print");
   assert.ok(await printRoot.isVisible());
+  if (!writing.lessonXray) {
+    assert.equal(
+      await printRoot
+        .locator(".lesson-print-flow")
+        .getByRole("heading", { name: "Teaching support", exact: true })
+        .count(),
+      0,
+      "legacy detailed support leaves room for the complete lesson sequence",
+    );
+    assert.equal(
+      await printRoot
+        .locator(".lesson-print-reference")
+        .getByRole("heading", { name: "Teaching support", exact: true })
+        .count(),
+      1,
+      "legacy detailed support is retained once with the reference notes",
+    );
+  }
   assert.ok(
     (await printRoot.locator(".lesson-print-overview").innerText()).includes(
       proposal,

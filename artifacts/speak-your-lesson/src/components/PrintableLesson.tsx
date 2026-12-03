@@ -59,6 +59,7 @@ export function PrintableLesson({
   timings?: PrintTimings;
 }) {
   const { lesson } = displayed;
+  const hasXray = Boolean(readLessonXray(lesson.lessonXray));
   const guide = lessonQuickGuide(lesson, diagnosis);
   const mismatch = expectationMismatch(lesson);
   const stages = printStages.filter(({ key }) => lesson[key]?.trim());
@@ -295,7 +296,7 @@ export function PrintableLesson({
         )}
         {!stages.length &&
           !hasReviewContent &&
-          !readLessonXray(lesson.lessonXray) &&
+          !hasXray &&
           fullSupport.some((v) => !seen.has(normalized(v))) && (
             <Section title="Teaching support">{body(fullSupport)}</Section>
           )}
@@ -316,7 +317,7 @@ export function PrintableLesson({
               </small>
             )}
           </h2>
-          {fullSupport.some((v) => !seen.has(normalized(v))) && (
+          {hasXray && fullSupport.some((v) => !seen.has(normalized(v))) && (
             <div className="lesson-print-section">
               <h3>Teaching support</h3>
               {body(fullSupport, 4)}
@@ -346,7 +347,9 @@ export function PrintableLesson({
           </ol>
         </section>
       )}
-      {(hasReviewContent || readLessonXray(lesson.lessonXray)) && (
+      {(hasReviewContent ||
+        hasXray ||
+        fullSupport.some((v) => !seen.has(normalized(v)))) && (
         <section
           className="lesson-print-page lesson-print-reference"
           aria-label="Listen, adjust and notes"
@@ -358,7 +361,7 @@ export function PrintableLesson({
               <p>{listenFor.replace(/\s+/g, " ")}</p>
             </Section>
           )}
-          {!stages.length &&
+          {(!stages.length || !hasXray) &&
             fullSupport.some((v) => !seen.has(normalized(v))) && (
               <Section title="Teaching support">{body(fullSupport)}</Section>
             )}
