@@ -1,3 +1,5 @@
+import { LessonCheckIn } from "@/components/LessonCheckIn";
+import { settingsForPlan, timingForPlan, readPlanSettings, type PlanSettings, type PlanCheckIn, type SupportChoice } from "@/lib/plan-settings";
 import { createFirstPrintTimer } from "@/lib/first-print-timing";
 import { finishLessonXrayEdits, formatLessonXrayForCopy } from "@/lib/lesson-xray";
 import { printedTiming, readLessonTiming, type LessonTiming } from "@/lib/lesson-timing";
@@ -201,6 +203,7 @@ interface DisplayedLesson {
   unitProfile?: string;
   planningDiagnosis?: PlanningDiagnosis;
   lessonTiming?: LessonTiming;
+  planSettings?: PlanSettings;
 }
 
 function createPlanningDiagnosis(
@@ -431,7 +434,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const printTrigger = useRef<HTMLButtonElement | null>(null);
   const [showPrintOptions, setShowPrintOptions] = useState(false);
   const [teacherPrintSettings, setTeacherPrintSettings] = useState({ includeReasoning: false });
-  const [printRequest, setPrintRequest] = useState<{ target: "teacher" | "student" } | null>(null);
+  const [printRequest, setPrintRequest] = useState<{ target: "teacher" | "student"; nextLessonChoice?: SupportChoice } | null>(null);
   useEffect(() => {
     setTeacherPrintSettings({ includeReasoning: false });
     setShowPrintOptions(false);
@@ -466,6 +469,13 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const [captureNotice, setCaptureNotice] = useState<string | null>(null);
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [isRecentPlansOpen, setIsRecentPlansOpen] = useState(false);
+  const currentPlan = useRef(displayed);
+  currentPlan.current = displayed;
+  const settingsRevisions = useRef(new Map<string, number>());
+  const settingsQueues = useRef(new Map<string, Promise<void>>());
+  const displayedId = useRef(savedId);
+  displayedId.current = savedId;
+  const [settingsStatus, setSettingsStatus] = useState<{ id: string; state: "saving" | "saved" | "local" | "error" } | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const usefulMoveTrackedRef = useRef(false);
   const adaptationTrackedRef = useRef(false);
@@ -486,8 +496,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (accountLessons.length > 0) mergeRemote(accountLessons as SavedLesson[]);
-  }, [accountLessons, mergeRemote]);
+    if (accountLessons.length > 0) mergeRemote(accountLessons as SavedLesson[], savedId);
+  }, [accountLessons, mergeRemote, savedId]);
 
   useEffect(() => {
     const encoded = new URL(window.location.href).searchParams.get("share");
@@ -622,6 +632,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       topic: displayed.topic,
       unitProfile: displayed.unitProfile,
       lesson: displayed.lesson,
+      planSettings: settingsForPlan(displayed),
     };
   }
 
@@ -632,10 +643,15 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     setCaptureNotice(null);
     try {
       await signIn(credential);
-      await saveAccountLesson({
-        lesson: accountLesson,
-        marketingOptIn: captureMarketing,
-      });
+      const latest = currentPlan.current;
+      const snapshot = latest && displayedId.current === accountLesson.id ? { ...accountLesson, lesson: latest.lesson, planSettings: settingsForPlan(latest) } : accountLesson;
+      const revision = settingsRevisions.current.get(accountLesson.id) ?? 0;
+      const saved = await saveAccountLesson({ lesson: snapshot, marketingOptIn: captureMarketing });
+      if ((settingsRevisions.current.get(accountLesson.id) ?? 0) === revision) {
+        const planSettings = readPlanSettings(saved.planSettings, snapshot.lesson);
+        update(accountLesson.id, { settingsPending: false, lessonTiming: undefined, planSettings });
+        setDisplayed(current => current && displayedId.current === accountLesson.id ? { ...current, planSettings, lessonTiming: undefined } : current);
+      }
       setCaptureNotice(
         "Saved to your account. You can find this lesson on another device after signing in.",
       );
@@ -796,20 +812,61 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       unitProfile: entry.unitProfile,
       planningDiagnosis: entry.planningDiagnosis,
       lessonTiming: readLessonTiming(entry.lessonTiming, entry.lesson),
+      planSettings: entry.planSettings,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function updateLessonTiming(lessonTiming?: LessonTiming) {
+  function syncPlanSettings(id: string, snapshot: DisplayedLesson, patch: PlanSettings, revision: number) {
+    if (!account) { setSettingsStatus({ id, state: "local" }); return; }
+    setSettingsStatus({ id, state: "saving" });
+    const previous = settingsQueues.current.get(id) ?? Promise.resolve();
+    const pending = previous.catch(() => {}).then(async () => {
+      try {
+        const saved = await saveAccountLesson({ lesson: {
+          id, savedAt: new Date().toISOString(), title: snapshot.lesson.title,
+          gradeLevel: snapshot.gradeLevel, languageSupportLevel: snapshot.languageSupportLevel,
+          topic: snapshot.topic, unitProfile: snapshot.unitProfile, lesson: snapshot.lesson, planSettings: patch,
+        } });
+        if (settingsRevisions.current.get(id) !== revision) return;
+        const planSettings = readPlanSettings(saved.planSettings, snapshot.lesson);
+        update(id, { planSettings, lessonTiming: undefined, settingsPending: false });
+        setDisplayed(current => current && displayedId.current === id ? { ...current, planSettings, lessonTiming: undefined } : current);
+        setSettingsStatus({ id, state: "saved" });
+      } catch {
+        if (settingsRevisions.current.get(id) === revision) setSettingsStatus({ id, state: "error" });
+      }
+    });
+    settingsQueues.current.set(id, pending);
+  }
+
+  function updatePlanSettings(patch: PlanSettings) {
     if (!displayed) return;
-    const next = { ...displayed, lessonTiming };
+    const planSettings = readPlanSettings({ ...settingsForPlan(displayed), ...patch }, displayed.lesson);
+    const next = { ...displayed, planSettings, lessonTiming: undefined };
     setDisplayed(next);
-    if (savedId) update(savedId, { lessonTiming });
-    else if (lessonTiming || displayed.lessonTiming) {
-      const id = save(displayed.lesson, { gradeLevel: displayed.gradeLevel, languageSupportLevel: displayed.languageSupportLevel, topic: displayed.topic, unitProfile: displayed.unitProfile, planningDiagnosis: displayed.planningDiagnosis, lessonTiming });
-      setSavedId(id);
-      if (isSharedPlan) { setIsSharedPlan(false); clearSharedPlanFromUrl(true); }
-    }
+    const id = savedId ?? save(displayed.lesson, {
+      gradeLevel: displayed.gradeLevel, languageSupportLevel: displayed.languageSupportLevel,
+      topic: displayed.topic, unitProfile: displayed.unitProfile, planningDiagnosis: displayed.planningDiagnosis, planSettings,
+    });
+    update(id, { planSettings, lessonTiming: undefined, settingsPending: true });
+    if (!savedId) { setSavedId(id); displayedId.current = id; }
+    if (isSharedPlan) { setIsSharedPlan(false); clearSharedPlanFromUrl(true); }
+    const revision = (settingsRevisions.current.get(id) ?? 0) + 1;
+    settingsRevisions.current.set(id, revision);
+    syncPlanSettings(id, next, planSettings, revision);
+  }
+
+  function updateLessonTiming(lessonTiming?: LessonTiming) {
+    updatePlanSettings({ lessonTimings: lessonTiming ?? null });
+  }
+
+  function retrySettingsSync() {
+    if (!displayed || !savedId) return;
+    const settings = settingsForPlan(displayed);
+    const revision = (settingsRevisions.current.get(savedId) ?? 0) + 1;
+    settingsRevisions.current.set(savedId, revision);
+    syncPlanSettings(savedId, displayed, settings, revision);
   }
 
   async function copySection(section: string, text: string) {
@@ -842,7 +899,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       topic: displayed.topic,
       unitProfile: displayed.unitProfile,
       planningDiagnosis: displayed.planningDiagnosis,
-      lessonTiming: readLessonTiming(displayed.lessonTiming, displayed.lesson),
+      planSettings: settingsForPlan(displayed),
     });
     setSavedId(id);
     trackFunnelEvent("plan_saved", "planner");
@@ -988,9 +1045,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   return (
     <div className="planner-page text-foreground" data-print-target={printRequest?.target || "teacher"}>
       {displayed && <>
-        <PrintableLesson displayed={displayed} diagnosis={displayedDiagnosis!} includeReasoning={teacherPrintSettings.includeReasoning} timings={printedTiming(readLessonTiming(displayed.lessonTiming, displayed.lesson))} />
-        <StudentPage lesson={displayed.lesson} />
-        {showPrintOptions && <LessonPrintOptions lesson={displayed.lesson} lessonTiming={readLessonTiming(displayed.lessonTiming, displayed.lesson)} onClose={() => setShowPrintOptions(false)} onReturnFocus={() => printTrigger.current?.focus()} onPrint={(settings) => {
+        <PrintableLesson displayed={displayed} diagnosis={displayedDiagnosis!} includeReasoning={teacherPrintSettings.includeReasoning} timings={printedTiming(timingForPlan(displayed))} />
+        <StudentPage lesson={displayed.lesson} nextLessonChoice={printRequest?.nextLessonChoice} />
+        {showPrintOptions && <LessonPrintOptions lesson={displayed.lesson} lessonTiming={timingForPlan(displayed)} onClose={() => setShowPrintOptions(false)} onReturnFocus={() => printTrigger.current?.focus()} onPrint={(settings) => {
           setTeacherPrintSettings({ includeReasoning: settings.includeReasoning });
           updateLessonTiming(settings.lessonTiming);
           setShowPrintOptions(false);
@@ -1516,6 +1573,19 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
               onPrintStudent={() => setPrintRequest({ target: "student" })}
               onNewPlan={startNewPlan}
               onSaveSharedCopy={saveSharedCopy}
+              checkIn={<>
+            {settingsStatus?.id === savedId && <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground" role="status">
+              <p>{settingsStatus.state === "saving" ? "Saved in this browser. Saving settings to your account…" : settingsStatus.state === "saved" ? "Settings saved to your account for your other devices." : settingsStatus.state === "error" ? "Saved in this browser. Your account could not be reached." : "Saved in this browser. Sign in to sync these settings across devices."}</p>
+              {settingsStatus.state === "error" && <Button type="button" variant="outline" onClick={retrySettingsSync}>Try saving settings again</Button>}
+            </div>}
+            {savedId && !isSharedPlan && !isDemo && <LessonCheckIn
+              key={savedId} lesson={displayed.lesson}
+              checkIn={settingsForPlan(displayed).checkIn ?? undefined}
+              onSave={(checkIn: PlanCheckIn) => updatePlanSettings({ checkIn })}
+              onPrint={(nextLessonChoice) => setPrintRequest({ target: "student", nextLessonChoice })}
+            />}
+
+              </>}
               rationale={
                 <SupportNotes
                   lesson={displayed.lesson}

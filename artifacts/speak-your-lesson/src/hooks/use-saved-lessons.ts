@@ -1,3 +1,4 @@
+import { readPlanSettings, type PlanSettings } from "@/lib/plan-settings";
 import { cleanLessonXray } from "@/lib/lesson-xray";
 /**
  * Lesson library — persists to localStorage so lessons survive tab switches
@@ -22,13 +23,15 @@ export interface SavedLesson {
   unitProfile?: string;
   planningDiagnosis?: PlanningDiagnosis;
   lessonTiming?: LessonTiming;
+  planSettings?: PlanSettings;
+  settingsPending?: boolean; // Browser-only retry state; never sent or shared.
   lesson: LessonPlan;
 }
 
 function readFromStorage(): SavedLesson[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as SavedLesson[]).map(entry => ({ ...entry, lesson: cleanLessonXray(entry.lesson) })) : [];
+    return raw ? (JSON.parse(raw) as SavedLesson[]).map(entry => ({ ...entry, lesson: cleanLessonXray(entry.lesson), ...(entry.planSettings !== undefined ? { planSettings: readPlanSettings(entry.planSettings, entry.lesson) } : {}) })) : [];
   } catch {
     return [];
   }
@@ -45,15 +48,21 @@ function writeToStorage(lessons: SavedLesson[]): void {
 export function useSavedLessons() {
   const [lessons, setLessons] = useState<SavedLesson[]>(readFromStorage);
 
-  const mergeRemote = useCallback((remoteLessons: SavedLesson[]): void => {
+  const mergeRemote = useCallback((remoteLessons: SavedLesson[], openId?: string | null): void => {
     setLessons((previous) => {
       const merged = new Map(previous.map((lesson) => [lesson.id, lesson]));
-      for (const lesson of remoteLessons)
+      for (const lesson of remoteLessons) {
+        const local = merged.get(lesson.id);
+        const pending = local?.settingsPending === true;
+        const keepContent = local && (pending || lesson.id === openId);
         merged.set(lesson.id, {
           ...lesson,
-          lessonTiming:
-            lesson.lessonTiming ?? merged.get(lesson.id)?.lessonTiming,
+          ...(keepContent ? { lesson: local.lesson, title: local.title, topic: local.topic, planningDiagnosis: local.planningDiagnosis } : {}),
+          planSettings: pending ? local.planSettings : lesson.planSettings === undefined ? undefined : readPlanSettings(lesson.planSettings, lesson.lesson),
+          lessonTiming: pending ? local.lessonTiming : lesson.planSettings === undefined ? local?.lessonTiming : undefined,
+          settingsPending: pending,
         });
+      }
       const next = [...merged.values()].sort(
         (a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime(),
       );
@@ -72,6 +81,7 @@ export function useSavedLessons() {
         unitProfile?: string;
         planningDiagnosis?: PlanningDiagnosis;
         lessonTiming?: LessonTiming;
+        planSettings?: PlanSettings;
       },
     ): string => {
       const entry: SavedLesson = {
@@ -84,6 +94,7 @@ export function useSavedLessons() {
         unitProfile: meta.unitProfile,
         planningDiagnosis: meta.planningDiagnosis,
         lessonTiming: meta.lessonTiming,
+        planSettings: meta.planSettings,
         lesson,
       };
       setLessons((prev) => {
@@ -110,7 +121,7 @@ export function useSavedLessons() {
       changes: Partial<
         Pick<
           SavedLesson,
-          "title" | "topic" | "planningDiagnosis" | "lesson" | "lessonTiming"
+          "title" | "topic" | "planningDiagnosis" | "lesson" | "lessonTiming" | "planSettings" | "settingsPending"
         >
       >,
     ): void => {

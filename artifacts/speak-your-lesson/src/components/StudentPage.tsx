@@ -1,15 +1,39 @@
 import type { LessonPlan } from "@workspace/api-client-react";
 import { studentPrintPrompts } from "@/lib/lesson-print-presentation";
 import "./student-page.css";
+import { nextStudentMaterials } from "@/lib/lesson-check-in";
+import type { SupportChoice } from "@/lib/plan-settings";
 
-export function StudentPage({ lesson }: { lesson: LessonPlan }) {
-  const frames = lesson.sentenceFrames.filter((frame) => frame.trim());
-  const words = lesson.keyVocabulary.filter((word) => word.trim());
-  const prompts = studentPrintPrompts(lesson);
+export function StudentPage({
+  lesson,
+  nextLessonChoice,
+  preview = false,
+}: {
+  lesson: LessonPlan;
+  nextLessonChoice?: SupportChoice;
+  preview?: boolean;
+}) {
+  const next =
+    nextLessonChoice && nextStudentMaterials(lesson, nextLessonChoice);
+  const frames = next
+    ? next.frames
+    : lesson.sentenceFrames.filter((frame) => frame.trim());
+  const words = next
+    ? next.words
+    : lesson.keyVocabulary.filter((word) => word.trim());
+  const prompts = next || studentPrintPrompts(lesson);
+  const Root = preview ? "div" : "main";
+  const Heading = preview ? "h4" : "h2";
   return (
-    <main className="student-print" aria-label="Student page">
-      <p className="student-print-kicker">Scaffold · My thinking</p>
-      <h1>{prompts.title}</h1>
+    <Root
+      className="student-print"
+      aria-label="Student page"
+      data-next-lesson={nextLessonChoice}
+    >
+      <p className="student-print-kicker">
+        Scaffold · {nextLessonChoice ? "Next lesson" : "My thinking"}
+      </p>
+      {preview ? <h3>{prompts.title}</h3> : <h1>{prompts.title}</h1>}
       <div className="student-print-name-date">
         <span>
           Name <i />
@@ -19,7 +43,7 @@ export function StudentPage({ lesson }: { lesson: LessonPlan }) {
         </span>
       </div>
       <section className="student-print-checklist">
-        <h2>Check my work</h2>
+        <Heading>Check my work</Heading>
         <ul>
           {prompts.checklist.map((item) => (
             <li key={item}>
@@ -31,7 +55,7 @@ export function StudentPage({ lesson }: { lesson: LessonPlan }) {
       </section>
       {words.length > 0 && (
         <section className="student-print-bank">
-          <h2>Word bank</h2>
+          <Heading>Word bank</Heading>
           <ul>
             {words.map((word, index) => (
               <li key={index}>{word}</li>
@@ -41,7 +65,7 @@ export function StudentPage({ lesson }: { lesson: LessonPlan }) {
       )}
       {frames.length > 0 && (
         <section className="student-print-frames">
-          <h2>Try a sentence frame</h2>
+          <Heading>Try a sentence frame</Heading>
           <p className="student-print-hint">
             Write your whole sentence on the line.
           </p>
@@ -59,7 +83,7 @@ export function StudentPage({ lesson }: { lesson: LessonPlan }) {
         </section>
       )}
       <section className="student-print-own-sentence">
-        <h2>Now use my own words</h2>
+        <Heading>Now use my own words</Heading>
         {[0, 1, 2].map((line) => (
           <div
             key={line}
@@ -68,6 +92,6 @@ export function StudentPage({ lesson }: { lesson: LessonPlan }) {
           />
         ))}
       </section>
-    </main>
+    </Root>
   );
 }
