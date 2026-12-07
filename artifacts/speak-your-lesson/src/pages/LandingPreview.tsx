@@ -537,6 +537,12 @@ export default function LandingPreview({
             >
               Help us improve Scaffold
             </FeedbackSurveyLink>
+            <a
+              href="mailto:hello@federicoorozco.co"
+              className="inline-flex min-h-11 max-w-full items-center break-all text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              hello@federicoorozco.co
+            </a>
             <button
               type="button"
               onClick={onStartPlanning}

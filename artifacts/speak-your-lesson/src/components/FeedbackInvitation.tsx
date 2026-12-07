@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { trackFunnelEvent } from "@/lib/analytics";
 
 const FEEDBACK_SURVEY_URL =
-  "https://docs.google.com/forms/d/e/1FAIpQLScQ4a0iot6EDxERYGSfddzOsigBFFxp07Da34knDwb2r-9E-g/viewform";
+  "https://forms.gle/Z1mp6eXSXDLXZEND7";
 
 type FeedbackSurveyLinkProps = Omit<
   ComponentProps<"a">,
