@@ -385,6 +385,9 @@ export async function runCheckInChecks(browser, { origin, sample }) {
     failSave = true;
     await length.fill("55");
     await length.press("Tab");
+    // Extra toolbar wrapping (for example, with larger text) must not move
+    // the next radio between pointer-down and pointer-up when focus changes.
+    const wrappedToolbar = await page.addStyleTag({ content: ".lesson-result-actions button { min-height: 110px; }" });
     await page
       .getByRole("button", { name: "Try saving settings again" })
       .waitFor();
@@ -430,6 +433,7 @@ export async function runCheckInChecks(browser, { origin, sample }) {
     }), true, "the mobile toolbar cannot cover the next check-in choice");
     await holdChoice.check();
     assert.equal(await holdChoice.isChecked(), true);
+    await wrappedToolbar.evaluate(style => style.remove());
     await checkIn
       .getByRole("button", { name: "Save choice and preview student page" })
       .press("Enter");
