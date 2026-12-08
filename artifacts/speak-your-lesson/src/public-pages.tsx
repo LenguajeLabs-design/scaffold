@@ -30,7 +30,7 @@ export function renderPublicPage(path: string): string {
             ? "Turn your lesson task and classroom observations into a reviewable support plan for multilingual learners, with content and language goals, sentence frames, and guidance for adjusting support."
             : "Describe a classroom moment to get a focused teacher move, useful vocabulary, and sentence frames to review and adapt for multilingual learners."}
         </p>
-        <p className="mt-4 text-sm text-muted-foreground">Teacher judgment guides every plan. Please leave out student names and private information.</p>
+        <p className="mt-4 text-sm text-muted-foreground">Teacher judgment guides every plan. We look for names and personal details, but please check. Submitted planning text goes to Scaffold’s API and OpenAI. Leave out confidential student information.</p>
         <noscript><p className="mt-4">Enable JavaScript to use the planning tools. <a href="/about/">Read about Scaffold and its methodology.</a></p></noscript>
       </main>,
     );

@@ -1310,7 +1310,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                               className="planner-control min-h-32 resize-y rounded-xl border-black/[0.10] bg-white text-sm leading-6 shadow-none"
                             />
                           </FormControl>
-                          <p className="text-xs leading-5 text-muted-foreground">Use this only for the relevant lesson text. Do not paste student records or identifiable student work.</p>
+                          <p className="text-xs leading-5 text-muted-foreground">Paste only relevant lesson text. Leave out student records and identifying work. Review personal-detail suggestions below before creating support.</p>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -1359,7 +1359,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                           </FormControl>
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                             <p id="classroom-need-privacy" className="text-xs leading-relaxed text-muted-foreground">
-                              Please do not include student names or private information.
+                              We look for names and personal details, but please check. Your submitted text goes to Scaffold’s API and OpenAI when you create support.
                             </p>
                             <FormMessage />
                           </div>
@@ -1470,7 +1470,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                         Continue your work
                       </CardTitle>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        Your recent plans are saved in this browser.
+                        Saved in this browser. Signed-in account plans and their check-ins/timings also sync across devices.
                       </p>
                     </div>
                     <span className="rounded-full bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">
@@ -1578,7 +1578,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                 <div>
                   <SheetTitle>Continue your work</SheetTitle>
                   <SheetDescription className="mt-1 leading-relaxed">
-                    Your recent plans are saved in this browser.
+                    Saved in this browser. Signed-in account plans and their check-ins/timings also sync across devices.
                   </SheetDescription>
                 </div>
               </div>
@@ -1741,7 +1741,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                   </span>
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Stored in this browser
+                  Stored in this browser; signed-in account copies also sync
                 </p>
               </div>
             </div>

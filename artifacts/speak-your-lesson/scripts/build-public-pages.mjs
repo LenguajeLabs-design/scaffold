@@ -50,6 +50,11 @@ try {
     await mkdir(directory, { recursive: true });
     await writeFile(path.join(directory, "index.html"), htmlFor(route));
   }
+  // Keep the standalone policy identical to the policy inside About.
+  const { PRIVACY_SECTIONS, PRIVACY_UPDATED } = await server.ssrLoadModule("/src/lib/privacy-policy.ts");
+  const policyTemplate = await readFile(path.join(project, "public/privacy.html"), "utf8");
+  const policyBody = `<main><h1>Scaffold Privacy Policy</h1><p class="updated">Last updated: ${escape(PRIVACY_UPDATED)}</p>${PRIVACY_SECTIONS.map(section => `<section><h2>${escape(section.title)}</h2>${section.paragraphs.map(paragraph => `<p>${escape(paragraph)}</p>`).join("")}</section>`).join("")}<p><a href="./">Return to Scaffold</a></p></main>`;
+  await writeFile(path.join(output, "privacy.html"), policyTemplate.replace(/<main>[\s\S]*?<\/main>/, policyBody));
   await writeFile(path.join(output, "404.html"), htmlFor("/404"));
   await writeFile(path.join(output, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`);
   await writeFile(path.join(output, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PUBLIC_PAGES.map((page) => `  <url><loc>${metadataForPath(page.path).canonical}</loc></url>`).join("\n")}\n</urlset>\n`);

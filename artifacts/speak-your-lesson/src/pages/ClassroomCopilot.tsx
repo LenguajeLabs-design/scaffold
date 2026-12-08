@@ -493,7 +493,7 @@ export default function ClassroomCopilot({
                       </FormControl>
                       <p className="text-xs text-muted-foreground mt-1">
                         Describe the teaching moment, not the student. Leave out
-                        names and identifying information.
+                        names and identifying information. We look for names and personal details, but please check. Submitted classroom notes go to Scaffold’s API and OpenAI; saved Copilot questions and responses stay in this browser.
                       </p>
                       <FormMessage />
                     </FormItem>
