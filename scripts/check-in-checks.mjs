@@ -342,6 +342,8 @@ export async function runCheckInChecks(browser, { origin, sample }) {
     await shared.goto(sharedUrl);
     await shared.getByRole("button", { name: /Save.*copy/i }).press("Enter");
     await shared.locator("#plan-check-in > summary").press("Enter");
+    await shared.locator("#plan-check-in[open] .lesson-check-in-saved")
+      .filter({ hasText: "Last planning choice: Hold" }).waitFor();
     assert.ok(
       (await shared.locator("#plan-check-in").innerText()).includes(
         "Last planning choice: Hold",
