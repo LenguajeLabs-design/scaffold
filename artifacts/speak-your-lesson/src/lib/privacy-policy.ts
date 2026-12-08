@@ -22,6 +22,6 @@ export const PRIVACY_SECTIONS = [
   ] },
   { title: "Feedback and questions", paragraphs: [
     "Feedback is voluntary and opens a separate Google Form. Scaffold records the survey-link click without appending your lesson or account information to the form URL. What you enter in the form is handled separately through Google Forms. Follow the form’s own collection and quotation-consent information; submitting feedback is not, by itself, permission to publish a quote. Do not include student details in feedback.",
-    "For privacy questions or a request concerning your account data, contact forozc1@gmail.com. This policy describes Scaffold’s application behavior; it does not promise a retention period or training policy on behalf of OpenAI, Google or the hosting providers.",
+    "For privacy questions or a request concerning your account data, contact hello@federicoorozco.co. This policy describes Scaffold’s application behavior; it does not promise a retention period or training policy on behalf of OpenAI, Google or the hosting providers.",
   ] },
 ] as const;

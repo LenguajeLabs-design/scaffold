@@ -14,7 +14,7 @@ Choose one:
 
 If you choose to be named, please tell me the name you want used. For an anonymous quote, share only the role and country you want shown. Please leave out student names, identifying work and private classroom details.
 
-You can change your choice by contacting forozc1@gmail.com. If you leave this question unanswered, I will not quote you. Earlier feedback does not count as permission to publish a quote.
+You can change your choice by contacting hello@federicoorozco.co. If you leave this question unanswered, I will not quote you. Earlier feedback does not count as permission to publish a quote.
 
 ## Message for past respondents
 

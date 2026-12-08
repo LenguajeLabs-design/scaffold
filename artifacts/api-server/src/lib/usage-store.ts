@@ -55,7 +55,7 @@ export async function reserve(actor: Actor, ipHash: string, key: string, fingerp
       throw new UsageLimit("cooldown", `Please wait ${wait} seconds before generating again.`, wait);
     }
     const { rows: [ip] } = await db.query("SELECT count(*)::int AS count FROM beta_generation_requests WHERE ip_hash = $1 AND started_at >= $2", [ipHash, clock.midnight]);
-    if (!actor.admin && ip.count >= beta.ipDailyLimit) throw new UsageLimit("ip_limit", "This shared network has reached today’s safety limit. Your personal allowance has not been used by this request. Please contact Federico at forozc1@gmail.com for help, or try again after midnight UTC.", Math.ceil((new Date(clock.midnight).getTime() + 86400000 - now) / 1000));
+    if (!actor.admin && ip.count >= beta.ipDailyLimit) throw new UsageLimit("ip_limit", "This shared network has reached today’s safety limit. Your personal allowance has not been used by this request. Please contact Federico at hello@federicoorozco.co for help, or try again after midnight UTC.", Math.ceil((new Date(clock.midnight).getTime() + 86400000 - now) / 1000));
     const { rows: [inFlight] } = await db.query("SELECT count(*)::int AS count FROM beta_generation_requests WHERE finished_at IS NULL AND started_at > now() - $1 * interval '1 second'", [LEASE_SECONDS]);
     if (inFlight.count >= beta.concurrency) throw new UsageLimit("capacity", "Scaffold is helping other teachers. Please try again in 15 seconds. This request has not used your personal allowance.", 15, 503);
     const buckets = [`day:${clock.day}`, "lifetime"];
@@ -68,7 +68,7 @@ export async function reserve(actor: Actor, ipHash: string, key: string, fingerp
         throw new UsageLimit(index === 0 ? "global_daily_ceiling" : "global_lifetime_ceiling",
           index === 0
             ? "Scaffold has reached today’s service budget. This is a service-wide limit; your personal allowance has not been used by this request. Try again after midnight UTC."
-            : "Scaffold’s service budget needs to be renewed. Your personal allowance has not been used by this request. Please contact Federico at forozc1@gmail.com.",
+            : "Scaffold’s service budget needs to be renewed. Your personal allowance has not been used by this request. Please contact Federico at hello@federicoorozco.co.",
           index === 0 ? Math.ceil((new Date(clock.midnight).getTime() + 86400000 - now) / 1000) : 3600, 503);
       }
       await db.query("UPDATE beta_usage_totals SET calls = calls + 1, tokens = tokens + $2 WHERE bucket = $1", [bucket, tokens]);

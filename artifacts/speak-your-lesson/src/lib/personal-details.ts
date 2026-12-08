@@ -6,9 +6,29 @@ export interface PersonalDetail {
   end: number;
 }
 
-const nonNames = new Set(["The", "This", "That", "They", "Their", "Students", "Student", "Learners", "Grade", "Reading", "Writing", "Speaking", "English", "Read", "Explain", "Use", "Can", "Needs", "ID", "Id", "Number"]);
+const nonNames = new Set([
+  "The", "This", "That", "They", "Their", "Students", "Student", "Learners",
+  "Grade", "Reading", "Writing", "Speaking", "English", "Read", "Explain",
+  "Use", "Can", "Needs", "ID", "Id", "Number",
+  "A", "An", "I", "We", "You", "He", "She", "It", "These", "Those",
+  "My", "Our", "His", "Her", "Both", "All", "Some", "Most", "Many",
+  "Several", "One", "Two", "Three", "First", "Next", "Then", "Today",
+  "Tomorrow", "Yesterday", "Everyone", "Someone", "Children", "Child",
+  "Pupils", "Pupil", "Learner", "Teacher", "Teachers", "Class", "Group",
+  "Groups", "Pairs", "Partner", "Partners", "Lesson", "Lessons", "Task",
+  "Tasks", "Text", "Texts", "Frame", "Frames", "Sentence", "Sentences",
+  "Word", "Words", "Worksheet", "Worksheets", "Activity", "Activities",
+  "Objective", "Objectives", "Assessment", "Feedback", "Instruction",
+  "Model", "Modeling", "Modelling", "Learning", "Listening", "Language",
+  "Literacy", "Vocabulary", "Grammar", "Comprehension", "Evidence",
+  "Support", "Science", "Math", "Mathematics",
+  "Arabic", "Spanish", "Mandarin", "Chinese", "Cantonese", "Korean",
+  "Japanese", "Vietnamese", "Hindi", "Urdu", "Bengali", "French",
+  "Portuguese", "Russian", "Turkish", "Tagalog", "Thai", "Indonesian",
+  "Malay", "Swahili", "German", "Italian", "Persian", "Farsi",
+].map(word => word.toLowerCase()));
 
-export function findPersonalDetails(text: string): PersonalDetail[] {
+export function findPersonalDetails(text: string, { personPhrasing = false }: { personPhrasing?: boolean } = {}): PersonalDetail[] {
   const found: PersonalDetail[] = [];
   const add = (value: string, start: number, kind: PersonalDetail["kind"]) => {
     if (!found.some(item => start < item.end && start + value.length > item.start))
@@ -33,8 +53,26 @@ export function findPersonalDetails(text: string): PersonalDetail[] {
     const value = match[1];
     // Context is deliberately narrow: capitalized book characters, authors and
     // titles alone do not imply a student's identity.
-    if (value.split(/[ -]/).some(part => nonNames.has(part))) continue;
+    if (value.split(/[ -]/).some(part => nonNames.has(part.toLowerCase()))) continue;
     add(value, match.index! + match[0].indexOf(value), "possible name");
+  }
+  // Only teacher observations opt into these broader heuristics. Pasted
+  // lessons keep the narrow checks above because character names are normal.
+  if (personPhrasing) {
+    const word = String.raw`\p{Lu}[\p{L}\p{M}'’-]{0,30}`;
+    const verbs = String.raw`can(?:['’]t)?|cannot|needs?|struggles?|wrote|said|is|was|uses?|has|have|had|could|does|did|reads?|writes?|explains?|says?|retells?|understands?|knows?|wants?|helps?|works?`;
+    const sentenceSubject = new RegExp(String.raw`(?:^|[.!?\r\n])[ \t“‘"'(]*(${word})(?=[ \t]+(?:${verbs})\b)`, "gu");
+    for (const match of text.matchAll(sentenceSubject)) {
+      if (!nonNames.has(match[1].toLowerCase()))
+        add(match[1], match.index! + match[0].lastIndexOf(match[1]), "possible name");
+    }
+    const list = new RegExp(String.raw`(?<![\p{L}\p{M}'’-])${word}(?:[ \t]*,[ \t]*${word})*(?:[ \t]*,)?[ \t]+and[ \t]+${word}(?![\p{L}\p{M}'’-])`, "gu");
+    for (const match of text.matchAll(list)) {
+      for (const item of match[0].matchAll(new RegExp(word, "gu"))) {
+        if (!nonNames.has(item[0].toLowerCase()))
+          add(item[0], match.index! + item.index!, "possible name");
+      }
+    }
   }
   return found.sort((a, b) => a.start - b.start);
 }

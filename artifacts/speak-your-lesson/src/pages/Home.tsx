@@ -1382,9 +1382,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                     </fieldset>
 
                     <PersonalDetailsReview fields={[
-                      { id: "notes", label: "Classroom notes", value: notesValue },
+                      { id: "notes", label: "Classroom notes", value: notesValue, personPhrasing: true },
                       { id: "sourceMaterial", label: "Pasted lesson", value: sourceMaterialValue },
-                      ...(["speaking", "reading", "writing"] as const).map(mode => ({ id: `learnerContext.${mode}`, label: mode[0].toUpperCase() + mode.slice(1), value: learnerContextValue?.[mode] ?? "" })),
+                      ...(["speaking", "reading", "writing"] as const).map(mode => ({ id: `learnerContext.${mode}`, label: mode[0].toUpperCase() + mode.slice(1), value: learnerContextValue?.[mode] ?? "", personPhrasing: true })),
                     ]} onChange={(id, value) => {
                       if (id === "notes" && form.getValues("topic") === topicFromBrief(notesValue)) form.setValue("topic", topicFromBrief(value));
                       form.setValue(id as "notes" | "sourceMaterial" | `learnerContext.${"speaking" | "reading" | "writing"}`, value, { shouldDirty: true, shouldValidate: true });

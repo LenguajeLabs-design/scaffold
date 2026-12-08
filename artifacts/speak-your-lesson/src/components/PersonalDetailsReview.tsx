@@ -3,14 +3,14 @@ import { Check } from "lucide-react";
 import { Button } from "./ui/button";
 import { findPersonalDetails, removePersonalDetail } from "@/lib/personal-details";
 
-export interface ReviewField { id: string; label: string; value: string }
+export interface ReviewField { id: string; label: string; value: string; personPhrasing?: boolean }
 
 export function PersonalDetailsReview({ fields, onChange }: {
   fields: ReviewField[];
   onChange: (id: string, value: string) => void;
 }) {
   const [kept, setKept] = useState<Set<string>>(() => new Set());
-  const findings = fields.flatMap(field => findPersonalDetails(field.value).map(detail => ({
+  const findings = fields.flatMap(field => findPersonalDetails(field.value, { personPhrasing: field.personPhrasing }).map(detail => ({
     field, detail, key: JSON.stringify([field.id, field.value, detail.start]),
   })));
   if (!findings.length) return null;

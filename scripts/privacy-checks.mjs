@@ -78,6 +78,26 @@ export async function runPrivacyChecks(browser, { origin, sample }) {
     await mkdir("test-results/privacy", { recursive: true });
     const formPage = await contextFor();
     await formPage.goto(origin + "/planner/");
+    // Fictional names: broaden observations only, never pasted story text.
+    for (const [testId, label] of [
+      ["input-notes", "Classroom notes"],
+      ["input-learner-speaking", "Speaking"],
+      ["input-learner-reading", "Reading"],
+      ["input-learner-writing", "Writing"],
+    ]) {
+      const field = formPage.getByTestId(testId);
+      await field.fill("Ahmed can retell but stops when writing");
+      await formPage.getByRole("button", { name: `Remove Ahmed from ${label}`, exact: true }).waitFor();
+      await field.fill("Maria and Li need the frame");
+      for (const name of ["Maria", "Li"]) await formPage.getByRole("button", { name: `Remove ${name} from ${label}`, exact: true }).waitFor();
+      await field.fill("Students can explain");
+      assert.equal(await formPage.getByTestId("personal-details-review").count(), 0);
+      await field.fill("Speaks Arabic and English at home");
+      assert.equal(await formPage.getByTestId("personal-details-review").count(), 0, `${label}: language names are not personal-name suggestions`);
+      await field.fill("");
+    }
+    await formPage.getByTestId("input-source-material").fill("Cinderello helps his brothers. Ahmed can retell. Maria and Li need the frame.");
+    assert.equal(await formPage.getByTestId("personal-details-review").count(), 0, "pasted lesson characters never use the broader observation heuristics");
     await formPage.getByTestId("input-notes").fill("Student Mira can find evidence but needs help explaining it.");
     await formPage.getByTestId("input-learner-speaking").fill("Pupil Niko can rehearse with a partner.");
     await formPage.getByTestId("input-learner-reading").fill("Contact fictional@example.com about the reading task.");
