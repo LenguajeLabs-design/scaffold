@@ -83,7 +83,7 @@ const router = await load(
         }));
         b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({
           contents:
-            "export const Router=()=>({get(){},post(path,handle){this.handle=handle}});",
+            "export const Router=()=>({get(){},delete(){},post(path,handle){this.handle=handle}});",
         }));
         b.onLoad({ filter: /[/\\]lib[/\\]auth\.ts$/ }, () => ({
           contents:
@@ -94,7 +94,7 @@ const router = await load(
         }));
         b.onLoad({ filter: /[/\\]lib[/\\]account-store\.ts$/ }, () => ({
           contents:
-            'export const upsertAccount=async()=>({email:"teacher@example.com"});export const listAccountLessons=async()=>[];export const saveAccountLesson=async(_actor,input)=>{globalThis.__settingsSaved=input;return input;};',
+            'export const deleteAccountLessons=async()=>{};export const upsertAccount=async()=>({email:"teacher@example.com"});export const listAccountLessons=async()=>[];export const saveAccountLesson=async(_actor,input)=>{globalThis.__settingsSaved=input;return input;};',
         }));
       },
     },

@@ -1,4 +1,5 @@
 import { LessonCheckIn } from "@/components/LessonCheckIn";
+import { PersonalDetailsReview } from "@/components/PersonalDetailsReview";
 import { settingsForPlan, timingForPlan, readPlanSettings, type PlanSettings, type PlanCheckIn, type SupportChoice } from "@/lib/plan-settings";
 import { createFirstPrintTimer } from "@/lib/first-print-timing";
 import { finishLessonXrayEdits, formatLessonXrayForCopy } from "@/lib/lesson-xray";
@@ -291,7 +292,7 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
 
 export default function Home({ accessCode, isDemo }: HomeProps) {
   const firstPrint = useRef(createFirstPrintTimer());
-  const { lessons, save, update, duplicate, remove, mergeRemote } =
+  const { lessons, save, update, duplicate, remove, removeAll, mergeRemote } =
     useSavedLessons();
   const {
     account,
@@ -299,6 +300,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     signIn,
     saveLesson: saveAccountLesson,
     error: accountError,
+    deleteLessons: deleteAccountLessons,
   } = useAccountSession();
   const rememberedPlan = lessons[0];
   const [rememberedContextDecision, setRememberedContextDecision] = useState<
@@ -399,6 +401,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const notesLength = notesValue.length;
   const sourceMaterialValue = form.watch("sourceMaterial") ?? "";
   const sourceMaterialLength = sourceMaterialValue.length;
+  const learnerContextValue = form.watch("learnerContext");
 
   const {
     mutate: generateLessonPlan,
@@ -422,6 +425,10 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const [deletingLesson, setDeletingLesson] = useState<SavedLesson | null>(
     null,
   );
+  const [deletingAll, setDeletingAll] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deletedPlanIds = useRef(new Set<string>());
   const [isSharedPlan, setIsSharedPlan] = useState(false);
   const [shareError, setShareError] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
@@ -496,8 +503,16 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (accountLessons.length > 0) mergeRemote(accountLessons as SavedLesson[], savedId);
-  }, [accountLessons, mergeRemote, savedId]);
+    if (account) mergeRemote(accountLessons.filter(item => !deletedPlanIds.current.has(item.id)) as SavedLesson[], savedId, account.id);
+  }, [account, accountLessons, mergeRemote, savedId]);
+
+  useEffect(() => {
+    if (savedId && account?.id && !lessons.some(item => item.id === savedId)) {
+      setDisplayed(null);
+      setSavedId(null);
+      setIsEditing(false);
+    }
+  }, [lessons, savedId, account?.id]);
 
   useEffect(() => {
     const encoded = new URL(window.location.href).searchParams.get("share");
@@ -642,14 +657,23 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     setCaptureError(null);
     setCaptureNotice(null);
     try {
-      await signIn(credential);
+      const signedIn = await signIn(credential);
+      if (deletedPlanIds.current.has(accountLesson.id)) return;
+      const local = lessons.find(item => item.id === accountLesson.id);
+      if (local?.accountOwner && local.accountOwner === signedIn.id && !signedIn.lessonIds.includes(accountLesson.id)) {
+        remove(accountLesson.id);
+        setDisplayed(null);
+        setSavedId(null);
+        setCaptureNotice("This plan was deleted from your account on another device.");
+        return;
+      }
       const latest = currentPlan.current;
       const snapshot = latest && displayedId.current === accountLesson.id ? { ...accountLesson, lesson: latest.lesson, planSettings: settingsForPlan(latest) } : accountLesson;
       const revision = settingsRevisions.current.get(accountLesson.id) ?? 0;
       const saved = await saveAccountLesson({ lesson: snapshot, marketingOptIn: captureMarketing });
       if ((settingsRevisions.current.get(accountLesson.id) ?? 0) === revision) {
         const planSettings = readPlanSettings(saved.planSettings, snapshot.lesson);
-        update(accountLesson.id, { settingsPending: false, lessonTiming: undefined, planSettings });
+        update(accountLesson.id, { settingsPending: false, lessonTiming: undefined, planSettings, accountOwner: signedIn.id });
         setDisplayed(current => current && displayedId.current === accountLesson.id ? { ...current, planSettings, lessonTiming: undefined } : current);
       }
       setCaptureNotice(
@@ -818,23 +842,25 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }
 
   function syncPlanSettings(id: string, snapshot: DisplayedLesson, patch: PlanSettings, revision: number) {
+    if (deletedPlanIds.current.has(id)) return;
     if (!account) { setSettingsStatus({ id, state: "local" }); return; }
     setSettingsStatus({ id, state: "saving" });
     const previous = settingsQueues.current.get(id) ?? Promise.resolve();
     const pending = previous.catch(() => {}).then(async () => {
+      if (deletedPlanIds.current.has(id)) return;
       try {
         const saved = await saveAccountLesson({ lesson: {
           id, savedAt: new Date().toISOString(), title: snapshot.lesson.title,
           gradeLevel: snapshot.gradeLevel, languageSupportLevel: snapshot.languageSupportLevel,
           topic: snapshot.topic, unitProfile: snapshot.unitProfile, lesson: snapshot.lesson, planSettings: patch,
         } });
-        if (settingsRevisions.current.get(id) !== revision) return;
+        if (deletedPlanIds.current.has(id) || settingsRevisions.current.get(id) !== revision) return;
         const planSettings = readPlanSettings(saved.planSettings, snapshot.lesson);
         update(id, { planSettings, lessonTiming: undefined, settingsPending: false });
         setDisplayed(current => current && displayedId.current === id ? { ...current, planSettings, lessonTiming: undefined } : current);
         setSettingsStatus({ id, state: "saved" });
       } catch {
-        if (settingsRevisions.current.get(id) === revision) setSettingsStatus({ id, state: "error" });
+        if (!deletedPlanIds.current.has(id) && settingsRevisions.current.get(id) === revision) setSettingsStatus({ id, state: "error" });
       }
     });
     settingsQueues.current.set(id, pending);
@@ -1010,6 +1036,40 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     }, 350);
   }
 
+  async function confirmDelete() {
+    if (isDeleting || (!deletingLesson && !deletingAll)) return;
+    const ids = deletingAll ? lessons.map(item => item.id) : [deletingLesson!.id];
+    ids.forEach(id => deletedPlanIds.current.add(id));
+    setIsDeleting(true);
+    setDeleteError(null);
+    let accountDeleted = false;
+    try {
+      if (account) { await deleteAccountLessons(deletingAll ? undefined : deletingLesson!.id, ids); accountDeleted = true; }
+      if (deletingAll) removeAll(); else remove(deletingLesson!.id);
+      if (deletingAll || (savedId && ids.includes(savedId))) {
+        firstPrint.current.cancel();
+        setDisplayed(null);
+        currentPlan.current = null;
+        setSavedId(null);
+        displayedId.current = null;
+        setIsEditing(false);
+        setPrintRequest(null);
+        setSettingsStatus(null);
+        setShareUrl(null);
+        setCaptureNotice(null);
+        clearSharedPlanFromUrl(true);
+      }
+      setDeletingLesson(null);
+      setDeletingAll(false);
+      setPlanningNotice("Saved plans deleted, including their check-ins and lesson timings.");
+    } catch (caught) {
+      if (!accountDeleted) ids.forEach(id => deletedPlanIds.current.delete(id));
+      setDeleteError(accountDeleted ? "Deleted from your account, but this browser could not be cleared. Allow browser storage and try again." : caught instanceof Error ? caught.message : "The plans could not be deleted. Please try again.");
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   function formatDate(iso: string) {
     return new Date(iso).toLocaleDateString(undefined, {
       month: "short",
@@ -1068,6 +1128,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
             </div>
           )}
           <div className="mb-5 flex justify-end">
+            {lessons.length > 0 && <Button type="button" variant="ghost" onClick={() => { setDeleteError(null); setDeletingAll(true); }}>Delete all saved plans</Button>}
             {lessons.length > 0 && (
               <Button
                 type="button"
@@ -1319,6 +1380,15 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                         </FormItem>} />)}
                       </div>
                     </fieldset>
+
+                    <PersonalDetailsReview fields={[
+                      { id: "notes", label: "Classroom notes", value: notesValue },
+                      { id: "sourceMaterial", label: "Pasted lesson", value: sourceMaterialValue },
+                      ...(["speaking", "reading", "writing"] as const).map(mode => ({ id: `learnerContext.${mode}`, label: mode[0].toUpperCase() + mode.slice(1), value: learnerContextValue?.[mode] ?? "" })),
+                    ]} onChange={(id, value) => {
+                      if (id === "notes" && form.getValues("topic") === topicFromBrief(notesValue)) form.setValue("topic", topicFromBrief(value));
+                      form.setValue(id as "notes" | "sourceMaterial" | `learnerContext.${"speaking" | "reading" | "writing"}`, value, { shouldDirty: true, shouldValidate: true });
+                    }} />
 
                     <details className="planner-options group rounded-xl border">
                       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
@@ -1759,7 +1829,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="min-h-10 rounded-lg text-destructive focus:bg-destructive/10 focus:text-destructive"
-                          onSelect={() => setDeletingLesson(entry)}
+                          onSelect={() => { setDeleteError(null); setDeletingLesson(entry); }}
                         >
                           <Trash2 className="h-4 w-4" />
                           Delete
@@ -1876,35 +1946,29 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         </Dialog>
 
         <AlertDialog
-          open={Boolean(deletingLesson)}
+          open={Boolean(deletingLesson) || deletingAll}
           onOpenChange={(open) => {
-            if (!open) setDeletingLesson(null);
+            if (!open && !isDeleting) { setDeletingLesson(null); setDeletingAll(false); setDeleteError(null); }
           }}
         >
           <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl border-border/80 bg-card sm:max-w-md">
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete this lesson?</AlertDialogTitle>
+              <AlertDialogTitle>{deletingAll ? "Delete all saved plans?" : "Delete this lesson?"}</AlertDialogTitle>
               <AlertDialogDescription>
-                “{deletingLesson?.lesson.title}” will be removed from this
-                browser. This can’t be undone.
+                {deletingAll ? `All ${lessons.length} plans in this browser${account ? " and all plans saved to your signed-in account" : ""}` : `“${deletingLesson?.lesson.title}”`}
+                {deletingAll ? " will be deleted" : ` will be removed from this browser${account ? " and your signed-in account" : ""}`}, including check-ins and lesson timings. This can’t be undone. Shared links and copies already kept elsewhere will still work.
               </AlertDialogDescription>
+              {deletingAll && <ul aria-label="Plans to delete" className="max-h-40 overflow-y-auto text-sm">{lessons.map(item => <li key={item.id}>{item.title}</li>)}</ul>}
+              {deleteError && <p role="alert" className="text-sm text-destructive">{deleteError}</p>}
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep lesson</AlertDialogCancel>
+              <AlertDialogCancel disabled={isDeleting}>{deletingAll ? "Keep plans" : "Keep lesson"}</AlertDialogCancel>
               <AlertDialogAction
                 className="border-destructive bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                onClick={() => {
-                  if (!deletingLesson) return;
-                  if (savedId === deletingLesson.id) {
-                    setDisplayed(null);
-                    setSavedId(null);
-                    setIsEditing(false);
-                  }
-                  remove(deletingLesson.id);
-                  setDeletingLesson(null);
-                }}
+                disabled={isDeleting}
+                onClick={(event) => { event.preventDefault(); void confirmDelete(); }}
               >
-                Delete lesson
+                {isDeleting ? "Deleting…" : deletingAll ? "Delete all plans" : "Delete lesson"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

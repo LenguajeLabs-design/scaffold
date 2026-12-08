@@ -179,6 +179,14 @@ export async function saveAccountLesson(
   return savedPlanSettings(lesson);
 }
 
+/** Ownership is always taken from the verified session, never the request. */
+export async function deleteAccountLessons(actor: Actor, id?: string): Promise<void> {
+  await pool.query(
+    `DELETE FROM scaffold_saved_lessons WHERE account_id = $1${id === undefined ? "" : " AND client_id = $2"}`,
+    id === undefined ? [actor.id] : [actor.id, id],
+  );
+}
+
 export async function listAdminAccounts(): Promise<{
   summary: AdminAccountsSummary;
   accounts: AdminAccountSummary[];

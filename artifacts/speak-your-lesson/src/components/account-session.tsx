@@ -17,6 +17,7 @@ export interface AccountLesson {
 }
 
 interface AccountProfile {
+  id?: string;
   email: string;
   marketingOptIn: boolean;
 }
@@ -26,12 +27,13 @@ interface AccountSessionValue {
   lessons: AccountLesson[];
   isLoading: boolean;
   error: string | null;
-  signIn: (credential: string) => Promise<AccountProfile>;
+  signIn: (credential: string) => Promise<AccountProfile & { lessonIds: string[] }>;
   saveLesson: (input: {
     lesson: AccountLesson;
     marketingOptIn?: boolean;
   }) => Promise<AccountLesson>;
   signOut: () => void;
+  deleteLessons: (id?: string, localIds?: string[]) => Promise<void>;
 }
 
 const AccountSessionContext = createContext<AccountSessionValue | null>(null);
@@ -62,8 +64,10 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const saveQueues = useRef(new Map<string, Promise<unknown>>());
+  const deletedIds = useRef(new Set<string>());
+  const deletionQueue = useRef<Promise<unknown>>(Promise.resolve());
 
-  const loadAccount = useCallback(async (token: string): Promise<AccountProfile> => {
+  const loadAccount = useCallback(async (token: string): Promise<AccountProfile & { lessonIds: string[] }> => {
     setIsLoading(true);
     setError(null);
     try {
@@ -74,9 +78,10 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
       const body = await parseResponse(response);
       const nextAccount = body.account as AccountProfile;
       const nextLessons = Array.isArray(body.lessons) ? (body.lessons as AccountLesson[]) : [];
+      if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
       setAccount(nextAccount);
-      setLessons(nextLessons);
-      return nextAccount;
+      setLessons(nextLessons.filter(item => !deletedIds.current.has(item.id)));
+      return { ...nextAccount, lessonIds: nextLessons.map(item => item.id) };
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Your account could not be reached. Please try again.";
       setError(message);
@@ -97,11 +102,14 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
   }) => {
     const token = getCredential();
     if (!token) throw new Error("Sign in with Google before saving this lesson.");
+    if (deletedIds.current.has(lesson.id)) throw new Error("This plan was deleted. Create a new plan to save again.");
     setIsLoading(true);
     setError(null);
     try {
-      const previous = saveQueues.current.get(lesson.id) ?? Promise.resolve();
+      const previous = Promise.allSettled([saveQueues.current.get(lesson.id) ?? Promise.resolve(), deletionQueue.current]);
       const pending = previous.catch(() => {}).then(async () => {
+        if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
+        if (deletedIds.current.has(lesson.id)) throw new Error("This plan was deleted.");
         const response = await fetch(resolveApiUrl("/api/account/lessons"), {
           method: "POST",
           headers: {
@@ -117,9 +125,10 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
       });
       saveQueues.current.set(lesson.id, pending);
       const body = await pending;
+      if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
       const saved = body.lesson as AccountLesson;
       setAccount(body.account as AccountProfile);
-      setLessons((previous) => [saved, ...previous.filter((item) => item.id !== saved.id)]);
+      if (!deletedIds.current.has(saved.id)) setLessons((previous) => [saved, ...previous.filter((item) => item.id !== saved.id)]);
       return saved;
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Your lesson could not be saved. Please try again.";
@@ -130,10 +139,38 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
     }
   }, []);
 
+  const deleteLessons = useCallback(async (id?: string, localIds: string[] = []) => {
+    const token = getCredential();
+    if (!token) throw new Error("Sign in again before deleting account plans.");
+    const ids = id ? [id] : [...new Set([...localIds, ...lessons.map(item => item.id), ...saveQueues.current.keys()])];
+    const newlyDeleted = ids.filter(item => !deletedIds.current.has(item));
+    ids.forEach(item => deletedIds.current.add(item));
+    // Snapshot existing queues before installing this deletion. Later saves
+    // wait for deletion, and old saves for these IDs cannot recreate a row.
+    const previous = Promise.allSettled([deletionQueue.current, ...saveQueues.current.values()]);
+    const pending = previous.then(async () => {
+      if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
+      const response = await fetch(resolveApiUrl(`/api/account/lessons${id ? `/${encodeURIComponent(id)}` : ""}`), {
+        method: "DELETE", headers: accountHeaders(token), signal: AbortSignal.timeout(30_000),
+      });
+      if (!response.ok) await parseResponse(response);
+      if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
+      setLessons(current => id ? current.filter(item => item.id !== id) : []);
+    });
+    deletionQueue.current = pending.catch(() => {});
+    try {
+      await pending;
+    } catch (caught) {
+      newlyDeleted.forEach(item => deletedIds.current.delete(item));
+      throw caught;
+    }
+  }, [lessons]);
+
   const signOut = useCallback(() => {
     clearCredential();
     setAccount(null);
     setLessons([]);
+    deletedIds.current.clear();
     setError(null);
   }, []);
 
@@ -159,8 +196,8 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
   }, [loadAccount]);
 
   const value = useMemo(
-    () => ({ account, lessons, isLoading, error, signIn, saveLesson, signOut }),
-    [account, lessons, isLoading, error, signIn, saveLesson, signOut],
+    () => ({ account, lessons, isLoading, error, signIn, saveLesson, signOut, deleteLessons }),
+    [account, lessons, isLoading, error, signIn, saveLesson, signOut, deleteLessons],
   );
 
   return <AccountSessionContext.Provider value={value}>{children}</AccountSessionContext.Provider>;

@@ -5,6 +5,7 @@ import {
   listAccountLessons,
   saveAccountLesson,
   upsertAccount,
+  deleteAccountLessons,
 } from "../lib/account-store";
 import { logUsage } from "../lib/usage-logger";
 import { parsePlanSettings } from "../lib/plan-settings";
@@ -76,6 +77,7 @@ router.get("/account/lessons", async (req, res) => {
     res.set("Cache-Control", "no-store");
     res.json({
       account: {
+        id: account.id,
         email: account.email,
         marketingOptIn: account.marketingOptIn,
       },
@@ -102,6 +104,7 @@ router.post("/account/lessons", async (req, res) => {
     res.set("Cache-Control", "no-store");
     res.json({
       account: {
+        id: account.id,
         email: account.email,
         marketingOptIn: account.marketingOptIn,
       },
@@ -112,5 +115,23 @@ router.post("/account/lessons", async (req, res) => {
     sendAccountError(res, error);
   }
 });
+
+for (const path of ["/account/lessons", "/account/lessons/:id"]) {
+  router.delete(path, async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+      const actor = await authenticate(req, { requireAccount: true });
+      const id = req.params.id;
+      if (id !== undefined && (typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))) {
+        res.status(400).json({ error: "That plan could not be deleted. Refresh and try again." });
+        return;
+      }
+      await deleteAccountLessons(actor, id);
+      res.status(204).end();
+    } catch (error) {
+      sendAccountError(res, error);
+    }
+  });
+}
 
 export default router;

@@ -25,6 +25,7 @@ export interface SavedLesson {
   lessonTiming?: LessonTiming;
   planSettings?: PlanSettings;
   settingsPending?: boolean; // Browser-only retry state; never sent or shared.
+  accountOwner?: string; // Hashed account ID; browser-only reconciliation metadata.
   lesson: LessonPlan;
 }
 
@@ -48,15 +49,17 @@ function writeToStorage(lessons: SavedLesson[]): void {
 export function useSavedLessons() {
   const [lessons, setLessons] = useState<SavedLesson[]>(readFromStorage);
 
-  const mergeRemote = useCallback((remoteLessons: SavedLesson[], openId?: string | null): void => {
+  const mergeRemote = useCallback((remoteLessons: SavedLesson[], openId?: string | null, accountOwner?: string): void => {
     setLessons((previous) => {
-      const merged = new Map(previous.map((lesson) => [lesson.id, lesson]));
+      const remoteIds = new Set(remoteLessons.map(lesson => lesson.id));
+      const merged = new Map(previous.filter(lesson => !accountOwner || lesson.accountOwner !== accountOwner || remoteIds.has(lesson.id)).map((lesson) => [lesson.id, lesson]));
       for (const lesson of remoteLessons) {
         const local = merged.get(lesson.id);
         const pending = local?.settingsPending === true;
         const keepContent = local && (pending || lesson.id === openId);
         merged.set(lesson.id, {
           ...lesson,
+          accountOwner,
           ...(keepContent ? { lesson: local.lesson, title: local.title, topic: local.topic, planningDiagnosis: local.planningDiagnosis } : {}),
           planSettings: pending ? local.planSettings : lesson.planSettings === undefined ? undefined : readPlanSettings(lesson.planSettings, lesson.lesson),
           lessonTiming: pending ? local.lessonTiming : lesson.planSettings === undefined ? local?.lessonTiming : undefined,
@@ -108,11 +111,18 @@ export function useSavedLessons() {
   );
 
   const remove = useCallback((id: string): void => {
+    // Deletion must report storage failures rather than promising removal.
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(readFromStorage().filter(item => item.id !== id)));
     setLessons((prev) => {
       const next = prev.filter((l) => l.id !== id);
       writeToStorage(next);
       return next;
     });
+  }, []);
+
+  const removeAll = useCallback((): void => {
+    localStorage.setItem(STORAGE_KEY, "[]");
+    setLessons([]);
   }, []);
 
   const update = useCallback(
@@ -121,7 +131,7 @@ export function useSavedLessons() {
       changes: Partial<
         Pick<
           SavedLesson,
-          "title" | "topic" | "planningDiagnosis" | "lesson" | "lessonTiming" | "planSettings" | "settingsPending"
+          "title" | "topic" | "planningDiagnosis" | "lesson" | "lessonTiming" | "planSettings" | "settingsPending" | "accountOwner"
         >
       >,
     ): void => {
@@ -140,6 +150,7 @@ export function useSavedLessons() {
     const title = `${entry.lesson.title} — Copy`;
     const copy: SavedLesson = {
       ...entry,
+      accountOwner: undefined,
       id: crypto.randomUUID(),
       savedAt: new Date().toISOString(),
       title,
@@ -153,5 +164,5 @@ export function useSavedLessons() {
     return copy;
   }, []);
 
-  return { lessons, save, update, duplicate, remove, mergeRemote };
+  return { lessons, save, update, duplicate, remove, removeAll, mergeRemote };
 }
