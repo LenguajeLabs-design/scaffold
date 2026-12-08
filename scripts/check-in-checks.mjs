@@ -417,7 +417,19 @@ export async function runCheckInChecks(browser, { origin, sample }) {
         exact: true,
       })
       .check();
-    await checkIn.getByRole("radio", { name: "Hold", exact: true }).check();
+    const holdChoice = checkIn.getByRole("radio", { name: "Hold", exact: true });
+    // Put the next pointer target in the mobile toolbar's docking area while
+    // focus remains on the previous observation. It must stay clickable.
+    await holdChoice.evaluate(async (node) => {
+      window.scrollBy(0, node.getBoundingClientRect().top - (innerHeight - 40));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    assert.equal(await holdChoice.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === node;
+    }), true, "the mobile toolbar cannot cover the next check-in choice");
+    await holdChoice.check();
+    assert.equal(await holdChoice.isChecked(), true);
     await checkIn
       .getByRole("button", { name: "Save choice and preview student page" })
       .press("Enter");

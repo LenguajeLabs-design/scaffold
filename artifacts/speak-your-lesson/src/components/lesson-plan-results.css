@@ -377,6 +377,13 @@
   .lesson-result-actions[data-docked="true"] button {
     border-radius: 8px;
   }
+  /* Keep the whole check-in clear while moving between its controls. Focus
+     measurements alone can let the toolbar appear over the next click. */
+  .lesson-results:has(.lesson-check-in:focus-within)
+    .lesson-result-actions[data-docked="true"] {
+    visibility: hidden;
+    pointer-events: none;
+  }
   .lesson-results {
     padding-bottom: 5rem;
   }
