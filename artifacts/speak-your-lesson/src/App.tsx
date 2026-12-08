@@ -317,6 +317,9 @@ function Footer() {
           <FeedbackSurveyLink surface="footer">
             Help us improve Scaffold
           </FeedbackSurveyLink>
+          <a href="mailto:hello@federicoorozco.co" className="break-all">
+            hello@federicoorozco.co
+          </a>
         </nav>
         <span>Version 2.1 · Made for educators, with care.</span>
       </div>
