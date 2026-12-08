@@ -7,6 +7,7 @@ import {
   upsertAccount,
 } from "../lib/account-store";
 import { logUsage } from "../lib/usage-logger";
+import { parsePlanSettings } from "../lib/plan-settings";
 
 const router: IRouter = Router();
 
@@ -27,6 +28,12 @@ function parseSavedLessonBody(body: unknown) {
   const topic = textField(record.topic, 200);
   const unitProfile = textField(record.unitProfile, 200, false) || undefined;
   const lesson = GenerateLessonPlanResponse.safeParse(record.lesson);
+  let planSettings;
+  try {
+    planSettings = parsePlanSettings(record.planSettings);
+  } catch {
+    return null;
+  }
   if (
     !id ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
@@ -48,6 +55,7 @@ function parseSavedLessonBody(body: unknown) {
     unitProfile,
     lesson: lesson.data,
     marketingOptIn: record.marketingOptIn === true,
+    planSettings,
   };
 }
 

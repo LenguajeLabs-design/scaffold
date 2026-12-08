@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { runAccessibilityChecks } from "./accessibility-checks.mjs";
 import { runLessonXrayChecks } from "./lesson-xray-checks.mjs";
+import { runCheckInChecks } from "./check-in-checks.mjs";
 
 const workspace = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(workspace, "artifacts/speak-your-lesson/dist/public");
@@ -437,6 +438,7 @@ try {
   assert.deepEqual(errors, [], "no runtime page errors");
   await runAccessibilityChecks(browser, { origin, output: screenshots, sample: DEMO_LESSON_PLAN });
   await runLessonXrayChecks(browser, { origin, sample: DEMO_LESSON_PLAN });
+  await runCheckInChecks(browser, { origin, sample: DEMO_LESSON_PLAN });
   console.log("Passed: public route status/metadata, saved-plan settings, draft recovery, complete objectives, request snapshots, evidence guidance, print, mobile, enlarged text, legacy shared links, public About, and homepage promises. No live API calls.");
 } catch (error) {
   const page = browser?.contexts()[0]?.pages()[0];

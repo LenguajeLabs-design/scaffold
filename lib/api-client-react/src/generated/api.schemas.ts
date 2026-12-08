@@ -149,6 +149,68 @@ export interface LessonPlan {
   sourcesUsed: string[];
 }
 
+/**
+ * The teacher's final support choice, not a learner assessment.
+ */
+export type PlanCheckInChoice =
+  (typeof PlanCheckInChoice)[keyof typeof PlanCheckInChoice];
+
+export const PlanCheckInChoice = {
+  fade: "fade",
+  hold: "hold",
+  increase: "increase",
+} as const;
+
+export interface PlanCheckIn {
+  /** The teacher's final support choice, not a learner assessment. */
+  choice: PlanCheckInChoice;
+  /**
+   * Local planning date, YYYY-MM-DD. No student details.
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  date: string;
+}
+
+export type LessonTimingsStepMinutes = {
+  /**
+   * @minimum 0
+   * @maximum 1440
+   */
+  warmUp?: number;
+  /**
+   * @minimum 0
+   * @maximum 1440
+   */
+  mainActivity?: number;
+  /**
+   * @minimum 0
+   * @maximum 1440
+   */
+  speakingActivity?: number;
+  /**
+   * @minimum 0
+   * @maximum 1440
+   */
+  exitTicket?: number;
+};
+
+export interface LessonTimings {
+  /**
+   * @minimum 1
+   * @maximum 1440
+   */
+  lessonLength: number;
+  stepMinutes: LessonTimingsStepMinutes;
+}
+
+/**
+ * Optional saved-plan settings, separate from generated lesson content. Omitted keys preserve existing settings; explicit null removes that setting. Returned settings omit cleared keys.
+ */
+export interface PlanSettings {
+  checkIn?: PlanCheckIn | null;
+  lessonTimings?: LessonTimings | null;
+}
+
 export interface AccountLesson {
   id: string;
   savedAt: string;
@@ -158,6 +220,7 @@ export interface AccountLesson {
   topic: string;
   unitProfile?: string;
   lesson: LessonPlan;
+  planSettings?: PlanSettings;
 }
 
 export interface AccountLessonsResponse {
@@ -173,6 +236,7 @@ export interface SaveAccountLessonBody {
   topic: string;
   unitProfile?: string;
   lesson: LessonPlan;
+  planSettings?: PlanSettings;
   marketingOptIn?: boolean;
 }
 

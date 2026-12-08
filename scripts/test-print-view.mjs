@@ -557,9 +557,9 @@ try {
             entry.lesson.title === "Explaining what character actions reveal",
         ),
       );
-      assert.equal(stored.lessonTiming.lessonLength, 50);
-      assert.equal(stored.lessonTiming.stepMinutes.warmUp, 6);
-      assert.equal(stored.lessonTiming.stepMinutes.mainActivity, 24);
+      assert.equal(stored.planSettings.lessonTimings.lessonLength, 50);
+      assert.equal(stored.planSettings.lessonTimings.stepMinutes.warmUp, 6);
+      assert.equal(stored.planSettings.lessonTimings.stepMinutes.mainActivity, 24);
       await page.reload();
       await page.getByTestId("button-open-recent-plans").click();
       await page

@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { LessonPlan } from "@workspace/api-client-react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { LessonPlan, PlanSettings } from "@workspace/api-client-react";
 import { clearCredential, getCredential, setCredential } from "@/lib/auth-session";
 import { resolveApiUrl } from "@/lib/api-base-url";
 import { getStoredAccessCode } from "@/hooks/use-access-code";
@@ -13,6 +13,7 @@ export interface AccountLesson {
   topic: string;
   unitProfile?: string;
   lesson: LessonPlan;
+  planSettings?: PlanSettings;
 }
 
 interface AccountProfile {
@@ -60,6 +61,7 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
   const [lessons, setLessons] = useState<AccountLesson[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const saveQueues = useRef(new Map<string, Promise<unknown>>());
 
   const loadAccount = useCallback(async (token: string): Promise<AccountProfile> => {
     setIsLoading(true);
@@ -98,16 +100,23 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(resolveApiUrl("/api/account/lessons"), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...accountHeaders(token),
-        },
-        body: JSON.stringify({ ...lesson, marketingOptIn }),
-        signal: AbortSignal.timeout(30_000),
+      const previous = saveQueues.current.get(lesson.id) ?? Promise.resolve();
+      const pending = previous.catch(() => {}).then(async () => {
+        const response = await fetch(resolveApiUrl("/api/account/lessons"), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...accountHeaders(token),
+          },
+          body: JSON.stringify({ ...lesson, marketingOptIn }),
+          signal: AbortSignal.timeout(30_000),
+        });
+        return parseResponse(response);
+      }).finally(() => {
+        if (saveQueues.current.get(lesson.id) === pending) saveQueues.current.delete(lesson.id);
       });
-      const body = await parseResponse(response);
+      saveQueues.current.set(lesson.id, pending);
+      const body = await pending;
       const saved = body.lesson as AccountLesson;
       setAccount(body.account as AccountProfile);
       setLessons((previous) => [saved, ...previous.filter((item) => item.id !== saved.id)]);

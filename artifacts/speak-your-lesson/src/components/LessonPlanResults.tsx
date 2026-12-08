@@ -1,3 +1,4 @@
+import { timingForPlan } from "@/lib/plan-settings";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { LessonPlan } from "@workspace/api-client-react";
 import {
@@ -15,7 +16,7 @@ import {
   Share2,
   UserRoundPlus,
 } from "lucide-react";
-import { readLessonTiming, suggestLessonTiming, type LessonTiming } from "@/lib/lesson-timing";
+import { suggestLessonTiming, type LessonTiming } from "@/lib/lesson-timing";
 import { printStages } from "@/lib/lesson-print-presentation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,6 +86,7 @@ export function LessonPlanResults({
   onNewPlan,
   onSaveSharedCopy,
   rationale,
+  checkIn,
 }: {
   displayed: SharedPlanSnapshot;
   onUpdateTiming: (timing?: LessonTiming) => void;
@@ -104,11 +106,12 @@ export function LessonPlanResults({
   onNewPlan: () => void;
   onSaveSharedCopy: () => void;
   rationale: ReactNode;
+  checkIn?: ReactNode;
 }) {
   const { lesson } = displayed;
-  const timing = readLessonTiming(displayed.lessonTiming, lesson);
+  const timing = timingForPlan(displayed);
   const [lengthDraft, setLengthDraft] = useState(timing ? String(timing.lessonLength) : "");
-  useEffect(() => { setLengthDraft(readLessonTiming(displayed.lessonTiming, lesson)?.lessonLength.toString() || ""); }, [lesson]);
+  useEffect(() => { setLengthDraft(timingForPlan(displayed)?.lessonLength.toString() || ""); }, [lesson, timing?.lessonLength]);
   const validLength = !lengthDraft || (/^\d+$/.test(lengthDraft) && Number(lengthDraft) >= 1 && Number(lengthDraft) <= 1440);
   const actionsSlot = useRef<HTMLDivElement>(null);
   const lessonHeading = useRef<HTMLHeadingElement>(null);
@@ -703,6 +706,8 @@ export function LessonPlanResults({
             field("formativeAssessment", "Check for understanding")}
         </section>
       )}
+
+      {checkIn}
 
       {(lesson.scaffoldPlan?.trim() ||
         lesson.teacherNotes?.trim() ||

@@ -1,3 +1,4 @@
+import { settingsForPlan, readPlanSettings, type PlanSettings } from "./plan-settings";
 import { cleanLessonXray } from "./lesson-xray";
 import type { LessonPlan } from "@workspace/api-client-react";
 import { readLessonTiming, type LessonTiming } from "./lesson-timing";
@@ -14,6 +15,7 @@ export interface SharedPlanSnapshot {
   unitProfile?: string;
   planningDiagnosis?: PlanningDiagnosis;
   lessonTiming?: LessonTiming;
+  planSettings?: PlanSettings;
 }
 
 interface ShareEnvelope {
@@ -175,6 +177,7 @@ export async function encodeSharedPlan(
       lesson: cleanLessonXray(plan.lesson),
       unitProfile: plan.unitProfile ?? undefined,
       lessonTiming: readLessonTiming(plan.lessonTiming, plan.lesson),
+      planSettings: settingsForPlan(plan),
     },
   };
   const bytes = new TextEncoder().encode(JSON.stringify(envelope));
@@ -206,6 +209,7 @@ export async function decodeSharedPlan(
     const plan = envelope.plan && {
       ...envelope.plan,
       unitProfile: envelope.plan.unitProfile ?? undefined,
+      ...(envelope.plan.planSettings !== undefined ? { planSettings: readPlanSettings(envelope.plan.planSettings, envelope.plan.lesson) } : {}),
       lessonTiming: readLessonTiming(
         envelope.plan.lessonTiming,
         envelope.plan.lesson,

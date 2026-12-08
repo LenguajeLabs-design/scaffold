@@ -1,3 +1,4 @@
+import { timingForPlan } from "@/lib/plan-settings";
 import { LessonXray } from "./LessonXray";
 import { readLessonXray } from "@/lib/lesson-xray";
 import type { ReactNode } from "react";
@@ -20,7 +21,7 @@ import {
   withoutPrintReasons,
   type PrintTimings,
 } from "@/lib/lesson-print-presentation";
-import { printedStageText, readLessonTiming } from "@/lib/lesson-timing";
+import { printedStageText } from "@/lib/lesson-timing";
 import { SCAFFOLD_ALTERNATIVES } from "@/lib/planning-diagnosis";
 import { LessonPlanText } from "./LessonPlanText";
 import "./lesson-print.css";
@@ -72,7 +73,7 @@ export function PrintableLesson({
       )
     : null;
   const lessonLength =
-    readLessonTiming(displayed.lessonTiming, lesson)?.lessonLength ?? total;
+    timingForPlan(displayed)?.lessonLength ?? total;
   const materials = printMaterials(lesson.teacherNotes || "");
   const seen = new Set<string>();
   const normalized = (value: string) =>
