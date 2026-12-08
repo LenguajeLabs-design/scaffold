@@ -136,12 +136,25 @@
   }
   .student-print[data-next-lesson] h1 {
     font-size: 22pt;
+    margin-bottom: 10pt;
+  }
+  .student-print[data-next-lesson] h2 {
+    margin-bottom: 5pt;
   }
   .student-print[data-next-lesson] section {
-    margin-top: 11pt;
+    margin-top: 8pt;
+  }
+  .student-print[data-next-lesson] .student-print-checklist {
+    padding: 8pt 12pt;
   }
   .student-print[data-next-lesson] .student-print-checklist ul {
     font-size: 13pt;
+  }
+  .student-print[data-next-lesson] .student-print-hint {
+    margin-bottom: 5pt;
+  }
+  .student-print[data-next-lesson] .student-print-frames li {
+    margin-bottom: 6pt;
   }
 }
 
