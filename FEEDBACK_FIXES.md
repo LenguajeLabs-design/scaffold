@@ -73,3 +73,5 @@ All seven required checks passed after these changes, along with access, usage, 
 Release validation exposed a mobile check-in click failure when the toolbar wraps taller than its reserved slot. Hiding it alone still allowed docking changes to shift the next radio during a click. Docking now stays stable while the check-in has focus. A taller-toolbar regression reproduced the original failure locally before the correction.
 
 Linux release checks also exposed a dense next-lesson worksheet spilling to a second page. The next-lesson print layout now leaves more room by reducing section gaps and padding only. Type sizes, writing-line heights and complete selected materials stay intact; the original student page layout is unchanged.
+
+Delayed result-reveal callbacks now preserve focus when a teacher has already selected a result control or opened a dialog. A clock-controlled print regression reproduces the previous focus loss and requires the keyboard print action to open its dialog afterward. Shared-copy checks wait for the expanded saved-choice text before asserting its unchanged value.

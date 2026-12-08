@@ -618,6 +618,12 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }
 
   function scrollToResults() {
+    const active = document.activeElement;
+    // Result loading can schedule a later reveal. Respect a teacher who has
+    // already focused an action or opened a dialog before that callback runs.
+    if (document.querySelector('[role="dialog"], [role="alertdialog"]') ||
+      (active instanceof HTMLElement && active.closest(".lesson-results") &&
+        active.matches('button, input, textarea, select, summary, a[href], [role="button"]'))) return;
     const target = document.querySelector('[data-testid="request-summary"]') || document.querySelector('[data-testid="section-results"]');
     target?.scrollIntoView({ behavior: "smooth", block: "start" });
     document.querySelector<HTMLHeadingElement>('[data-testid="section-results"] h1')?.focus({ preventScroll: true });
