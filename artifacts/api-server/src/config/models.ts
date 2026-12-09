@@ -10,6 +10,7 @@ function maxTokens(name: string, fallback: number): number {
 export const MODELS = {
   LESSON_PLAN: "gpt-5.2",
   CLASSROOM_COPILOT: "gpt-5-mini",
+  HOME_LANGUAGE: "gpt-5.2",
 } as const;
 
 export const MAX_TOKENS = {
@@ -17,4 +18,5 @@ export const MAX_TOKENS = {
   // server configuration, where the global token ceilings still apply.
   LESSON_PLAN: maxTokens("LESSON_PLAN_MAX_TOKENS", 3000),
   CLASSROOM_COPILOT: maxTokens("CLASSROOM_COPILOT_MAX_TOKENS", 1200),
+  HOME_LANGUAGE: maxTokens("HOME_LANGUAGE_MAX_TOKENS", 3000),
 } as const;

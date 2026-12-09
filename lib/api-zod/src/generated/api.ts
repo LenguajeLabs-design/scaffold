@@ -26,6 +26,36 @@ export const ValidateAccessCodeResponse = zod.object({
 /**
  * @summary List saved lessons for the verified account
  */
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemLanguageMax = 40;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemVocabularyItemEnglishMax = 80;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemVocabularyItemTranslationMax = 100;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemVocabularyMax = 12;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemVocabularyWhyMax = 240;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemPreviewItemMax = 240;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemPreviewMax = 2;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemPreviewWhyMax = 240;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemCognateTipMax = 240;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemCognateWhyMax = 240;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemUncertaintyMax = 240;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesMax = 3;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeTeacherMoveMax = 240;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeTeacherMoveWhyMax = 240;
+
+export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeReduceWhenMax = 300;
+
 export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemIdMax = 24;
 
 export const listAccountLessonsResponseLessonsItemLessonLessonXrayDemandsItemDescriptionMax = 160;
@@ -87,6 +117,12 @@ export const ListAccountLessonsResponse = zod.object({
       topic: zod.string(),
       unitProfile: zod.string().optional(),
       lesson: zod.object({
+        studentMaterialsLanguage: zod
+          .enum(["en", "es"])
+          .optional()
+          .describe(
+            "Optional recorded language of the generated student materials; older plans may omit it.",
+          ),
         title: zod.string(),
         integratedUnitGoal: zod.string(),
         contentObjective: zod.string(),
@@ -125,6 +161,108 @@ export const ListAccountLessonsResponse = zod.object({
           .describe(
             "Generated interpretation of teacher context for professional review, not a learner assessment",
           ),
+        homeLanguageBridge: zod
+          .object({
+            languages: zod
+              .array(
+                zod.object({
+                  language: zod
+                    .string()
+                    .min(1)
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemLanguageMax,
+                    ),
+                  vocabulary: zod
+                    .array(
+                      zod.object({
+                        english: zod
+                          .string()
+                          .min(1)
+                          .max(
+                            listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemVocabularyItemEnglishMax,
+                          ),
+                        translation: zod
+                          .string()
+                          .min(1)
+                          .max(
+                            listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemVocabularyItemTranslationMax,
+                          ),
+                      }),
+                    )
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemVocabularyMax,
+                    ),
+                  vocabularyWhy: zod
+                    .string()
+                    .min(1)
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemVocabularyWhyMax,
+                    ),
+                  preview: zod
+                    .array(
+                      zod
+                        .string()
+                        .min(1)
+                        .max(
+                          listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemPreviewItemMax,
+                        ),
+                    )
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemPreviewMax,
+                    ),
+                  previewWhy: zod
+                    .string()
+                    .min(1)
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemPreviewWhyMax,
+                    ),
+                  cognateTip: zod
+                    .string()
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemCognateTipMax,
+                    )
+                    .optional(),
+                  cognateWhy: zod
+                    .string()
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemCognateWhyMax,
+                    )
+                    .optional(),
+                  uncertainty: zod
+                    .string()
+                    .max(
+                      listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemUncertaintyMax,
+                    )
+                    .optional()
+                    .describe(
+                      "Plain English notice when the language cannot be translated reliably; vocabulary and preview may then be empty.",
+                    ),
+                }),
+              )
+              .min(1)
+              .max(
+                listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesMax,
+              ),
+            teacherMove: zod
+              .string()
+              .min(1)
+              .max(
+                listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeTeacherMoveMax,
+              ),
+            teacherMoveWhy: zod
+              .string()
+              .min(1)
+              .max(
+                listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeTeacherMoveWhyMax,
+              ),
+            reduceWhen: zod
+              .string()
+              .min(1)
+              .max(
+                listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeReduceWhenMax,
+              ),
+          })
+          .optional(),
         lessonXray: zod
           .object({
             demands: zod
@@ -317,6 +455,36 @@ export const ListAccountLessonsResponse = zod.object({
 /**
  * @summary Save or update a lesson for the verified account
  */
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemLanguageMax = 40;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemVocabularyItemEnglishMax = 80;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemVocabularyItemTranslationMax = 100;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemVocabularyMax = 12;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemVocabularyWhyMax = 240;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemPreviewItemMax = 240;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemPreviewMax = 2;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemPreviewWhyMax = 240;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemCognateTipMax = 240;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemCognateWhyMax = 240;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemUncertaintyMax = 240;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesMax = 3;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeTeacherMoveMax = 240;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeTeacherMoveWhyMax = 240;
+
+export const saveAccountLessonBodyLessonHomeLanguageBridgeReduceWhenMax = 300;
+
 export const saveAccountLessonBodyLessonLessonXrayDemandsItemIdMax = 24;
 
 export const saveAccountLessonBodyLessonLessonXrayDemandsItemDescriptionMax = 160;
@@ -366,6 +534,12 @@ export const SaveAccountLessonBody = zod.object({
   topic: zod.string(),
   unitProfile: zod.string().optional(),
   lesson: zod.object({
+    studentMaterialsLanguage: zod
+      .enum(["en", "es"])
+      .optional()
+      .describe(
+        "Optional recorded language of the generated student materials; older plans may omit it.",
+      ),
     title: zod.string(),
     integratedUnitGoal: zod.string(),
     contentObjective: zod.string(),
@@ -404,6 +578,100 @@ export const SaveAccountLessonBody = zod.object({
       .describe(
         "Generated interpretation of teacher context for professional review, not a learner assessment",
       ),
+    homeLanguageBridge: zod
+      .object({
+        languages: zod
+          .array(
+            zod.object({
+              language: zod
+                .string()
+                .min(1)
+                .max(
+                  saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemLanguageMax,
+                ),
+              vocabulary: zod
+                .array(
+                  zod.object({
+                    english: zod
+                      .string()
+                      .min(1)
+                      .max(
+                        saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemVocabularyItemEnglishMax,
+                      ),
+                    translation: zod
+                      .string()
+                      .min(1)
+                      .max(
+                        saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemVocabularyItemTranslationMax,
+                      ),
+                  }),
+                )
+                .max(
+                  saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemVocabularyMax,
+                ),
+              vocabularyWhy: zod
+                .string()
+                .min(1)
+                .max(
+                  saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemVocabularyWhyMax,
+                ),
+              preview: zod
+                .array(
+                  zod
+                    .string()
+                    .min(1)
+                    .max(
+                      saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemPreviewItemMax,
+                    ),
+                )
+                .max(
+                  saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemPreviewMax,
+                ),
+              previewWhy: zod
+                .string()
+                .min(1)
+                .max(
+                  saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemPreviewWhyMax,
+                ),
+              cognateTip: zod
+                .string()
+                .max(
+                  saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemCognateTipMax,
+                )
+                .optional(),
+              cognateWhy: zod
+                .string()
+                .max(
+                  saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemCognateWhyMax,
+                )
+                .optional(),
+              uncertainty: zod
+                .string()
+                .max(
+                  saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesItemUncertaintyMax,
+                )
+                .optional()
+                .describe(
+                  "Plain English notice when the language cannot be translated reliably; vocabulary and preview may then be empty.",
+                ),
+            }),
+          )
+          .min(1)
+          .max(saveAccountLessonBodyLessonHomeLanguageBridgeLanguagesMax),
+        teacherMove: zod
+          .string()
+          .min(1)
+          .max(saveAccountLessonBodyLessonHomeLanguageBridgeTeacherMoveMax),
+        teacherMoveWhy: zod
+          .string()
+          .min(1)
+          .max(saveAccountLessonBodyLessonHomeLanguageBridgeTeacherMoveWhyMax),
+        reduceWhen: zod
+          .string()
+          .min(1)
+          .max(saveAccountLessonBodyLessonHomeLanguageBridgeReduceWhenMax),
+      })
+      .optional(),
     lessonXray: zod
       .object({
         demands: zod
@@ -574,6 +842,36 @@ export const SaveAccountLessonBody = zod.object({
   marketingOptIn: zod.boolean().optional(),
 });
 
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemLanguageMax = 40;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemVocabularyItemEnglishMax = 80;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemVocabularyItemTranslationMax = 100;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemVocabularyMax = 12;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemVocabularyWhyMax = 240;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemPreviewItemMax = 240;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemPreviewMax = 2;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemPreviewWhyMax = 240;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemCognateTipMax = 240;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemCognateWhyMax = 240;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemUncertaintyMax = 240;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesMax = 3;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeTeacherMoveMax = 240;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeTeacherMoveWhyMax = 240;
+
+export const saveAccountLessonResponseLessonLessonHomeLanguageBridgeReduceWhenMax = 300;
+
 export const saveAccountLessonResponseLessonLessonLessonXrayDemandsItemIdMax = 24;
 
 export const saveAccountLessonResponseLessonLessonLessonXrayDemandsItemDescriptionMax = 160;
@@ -634,6 +932,12 @@ export const SaveAccountLessonResponse = zod.object({
     topic: zod.string(),
     unitProfile: zod.string().optional(),
     lesson: zod.object({
+      studentMaterialsLanguage: zod
+        .enum(["en", "es"])
+        .optional()
+        .describe(
+          "Optional recorded language of the generated student materials; older plans may omit it.",
+        ),
       title: zod.string(),
       integratedUnitGoal: zod.string(),
       contentObjective: zod.string(),
@@ -672,6 +976,108 @@ export const SaveAccountLessonResponse = zod.object({
         .describe(
           "Generated interpretation of teacher context for professional review, not a learner assessment",
         ),
+      homeLanguageBridge: zod
+        .object({
+          languages: zod
+            .array(
+              zod.object({
+                language: zod
+                  .string()
+                  .min(1)
+                  .max(
+                    saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemLanguageMax,
+                  ),
+                vocabulary: zod
+                  .array(
+                    zod.object({
+                      english: zod
+                        .string()
+                        .min(1)
+                        .max(
+                          saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemVocabularyItemEnglishMax,
+                        ),
+                      translation: zod
+                        .string()
+                        .min(1)
+                        .max(
+                          saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemVocabularyItemTranslationMax,
+                        ),
+                    }),
+                  )
+                  .max(
+                    saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemVocabularyMax,
+                  ),
+                vocabularyWhy: zod
+                  .string()
+                  .min(1)
+                  .max(
+                    saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemVocabularyWhyMax,
+                  ),
+                preview: zod
+                  .array(
+                    zod
+                      .string()
+                      .min(1)
+                      .max(
+                        saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemPreviewItemMax,
+                      ),
+                  )
+                  .max(
+                    saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemPreviewMax,
+                  ),
+                previewWhy: zod
+                  .string()
+                  .min(1)
+                  .max(
+                    saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemPreviewWhyMax,
+                  ),
+                cognateTip: zod
+                  .string()
+                  .max(
+                    saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemCognateTipMax,
+                  )
+                  .optional(),
+                cognateWhy: zod
+                  .string()
+                  .max(
+                    saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemCognateWhyMax,
+                  )
+                  .optional(),
+                uncertainty: zod
+                  .string()
+                  .max(
+                    saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesItemUncertaintyMax,
+                  )
+                  .optional()
+                  .describe(
+                    "Plain English notice when the language cannot be translated reliably; vocabulary and preview may then be empty.",
+                  ),
+              }),
+            )
+            .min(1)
+            .max(
+              saveAccountLessonResponseLessonLessonHomeLanguageBridgeLanguagesMax,
+            ),
+          teacherMove: zod
+            .string()
+            .min(1)
+            .max(
+              saveAccountLessonResponseLessonLessonHomeLanguageBridgeTeacherMoveMax,
+            ),
+          teacherMoveWhy: zod
+            .string()
+            .min(1)
+            .max(
+              saveAccountLessonResponseLessonLessonHomeLanguageBridgeTeacherMoveWhyMax,
+            ),
+          reduceWhen: zod
+            .string()
+            .min(1)
+            .max(
+              saveAccountLessonResponseLessonLessonHomeLanguageBridgeReduceWhenMax,
+            ),
+        })
+        .optional(),
       lessonXray: zod
         .object({
           demands: zod
@@ -1051,6 +1457,36 @@ export const GenerateLessonPlanBody = zod.object({
     .describe("Optional school access code for private-beta authorization"),
 });
 
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesItemLanguageMax = 40;
+
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesItemVocabularyItemEnglishMax = 80;
+
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesItemVocabularyItemTranslationMax = 100;
+
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesItemVocabularyMax = 12;
+
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesItemVocabularyWhyMax = 240;
+
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesItemPreviewItemMax = 240;
+
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesItemPreviewMax = 2;
+
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesItemPreviewWhyMax = 240;
+
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesItemCognateTipMax = 240;
+
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesItemCognateWhyMax = 240;
+
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesItemUncertaintyMax = 240;
+
+export const generateLessonPlanResponseHomeLanguageBridgeLanguagesMax = 3;
+
+export const generateLessonPlanResponseHomeLanguageBridgeTeacherMoveMax = 240;
+
+export const generateLessonPlanResponseHomeLanguageBridgeTeacherMoveWhyMax = 240;
+
+export const generateLessonPlanResponseHomeLanguageBridgeReduceWhenMax = 300;
+
 export const generateLessonPlanResponseLessonXrayDemandsItemIdMax = 24;
 
 export const generateLessonPlanResponseLessonXrayDemandsItemDescriptionMax = 160;
@@ -1076,6 +1512,12 @@ export const generateLessonPlanResponseLessonXrayMovesItemPrintablesMax = 4;
 export const generateLessonPlanResponseLessonXrayMovesMax = 2;
 
 export const GenerateLessonPlanResponse = zod.object({
+  studentMaterialsLanguage: zod
+    .enum(["en", "es"])
+    .optional()
+    .describe(
+      "Optional recorded language of the generated student materials; older plans may omit it.",
+    ),
   title: zod.string(),
   integratedUnitGoal: zod.string(),
   contentObjective: zod.string(),
@@ -1114,6 +1556,100 @@ export const GenerateLessonPlanResponse = zod.object({
     .describe(
       "Generated interpretation of teacher context for professional review, not a learner assessment",
     ),
+  homeLanguageBridge: zod
+    .object({
+      languages: zod
+        .array(
+          zod.object({
+            language: zod
+              .string()
+              .min(1)
+              .max(
+                generateLessonPlanResponseHomeLanguageBridgeLanguagesItemLanguageMax,
+              ),
+            vocabulary: zod
+              .array(
+                zod.object({
+                  english: zod
+                    .string()
+                    .min(1)
+                    .max(
+                      generateLessonPlanResponseHomeLanguageBridgeLanguagesItemVocabularyItemEnglishMax,
+                    ),
+                  translation: zod
+                    .string()
+                    .min(1)
+                    .max(
+                      generateLessonPlanResponseHomeLanguageBridgeLanguagesItemVocabularyItemTranslationMax,
+                    ),
+                }),
+              )
+              .max(
+                generateLessonPlanResponseHomeLanguageBridgeLanguagesItemVocabularyMax,
+              ),
+            vocabularyWhy: zod
+              .string()
+              .min(1)
+              .max(
+                generateLessonPlanResponseHomeLanguageBridgeLanguagesItemVocabularyWhyMax,
+              ),
+            preview: zod
+              .array(
+                zod
+                  .string()
+                  .min(1)
+                  .max(
+                    generateLessonPlanResponseHomeLanguageBridgeLanguagesItemPreviewItemMax,
+                  ),
+              )
+              .max(
+                generateLessonPlanResponseHomeLanguageBridgeLanguagesItemPreviewMax,
+              ),
+            previewWhy: zod
+              .string()
+              .min(1)
+              .max(
+                generateLessonPlanResponseHomeLanguageBridgeLanguagesItemPreviewWhyMax,
+              ),
+            cognateTip: zod
+              .string()
+              .max(
+                generateLessonPlanResponseHomeLanguageBridgeLanguagesItemCognateTipMax,
+              )
+              .optional(),
+            cognateWhy: zod
+              .string()
+              .max(
+                generateLessonPlanResponseHomeLanguageBridgeLanguagesItemCognateWhyMax,
+              )
+              .optional(),
+            uncertainty: zod
+              .string()
+              .max(
+                generateLessonPlanResponseHomeLanguageBridgeLanguagesItemUncertaintyMax,
+              )
+              .optional()
+              .describe(
+                "Plain English notice when the language cannot be translated reliably; vocabulary and preview may then be empty.",
+              ),
+          }),
+        )
+        .min(1)
+        .max(generateLessonPlanResponseHomeLanguageBridgeLanguagesMax),
+      teacherMove: zod
+        .string()
+        .min(1)
+        .max(generateLessonPlanResponseHomeLanguageBridgeTeacherMoveMax),
+      teacherMoveWhy: zod
+        .string()
+        .min(1)
+        .max(generateLessonPlanResponseHomeLanguageBridgeTeacherMoveWhyMax),
+      reduceWhen: zod
+        .string()
+        .min(1)
+        .max(generateLessonPlanResponseHomeLanguageBridgeReduceWhenMax),
+    })
+    .optional(),
   lessonXray: zod
     .object({
       demands: zod
@@ -1195,6 +1731,155 @@ export const GenerateLessonPlanResponse = zod.object({
   scaffoldFadingPlan: zod.string(),
   formativeAssessment: zod.string(),
   sourcesUsed: zod.array(zod.string()),
+});
+
+/**
+ * @summary Add a class-level vocabulary and big-idea bridge without regenerating the lesson
+ */
+export const generateHomeLanguageBridgeBodyKeyVocabularyItemMax = 80;
+
+export const generateHomeLanguageBridgeBodyKeyVocabularyMax = 12;
+
+export const generateHomeLanguageBridgeBodyLessonGoalMax = 1200;
+
+export const generateHomeLanguageBridgeBodyLanguagesItemMax = 40;
+
+export const generateHomeLanguageBridgeBodyLanguagesMax = 3;
+
+export const generateHomeLanguageBridgeBodyAccessCodeMax = 100;
+
+export const GenerateHomeLanguageBridgeBody = zod.object({
+  keyVocabulary: zod
+    .array(
+      zod
+        .string()
+        .min(1)
+        .max(generateHomeLanguageBridgeBodyKeyVocabularyItemMax),
+    )
+    .min(1)
+    .max(generateHomeLanguageBridgeBodyKeyVocabularyMax),
+  lessonGoal: zod
+    .string()
+    .min(1)
+    .max(generateHomeLanguageBridgeBodyLessonGoalMax),
+  gradeLevel: zod.enum(["Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5"]),
+  languages: zod
+    .array(
+      zod.string().min(1).max(generateHomeLanguageBridgeBodyLanguagesItemMax),
+    )
+    .min(1)
+    .max(generateHomeLanguageBridgeBodyLanguagesMax),
+  accessCode: zod
+    .string()
+    .max(generateHomeLanguageBridgeBodyAccessCodeMax)
+    .optional(),
+});
+
+export const generateHomeLanguageBridgeResponseLanguagesItemLanguageMax = 40;
+
+export const generateHomeLanguageBridgeResponseLanguagesItemVocabularyItemEnglishMax = 80;
+
+export const generateHomeLanguageBridgeResponseLanguagesItemVocabularyItemTranslationMax = 100;
+
+export const generateHomeLanguageBridgeResponseLanguagesItemVocabularyMax = 12;
+
+export const generateHomeLanguageBridgeResponseLanguagesItemVocabularyWhyMax = 240;
+
+export const generateHomeLanguageBridgeResponseLanguagesItemPreviewItemMax = 240;
+
+export const generateHomeLanguageBridgeResponseLanguagesItemPreviewMax = 2;
+
+export const generateHomeLanguageBridgeResponseLanguagesItemPreviewWhyMax = 240;
+
+export const generateHomeLanguageBridgeResponseLanguagesItemCognateTipMax = 240;
+
+export const generateHomeLanguageBridgeResponseLanguagesItemCognateWhyMax = 240;
+
+export const generateHomeLanguageBridgeResponseLanguagesItemUncertaintyMax = 240;
+
+export const generateHomeLanguageBridgeResponseLanguagesMax = 3;
+
+export const generateHomeLanguageBridgeResponseTeacherMoveMax = 240;
+
+export const generateHomeLanguageBridgeResponseTeacherMoveWhyMax = 240;
+
+export const generateHomeLanguageBridgeResponseReduceWhenMax = 300;
+
+export const GenerateHomeLanguageBridgeResponse = zod.object({
+  languages: zod
+    .array(
+      zod.object({
+        language: zod
+          .string()
+          .min(1)
+          .max(generateHomeLanguageBridgeResponseLanguagesItemLanguageMax),
+        vocabulary: zod
+          .array(
+            zod.object({
+              english: zod
+                .string()
+                .min(1)
+                .max(
+                  generateHomeLanguageBridgeResponseLanguagesItemVocabularyItemEnglishMax,
+                ),
+              translation: zod
+                .string()
+                .min(1)
+                .max(
+                  generateHomeLanguageBridgeResponseLanguagesItemVocabularyItemTranslationMax,
+                ),
+            }),
+          )
+          .max(generateHomeLanguageBridgeResponseLanguagesItemVocabularyMax),
+        vocabularyWhy: zod
+          .string()
+          .min(1)
+          .max(generateHomeLanguageBridgeResponseLanguagesItemVocabularyWhyMax),
+        preview: zod
+          .array(
+            zod
+              .string()
+              .min(1)
+              .max(
+                generateHomeLanguageBridgeResponseLanguagesItemPreviewItemMax,
+              ),
+          )
+          .max(generateHomeLanguageBridgeResponseLanguagesItemPreviewMax),
+        previewWhy: zod
+          .string()
+          .min(1)
+          .max(generateHomeLanguageBridgeResponseLanguagesItemPreviewWhyMax),
+        cognateTip: zod
+          .string()
+          .max(generateHomeLanguageBridgeResponseLanguagesItemCognateTipMax)
+          .optional(),
+        cognateWhy: zod
+          .string()
+          .max(generateHomeLanguageBridgeResponseLanguagesItemCognateWhyMax)
+          .optional(),
+        uncertainty: zod
+          .string()
+          .max(generateHomeLanguageBridgeResponseLanguagesItemUncertaintyMax)
+          .optional()
+          .describe(
+            "Plain English notice when the language cannot be translated reliably; vocabulary and preview may then be empty.",
+          ),
+      }),
+    )
+    .min(1)
+    .max(generateHomeLanguageBridgeResponseLanguagesMax),
+  teacherMove: zod
+    .string()
+    .min(1)
+    .max(generateHomeLanguageBridgeResponseTeacherMoveMax),
+  teacherMoveWhy: zod
+    .string()
+    .min(1)
+    .max(generateHomeLanguageBridgeResponseTeacherMoveWhyMax),
+  reduceWhen: zod
+    .string()
+    .min(1)
+    .max(generateHomeLanguageBridgeResponseReduceWhenMax),
 });
 
 /**

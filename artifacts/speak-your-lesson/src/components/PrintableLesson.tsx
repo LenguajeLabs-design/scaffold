@@ -25,6 +25,8 @@ import { printedStageText } from "@/lib/lesson-timing";
 import { SCAFFOLD_ALTERNATIVES } from "@/lib/planning-diagnosis";
 import { LessonPlanText } from "./LessonPlanText";
 import "./lesson-print.css";
+import { BridgeContent, HomeLanguageDeskCards } from "./HomeLanguageBridge";
+import { readHomeLanguageBridge } from "@/lib/home-language-bridge";
 
 function Section({
   title,
@@ -60,6 +62,7 @@ export function PrintableLesson({
   timings?: PrintTimings;
 }) {
   const { lesson } = displayed;
+  const bridge = readHomeLanguageBridge(lesson.homeLanguageBridge);
   const hasXray = Boolean(readLessonXray(lesson.lessonXray));
   const guide = lessonQuickGuide(lesson, diagnosis);
   const mismatch = expectationMismatch(lesson);
@@ -295,6 +298,7 @@ export function PrintableLesson({
             )}
           </Section>
         )}
+        {bridge && <section className="home-bridge lesson-print-bridge"><BridgeContent bridge={bridge} /></section>}
         {!stages.length &&
           !hasReviewContent &&
           !hasXray &&
@@ -424,6 +428,7 @@ export function PrintableLesson({
             )}
         </section>
       )}
+      {bridge && <HomeLanguageDeskCards bridge={bridge} />}
     </main>
   );
 }

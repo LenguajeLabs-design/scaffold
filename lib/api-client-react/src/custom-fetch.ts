@@ -358,7 +358,7 @@ export async function customFetch<T = unknown>(
     }
   }
 
-  if (method === "POST" && /\/(lesson-plan|classroom-copilot)\/generate$/.test(resolveUrl(input)) && !headers.has("Idempotency-Key")) {
+  if (method === "POST" && /\/(lesson-plan|classroom-copilot|home-language)\/generate$/.test(resolveUrl(input)) && !headers.has("Idempotency-Key")) {
     headers.set("Idempotency-Key", crypto.randomUUID());
   }
   const requestInfo = { method, url: resolveUrl(input) };

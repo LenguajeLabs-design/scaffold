@@ -5,7 +5,13 @@ import { readLessonTiming, type LessonTiming } from "./lesson-timing";
 import type { PlanningDiagnosis } from "@/lib/planning-diagnosis";
 
 const SHARE_VERSION = 1;
-const MAX_ENCODED_LENGTH = 100_000;
+export const MAX_ENCODED_LENGTH = 100_000;
+export class SharedPlanTooLargeError extends Error {
+  constructor() {
+    super("This plan is too large for a working share link. Copy the plan or print it to share it instead.");
+    this.name = "SharedPlanTooLargeError";
+  }
+}
 
 export interface SharedPlanSnapshot {
   lesson: LessonPlan;
@@ -128,6 +134,7 @@ function isLessonPlan(value: unknown): value is LessonPlan {
     isStringArray(lesson.keyVocabulary) &&
     isStringArray(lesson.sentenceFrames) &&
     isStringArray(lesson.sourcesUsed) &&
+    (lesson.studentMaterialsLanguage === undefined || lesson.studentMaterialsLanguage === "en" || lesson.studentMaterialsLanguage === "es") &&
     (lesson.scaffoldSummary === undefined ||
       typeof lesson.scaffoldSummary === "string") &&
     (lesson.instructionalReasoning === undefined ||
@@ -183,7 +190,9 @@ export async function encodeSharedPlan(
   const bytes = new TextEncoder().encode(JSON.stringify(envelope));
   const compressed = typeof CompressionStream !== "undefined";
   const encoded = bytesToBase64Url(await compress(bytes));
-  return `${compressed ? "g" : "u"}.${encoded}`;
+  const result = `${compressed ? "g" : "u"}.${encoded}`;
+  if (result.length > MAX_ENCODED_LENGTH) throw new SharedPlanTooLargeError();
+  return result;
 }
 
 export async function decodeSharedPlan(

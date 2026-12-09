@@ -1,0 +1,148 @@
+.home-bridge-area {
+  margin-top: 1.25rem;
+}
+.home-bridge,
+.home-bridge-picker {
+  background: #f2f0fa;
+  border: 1px solid #b7afd4;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  color: #0f2d4a;
+  overflow-wrap: anywhere;
+}
+.home-bridge-picker {
+  margin-top: 1rem;
+}
+.home-bridge :is(h2, h3, h4),
+.home-bridge-desk-page h2 {
+  font-weight: 650;
+  margin: 1rem 0 0.5rem;
+}
+.home-bridge h2,
+.home-bridge-desk-page h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0;
+}
+.home-bridge h2 svg,
+.home-bridge-desk-page h2 svg {
+  flex: 0 0 1.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.home-bridge :is(p, table),
+.home-bridge-picker p {
+  margin-bottom: 0.75rem;
+  line-height: 1.5;
+}
+.home-bridge table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.home-bridge caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 0.4rem;
+}
+.home-bridge :is(th, td) {
+  border: 1px solid #b7afd4;
+  padding: 0.45rem;
+  text-align: start;
+  vertical-align: top;
+}
+.home-bridge-label {
+  font-weight: 600;
+}
+.home-bridge-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.home-bridge-toggles [aria-pressed="true"] {
+  background: #081d35;
+  color: white;
+}
+.home-bridge-picker fieldset {
+  min-width: 0;
+}
+.home-bridge-picker input {
+  max-width: 20rem;
+  margin: 0.5rem 0;
+}
+.home-bridge-translation {
+  font-family:
+    "Instrument Sans", "Noto Sans Arabic", "Geeza Pro", "Noto Sans CJK SC",
+    "PingFang SC", "Microsoft YaHei", "Noto Sans CJK KR", "Apple SD Gothic Neo",
+    "Malgun Gothic", sans-serif;
+}
+.home-bridge:focus-visible {
+  outline: 2px solid #4d60ca;
+  outline-offset: 3px;
+}
+.home-bridge-desk-page {
+  display: none;
+}
+@media print {
+  .lesson-print-bridge {
+    break-before: page;
+    margin-top: 0;
+  }
+  .home-bridge {
+    border-radius: 0;
+    padding: 8pt;
+    background: #f7f6fb;
+    font-size: 10.5pt;
+  }
+  .home-bridge :is(p, table) {
+    margin-bottom: 4pt;
+    line-height: 1.3;
+  }
+  .home-bridge :is(h3, h4) {
+    margin: 7pt 0 4pt;
+  }
+  .home-bridge :is(th, td) {
+    padding: 3pt 5pt;
+  }
+  .home-bridge-language {
+    break-inside: avoid;
+    margin: 8pt 0;
+  }
+  .home-bridge :is(h2, h3, h4) {
+    break-after: avoid;
+  }
+  .home-bridge-desk-page {
+    display: block;
+    break-before: page;
+  }
+  .home-bridge-desk-half {
+    height: 130mm;
+    box-sizing: border-box;
+    break-inside: avoid;
+    padding-top: 4mm;
+    border-bottom: 1px dashed #777;
+    padding-bottom: 4mm;
+  }
+  .home-bridge-desk-half > p {
+    font-size: 9pt;
+    margin: 2mm 0;
+  }
+  .home-bridge-card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .home-bridge-desk-card {
+    border: 1px dashed #777;
+    min-height: 14mm;
+    padding: 2mm;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 2mm;
+    font-size: 11pt;
+    break-inside: avoid;
+    overflow-wrap: anywhere;
+  }
+}

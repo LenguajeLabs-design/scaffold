@@ -280,6 +280,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /home-language/generate:
+    post:
+      operationId: generateHomeLanguageBridge
+      tags: [lessonPlan]
+      summary: Add a class-level vocabulary and big-idea bridge without regenerating the lesson
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateHomeLanguageBridgeBody"
+      responses:
+        "200":
+          description: Generated home-language bridge
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeLanguageBridge"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Access required
+        "429":
+          description: Existing shared generation allowance reached
+        "503":
+          description: Generation unavailable
   /classroom-copilot/generate:
     post:
       operationId: generateClassroomSupport
@@ -565,9 +595,120 @@ components:
         - gradeLevel
         - languageSupportLevel
         - topic
+    GenerateHomeLanguageBridgeBody:
+      type: object
+      additionalProperties: false
+      required: [keyVocabulary, lessonGoal, gradeLevel, languages]
+      properties:
+        keyVocabulary:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+        lessonGoal:
+          type: string
+          minLength: 1
+          maxLength: 1200
+        gradeLevel:
+          type: string
+          enum: ["Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5"]
+        languages:
+          type: array
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        accessCode:
+          type: string
+          maxLength: 100
+    BridgeWord:
+      type: object
+      additionalProperties: false
+      required: [english, translation]
+      properties:
+        english:
+          type: string
+          minLength: 1
+          maxLength: 80
+        translation:
+          type: string
+          minLength: 1
+          maxLength: 100
+    BridgeLanguage:
+      type: object
+      additionalProperties: false
+      required: [language, vocabulary, vocabularyWhy, preview, previewWhy]
+      properties:
+        language:
+          type: string
+          minLength: 1
+          maxLength: 40
+        vocabulary:
+          type: array
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/BridgeWord"
+        vocabularyWhy:
+          type: string
+          minLength: 1
+          maxLength: 240
+        preview:
+          type: array
+          maxItems: 2
+          items:
+            type: string
+            minLength: 1
+            maxLength: 240
+        previewWhy:
+          type: string
+          minLength: 1
+          maxLength: 240
+        cognateTip:
+          type: string
+          maxLength: 240
+        cognateWhy:
+          type: string
+          maxLength: 240
+        uncertainty:
+          type: string
+          maxLength: 240
+          description: Plain English notice when the language cannot be translated reliably; vocabulary and preview may then be empty.
+    HomeLanguageBridge:
+      type: object
+      additionalProperties: false
+      required: [languages, teacherMove, teacherMoveWhy, reduceWhen]
+      properties:
+        languages:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/BridgeLanguage"
+        teacherMove:
+          type: string
+          minLength: 1
+          maxLength: 240
+        teacherMoveWhy:
+          type: string
+          minLength: 1
+          maxLength: 240
+        reduceWhen:
+          type: string
+          minLength: 1
+          maxLength: 300
     LessonPlan:
       type: object
       properties:
+        studentMaterialsLanguage:
+          type: string
+          enum: [en, es]
+          description: Optional recorded language of the generated student materials; older plans may omit it.
         title:
           type: string
         integratedUnitGoal:
@@ -605,6 +746,8 @@ components:
           description: One complete sentence naming the main support, without truncation
         instructionalReasoning:
           $ref: "#/components/schemas/InstructionalReasoning"
+        homeLanguageBridge:
+          $ref: "#/components/schemas/HomeLanguageBridge"
         lessonXray:
           $ref: "#/components/schemas/LessonXray"
         scaffoldFadingPlan:

@@ -147,7 +147,9 @@ export function validateLessonPlanOutput(
   source = "",
 ): LessonPlan {
   const raw = record(value) ? value : {};
-  const { lessonXray, ...base } = raw;
+  // Only the separate bridge request has explicitly chosen home languages.
+  // A normal lesson generation must never invent this optional saved field.
+  const { lessonXray, homeLanguageBridge: _unrequestedBridge, ...base } = raw;
   const parsed = GenerateLessonPlanResponse.safeParse(base);
   if (!parsed.success) throw new Error("Invalid lesson output");
   const verified = sanitizeLessonXray(lessonXray, source);

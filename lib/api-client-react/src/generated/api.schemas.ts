@@ -16,6 +16,17 @@ export interface AccountProfile {
   marketingOptIn: boolean;
 }
 
+/**
+ * Optional recorded language of the generated student materials; older plans may omit it.
+ */
+export type LessonPlanStudentMaterialsLanguage =
+  (typeof LessonPlanStudentMaterialsLanguage)[keyof typeof LessonPlanStudentMaterialsLanguage];
+
+export const LessonPlanStudentMaterialsLanguage = {
+  en: "en",
+  es: "es",
+} as const;
+
 export type InstructionalReasoningJudgmentStatus =
   (typeof InstructionalReasoningJudgmentStatus)[keyof typeof InstructionalReasoningJudgmentStatus];
 
@@ -36,6 +47,73 @@ export interface InstructionalReasoning {
   studentOwnedWork: string;
   fadeWhen: string;
   changeOrIncreaseWhen: string;
+}
+
+export interface BridgeWord {
+  /**
+   * @minLength 1
+   * @maxLength 80
+   */
+  english: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  translation: string;
+}
+
+export interface BridgeLanguage {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  language: string;
+  /** @maxItems 12 */
+  vocabulary: BridgeWord[];
+  /**
+   * @minLength 1
+   * @maxLength 240
+   */
+  vocabularyWhy: string;
+  /** @maxItems 2 */
+  preview: string[];
+  /**
+   * @minLength 1
+   * @maxLength 240
+   */
+  previewWhy: string;
+  /** @maxLength 240 */
+  cognateTip?: string;
+  /** @maxLength 240 */
+  cognateWhy?: string;
+  /**
+   * Plain English notice when the language cannot be translated reliably; vocabulary and preview may then be empty.
+   * @maxLength 240
+   */
+  uncertainty?: string;
+}
+
+export interface HomeLanguageBridge {
+  /**
+   * @minItems 1
+   * @maxItems 3
+   */
+  languages: BridgeLanguage[];
+  /**
+   * @minLength 1
+   * @maxLength 240
+   */
+  teacherMove: string;
+  /**
+   * @minLength 1
+   * @maxLength 240
+   */
+  teacherMoveWhy: string;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  reduceWhen: string;
 }
 
 export type LessonLanguageDemandModesItem =
@@ -128,6 +206,8 @@ export interface LessonXray {
 }
 
 export interface LessonPlan {
+  /** Optional recorded language of the generated student materials; older plans may omit it. */
+  studentMaterialsLanguage?: LessonPlanStudentMaterialsLanguage;
   title: string;
   integratedUnitGoal: string;
   contentObjective: string;
@@ -145,6 +225,7 @@ export interface LessonPlan {
   /** One complete sentence naming the main support, without truncation */
   scaffoldSummary?: string;
   instructionalReasoning?: InstructionalReasoning;
+  homeLanguageBridge?: HomeLanguageBridge;
   lessonXray?: LessonXray;
   scaffoldFadingPlan: string;
   formativeAssessment: string;
@@ -357,6 +438,38 @@ export interface GenerateLessonPlanBody {
   /** Language used for student-facing vocabulary and sentence frames */
   studentMaterialsLanguage?: GenerateLessonPlanBodyStudentMaterialsLanguage;
   /** Optional school access code for private-beta authorization */
+  accessCode?: string;
+}
+
+export type GenerateHomeLanguageBridgeBodyGradeLevel =
+  (typeof GenerateHomeLanguageBridgeBodyGradeLevel)[keyof typeof GenerateHomeLanguageBridgeBodyGradeLevel];
+
+export const GenerateHomeLanguageBridgeBodyGradeLevel = {
+  Grade_1: "Grade 1",
+  Grade_2: "Grade 2",
+  Grade_3: "Grade 3",
+  Grade_4: "Grade 4",
+  Grade_5: "Grade 5",
+} as const;
+
+export interface GenerateHomeLanguageBridgeBody {
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  keyVocabulary: string[];
+  /**
+   * @minLength 1
+   * @maxLength 1200
+   */
+  lessonGoal: string;
+  gradeLevel: GenerateHomeLanguageBridgeBodyGradeLevel;
+  /**
+   * @minItems 1
+   * @maxItems 3
+   */
+  languages: string[];
+  /** @maxLength 100 */
   accessCode?: string;
 }
 

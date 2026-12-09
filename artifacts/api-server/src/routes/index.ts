@@ -7,6 +7,7 @@ import accessRouter from "./access";
 import accountRouter from "./account";
 import adminRouter from "./admin";
 import eventsRouter from "./events";
+import homeLanguageRouter from "./home-language";
 
 const router: IRouter = Router();
 
@@ -17,5 +18,6 @@ router.use(adminRouter);
 router.use(eventsRouter);
 router.use(lessonPlanRouter);
 router.use(classroomCopilotRouter);
+router.use(homeLanguageRouter);
 
 export default router;

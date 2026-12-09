@@ -325,6 +325,11 @@ assert.deepEqual(
   "legacy response remains unchanged",
 );
 assert.throws(() => validateLessonPlanOutput({ lessonXray: raw }, source));
+assert.equal(
+  validateLessonPlanOutput({ ...sample, homeLanguageBridge: { languages: ["unrequested"] } }).homeLanguageBridge,
+  undefined,
+  "normal generation cannot guess home languages or create an unrequested bridge",
+);
 
 const scenarios = JSON.parse(
   await readFile(
@@ -447,6 +452,8 @@ assert.equal(
   "pasted lesson works without invented classroom evidence",
 );
 assert.equal(response.body.lessonXray.demands.length, 2);
+response = await send({ ...request, sourceMaterial: source, studentMaterialsLanguage: "es" });
+assert.equal(response.body.studentMaterialsLanguage, "es", "record the requested student-materials language for saved/reopened plans");
 globalThis.__xrayResponse = {
   ...sample,
   lessonXray: { ...raw, demands: [demands[0]] },

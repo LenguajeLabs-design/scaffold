@@ -32,6 +32,7 @@ import {
 import { LessonPlanText } from "./LessonPlanText";
 import { LessonXray } from "./LessonXray";
 import { readLessonXray } from "@/lib/lesson-xray";
+import { HomeLanguageBridge } from "./HomeLanguageBridge";
 import "./lesson-plan-results.css";
 
 function SupportingDetail({
@@ -493,6 +494,12 @@ export function LessonPlanResults({
             <p>Add key words in Edit plan if students need a word bank.</p>
           )}
         </div>
+        <HomeLanguageBridge
+          key={`${savedId || lesson.title}:${displayed.gradeLevel}:${displayed.languageSupportLevel}:${lesson.studentMaterialsLanguage}:${lesson.contentObjective}:${lesson.keyVocabulary.join("|")}`}
+          lesson={lesson} gradeLevel={displayed.gradeLevel} supportLevel={displayed.languageSupportLevel}
+          readOnly={isSharedPlan && !savedId}
+          onAdd={homeLanguageBridge => onUpdateLesson({ homeLanguageBridge })}
+        />
       </section>
 
       <LessonXray value={lesson.lessonXray} isEditing={isEditing} onChange={lessonXray => onUpdateLesson({ lessonXray })} onCopy={text => onCopy("lesson-xray", text)} copied={copiedSection === "lesson-xray"} />

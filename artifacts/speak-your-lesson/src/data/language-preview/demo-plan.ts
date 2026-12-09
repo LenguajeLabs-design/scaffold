@@ -116,12 +116,14 @@ export function getPreviewLessonPlan(
   if (studentMaterialsLanguage === "es") {
     return {
       ...plan,
+      studentMaterialsLanguage,
       keyVocabulary: [...spanishVocabulary],
       sentenceFrames: [...spanishSentenceFrames],
     };
   }
   return {
     ...plan,
+    studentMaterialsLanguage,
     keyVocabulary: [...DEMO_LESSON_PLAN.keyVocabulary],
     sentenceFrames: [...DEMO_LESSON_PLAN.sentenceFrames],
   };
