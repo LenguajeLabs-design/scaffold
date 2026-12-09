@@ -25,11 +25,11 @@ export function sendGenerationError(res: Response, error: unknown): void {
     return;
   }
   const messages: Record<string, string> = {
-    provider_credentials: "Scaffold’s AI service needs attention. Please contact Federico at forozc1@gmail.com before trying again.",
+    provider_credentials: "Scaffold’s AI service needs attention. Please contact Federico at hello@federicoorozco.co before trying again.",
     provider_capacity: "Scaffold’s AI provider is temporarily at capacity. Please try again later.",
     invalid_model_output: "Scaffold received an incomplete response. Please wait 30 seconds and try again.",
     provider_unavailable: "Scaffold’s AI service is temporarily unavailable. Please wait 30 seconds and try again.",
-    generation_unavailable: "Scaffold couldn’t complete this generation. Please wait 30 seconds and try again. If this continues, contact Federico at forozc1@gmail.com.",
+    generation_unavailable: "Scaffold couldn’t complete this generation. Please wait 30 seconds and try again. If this continues, contact Federico at hello@federicoorozco.co.",
   };
   res.status(503).json({ error: `${messages[code]} This failed generation does not use your personal allowance.`, code });
 }

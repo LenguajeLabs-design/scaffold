@@ -30,5 +30,5 @@ export function dailyLimitFor(actor: { kind: "guest" | "google" }): number {
   return actor.kind === "google" ? beta.accountDailyLimit : beta.dailyLimit;
 }
 export function dailyMessage(limit: number): string {
-  return `Scaffold is in beta, and you've reached today's allowance of ${limit} successful generations. Your allowance resets at midnight UTC. Please contact Federico at forozc1@gmail.com for additional access.`;
+  return `Scaffold is in beta, and you've reached today's allowance of ${limit} successful generations. Your allowance resets at midnight UTC. Please contact Federico at hello@federicoorozco.co for additional access.`;
 }

@@ -142,6 +142,10 @@ export function LessonPlanResults({
       scheduled = 0;
       const footer = document.querySelector("footer");
       const active = document.activeElement;
+      // CSS hides docked actions during check-in interaction. Keep their
+      // docking state stable too: moving the toolbar back into normal flow
+      // can shift a radio between pointer-down and pointer-up.
+      if (active instanceof HTMLElement && results.contains(active) && active.closest(".lesson-check-in")) return;
       const focusedResult = active instanceof HTMLElement &&
         results.contains(active) && !slot.contains(active)
           ? active.getBoundingClientRect()

@@ -1,4 +1,5 @@
 import { generationErrorMessage } from "../lib/generation-error";
+import { PersonalDetailsReview } from "@/components/PersonalDetailsReview";
 import { useEffect, useState, useRef } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -322,6 +323,7 @@ export default function ClassroomCopilot({
                 onSubmit={form.handleSubmit(onSubmit)}
                 className="space-y-5"
               >
+                <PersonalDetailsReview fields={[{ id: "need", label: "Classroom notes", value: needValue }]} onChange={(_id, value) => form.setValue("need", value, { shouldDirty: true, shouldValidate: true })} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
@@ -491,7 +493,7 @@ export default function ClassroomCopilot({
                       </FormControl>
                       <p className="text-xs text-muted-foreground mt-1">
                         Describe the teaching moment, not the student. Leave out
-                        names and identifying information.
+                        names and identifying information. We look for names and personal details, but please check. Submitted classroom notes go to Scaffold’s API and OpenAI; saved Copilot questions and responses stay in this browser.
                       </p>
                       <FormMessage />
                     </FormItem>

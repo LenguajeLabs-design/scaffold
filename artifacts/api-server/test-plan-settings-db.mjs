@@ -157,6 +157,22 @@ try {
   console.log(
     "PASS: real PostgreSQL idempotent one-column upgrade, unchanged legacy rows/lesson JSON, reload, old-client preservation, partial updates and clearing.",
   );
+  const other = { ...actor, id: "other-fictional-teacher", email: "other@example.com" };
+  await api.upsertAccount(other);
+  await api.saveAccountLesson(other, { ...input, planSettings: { checkIn, lessonTimings } });
+  await api.saveAccountLesson(actor, { ...input, planSettings: { checkIn, lessonTimings } });
+  await api.deleteAccountLessons(actor, randomUUID());
+  assert.equal((await api.listAccountLessons(actor)).length, 1);
+  await api.deleteAccountLessons(actor, input.id);
+  await api.deleteAccountLessons(actor, input.id);
+  assert.equal((await api.listAccountLessons(actor)).length, 0);
+  assert.equal(Number((await api.pool.query("SELECT count(*) AS n FROM scaffold_saved_lessons WHERE account_id=$1", [actor.id])).rows[0].n), 0, "deleting the row removes its lesson and plan_settings together");
+  await api.saveAccountLesson(actor, { ...input, planSettings: { checkIn, lessonTimings } });
+  await api.saveAccountLesson(actor, { ...input, id: randomUUID(), planSettings: { checkIn } });
+  await api.deleteAccountLessons(actor);
+  assert.equal((await api.listAccountLessons(actor)).length, 0);
+  assert.deepEqual((await api.listAccountLessons(other))[0].planSettings, { checkIn, lessonTimings }, "one/all deletion never affects another account");
+  console.log("PASS: real PostgreSQL one/all deletion removes settings, is idempotent, and preserves other accounts.");
 } finally {
   await api?.pool.end();
   await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`).catch(() => {});

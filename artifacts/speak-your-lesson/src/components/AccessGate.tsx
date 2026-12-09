@@ -440,10 +440,10 @@ export function AccessGate({
                     <p>
                       Need a code?{" "}
                       <a
-                        href="mailto:forozc1@gmail.com"
+                        href="mailto:hello@federicoorozco.co"
                         className="font-medium text-primary hover:underline"
                       >
-                        Email forozc1@gmail.com
+                        Email hello@federicoorozco.co
                       </a>
                     </p>
                   )}

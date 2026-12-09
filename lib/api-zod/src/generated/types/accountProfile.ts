@@ -7,6 +7,8 @@
  */
 
 export interface AccountProfile {
+  /** Hashed account identifier for reconciling account copies in this browser. */
+  id?: string;
   email: string;
   marketingOptIn: boolean;
 }
