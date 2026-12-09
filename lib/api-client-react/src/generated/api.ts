@@ -22,8 +22,10 @@ import type {
   ClassroomSupport,
   ErrorResponse,
   GenerateClassroomSupportBody,
+  GenerateHomeLanguageBridgeBody,
   GenerateLessonPlanBody,
   HealthStatus,
+  HomeLanguageBridge,
   LessonPlan,
   RecordFunnelEventBody,
   SaveAccountLessonBody,
@@ -609,6 +611,94 @@ export const useGenerateLessonPlan = <
   TContext
 > => {
   return useMutation(getGenerateLessonPlanMutationOptions(options));
+};
+
+/**
+ * @summary Add a class-level vocabulary and big-idea bridge without regenerating the lesson
+ */
+export const getGenerateHomeLanguageBridgeUrl = () => {
+  return `/api/home-language/generate`;
+};
+
+export const generateHomeLanguageBridge = async (
+  generateHomeLanguageBridgeBody: GenerateHomeLanguageBridgeBody,
+  options?: RequestInit,
+): Promise<HomeLanguageBridge> => {
+  return customFetch<HomeLanguageBridge>(getGenerateHomeLanguageBridgeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generateHomeLanguageBridgeBody),
+  });
+};
+
+export const getGenerateHomeLanguageBridgeMutationOptions = <
+  TError = ErrorType<ErrorResponse | void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateHomeLanguageBridge>>,
+    TError,
+    { data: BodyType<GenerateHomeLanguageBridgeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateHomeLanguageBridge>>,
+  TError,
+  { data: BodyType<GenerateHomeLanguageBridgeBody> },
+  TContext
+> => {
+  const mutationKey = ["generateHomeLanguageBridge"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateHomeLanguageBridge>>,
+    { data: BodyType<GenerateHomeLanguageBridgeBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateHomeLanguageBridge(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateHomeLanguageBridgeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateHomeLanguageBridge>>
+>;
+export type GenerateHomeLanguageBridgeMutationBody =
+  BodyType<GenerateHomeLanguageBridgeBody>;
+export type GenerateHomeLanguageBridgeMutationError =
+  ErrorType<ErrorResponse | void>;
+
+/**
+ * @summary Add a class-level vocabulary and big-idea bridge without regenerating the lesson
+ */
+export const useGenerateHomeLanguageBridge = <
+  TError = ErrorType<ErrorResponse | void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateHomeLanguageBridge>>,
+    TError,
+    { data: BodyType<GenerateHomeLanguageBridgeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateHomeLanguageBridge>>,
+  TError,
+  { data: BodyType<GenerateHomeLanguageBridgeBody> },
+  TContext
+> => {
+  return useMutation(getGenerateHomeLanguageBridgeMutationOptions(options));
 };
 
 /**

@@ -1,5 +1,5 @@
 import { logger } from "./logger";
-export type FeatureKey = "lesson-plan" | "classroom-copilot";
+export type FeatureKey = "lesson-plan" | "classroom-copilot" | "home-language";
 export function logUsage(event: {
   event: "reserved" | "completed" | "failed" | "blocked";
   feature: FeatureKey | "access";

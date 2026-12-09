@@ -100,6 +100,7 @@ import {
   DEMO_LESSON_PLAN,
 } from "@/data/demo-lesson";
 import { LessonPlanResults } from "@/components/LessonPlanResults";
+import { bridgeForCopy } from "@/lib/home-language-bridge";
 import { PrintableLesson } from "@/components/PrintableLesson";
 import { LessonPrintOptions } from "@/components/LessonPrintOptions";
 import { StudentPage } from "@/components/StudentPage";
@@ -114,7 +115,7 @@ import {
   type Language,
 } from "@/data/language-preview/copy";
 import { getPreviewLessonPlan } from "@/data/language-preview/demo-plan";
-import { decodeSharedPlan, encodeSharedPlan } from "@/lib/shared-plan";
+import { decodeSharedPlan, encodeSharedPlan, SharedPlanTooLargeError } from "@/lib/shared-plan";
 import {
   SCAFFOLD_ALTERNATIVES,
   type PlanningDiagnosis,
@@ -271,6 +272,7 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
       ? `KEPT SUPPORT ALTERNATIVES\n${SCAFFOLD_ALTERNATIVES.filter((alternative) => diagnosis.selectedAlternativeIds.includes(alternative.id)).map((alternative) => alternative.title).join("\n")}`
       : null,
     `KEY VOCABULARY\n${lesson.keyVocabulary.join(", ")}`,
+    bridgeForCopy(lesson.homeLanguageBridge),
     `SENTENCE FRAMES\n${lesson.sentenceFrames.map((frame, index) => `${index + 1}. ${frame}`).join("\n")}`,
     `WARM-UP\n${lesson.warmUp}`,
     `MAIN ACTIVITY\n${lesson.mainActivity}`,
@@ -425,6 +427,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const [isSharedPlan, setIsSharedPlan] = useState(false);
   const [shareError, setShareError] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [shareWarning, setShareWarning] = useState<string | null>(null);
   const [copiedSection, setCopiedSection] = useState<string | null>(null);
   const [showPlanningContext, setShowPlanningContext] = useState(false);
   const [isEditingDiagnosis, setIsEditingDiagnosis] = useState(false);
@@ -716,7 +719,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     });
   }
 
-  function handleGeneratedLesson(result: LessonPlan, vals: GenerateLessonPlanBody) {
+  function handleGeneratedLesson(generated: LessonPlan, vals: GenerateLessonPlanBody) {
+    const result = { ...generated, studentMaterialsLanguage: vals.studentMaterialsLanguage ?? "en" };
     firstPrint.current.ready();
     setIsEditingRequest(false);
     const currentDraft = form.getValues();
@@ -883,12 +887,18 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
 
   async function shareCurrentPlan() {
     if (!displayed) return;
-    const encoded = await encodeSharedPlan(displayed);
-    const url = new URL(window.location.href);
-    url.search = "";
-    url.searchParams.set("share", encoded);
-    url.hash = "";
-    setShareUrl(url.toString());
+    setShareUrl(null);
+    setShareWarning(null);
+    try {
+      const encoded = await encodeSharedPlan(displayed);
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.searchParams.set("share", encoded);
+      url.hash = "";
+      setShareUrl(url.toString());
+    } catch (error) {
+      setShareWarning(error instanceof SharedPlanTooLargeError ? error.message : "We couldn’t create a share link. Copy the plan or print it to share it instead.");
+    }
   }
 
   function saveSharedCopy() {
@@ -926,6 +936,15 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     };
     setDisplayed({ ...displayed, lesson, planningDiagnosis });
     if (savedId) update(savedId, { lesson, title: lesson.title, planningDiagnosis });
+    if (changes.homeLanguageBridge && !isDemo && !isSharedPlan) {
+      const next = { ...displayed, lesson, planningDiagnosis };
+      const id = savedId ?? save(lesson, { ...displayed, planningDiagnosis });
+      if (!savedId) { setSavedId(id); displayedId.current = id; }
+      update(id, { lesson, settingsPending: true });
+      const revision = (settingsRevisions.current.get(id) ?? 0) + 1;
+      settingsRevisions.current.set(id, revision);
+      syncPlanSettings(id, next, settingsForPlan(next), revision);
+    }
   }
 
   function updatePlanningDiagnosis(changes: Partial<PlanningDiagnosis>) {
@@ -1774,9 +1793,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         )}
 
         <Dialog
-          open={Boolean(shareUrl)}
+          open={Boolean(shareUrl || shareWarning)}
           onOpenChange={(open) => {
-            if (!open) setShareUrl(null);
+            if (!open) { setShareUrl(null); setShareWarning(null); }
           }}
         >
           <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-border/80 bg-card sm:max-w-lg">
@@ -1789,11 +1808,10 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                 Share this plan
               </DialogTitle>
               <DialogDescription className="leading-relaxed">
-                This link contains a snapshot of the lesson. Your coworker will
-                open it through Scaffold and save an independent copy.
+                {shareWarning ? "You can share this plan by copying it or printing it." : "This link contains a snapshot of the lesson. Your coworker will open it through Scaffold and save an independent copy."}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-2">
+            {shareWarning ? <p role="alert">{shareWarning}</p> : <div className="space-y-2">
               <Input
                 value={shareUrl ?? ""}
                 readOnly
@@ -1805,16 +1823,16 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                 Anyone with this link can view the snapshot. Don’t include
                 student names or private details.
               </p>
-            </div>
+            </div>}
             <DialogFooter className="gap-2 sm:space-x-0">
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => setShareUrl(null)}
+                onClick={() => { setShareUrl(null); setShareWarning(null); }}
               >
                 Cancel
               </Button>
-              <Button
+              {shareUrl && <Button
                 type="button"
                 className="gap-2"
                 onClick={() => copySection("share-link", shareUrl ?? "")}
@@ -1825,7 +1843,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                   <Copy className="h-4 w-4" />
                 )}
                 {copiedSection === "share-link" ? "Link copied" : "Copy link"}
-              </Button>
+              </Button>}
             </DialogFooter>
           </DialogContent>
         </Dialog>

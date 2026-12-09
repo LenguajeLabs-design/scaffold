@@ -1,0 +1,146 @@
+[
+  {
+    "id": "plants-spanish-arabic",
+    "fictional": true,
+    "input": {
+      "gradeLevel": "Grade 2",
+      "lessonGoal": "Observe two fictional seedlings and explain what plants need to grow.",
+      "keyVocabulary": [
+        "plant",
+        "root",
+        "water",
+        "observe"
+      ],
+      "languages": [
+        "Spanish",
+        "Arabic"
+      ]
+    },
+    "bridge": {
+      "languages": [
+        {
+          "language": "Spanish",
+          "vocabulary": [
+            {
+              "english": "plant",
+              "translation": "planta"
+            },
+            {
+              "english": "root",
+              "translation": "raíz"
+            },
+            {
+              "english": "water",
+              "translation": "agua"
+            },
+            {
+              "english": "observe",
+              "translation": "observar"
+            }
+          ],
+          "vocabularyWhy": "Connect familiar words to the English words used in the task.",
+          "preview": [
+            "Las plantas cambian mientras crecen.",
+            "Podemos observarlas y hablar de lo que notamos."
+          ],
+          "previewWhy": "A short preview helps students join the discussion with their own ideas.",
+          "cognateTip": "Observe and observar share a root and both mean to look carefully.",
+          "cognateWhy": "A shared word root can help students remember the English word."
+        },
+        {
+          "language": "Arabic",
+          "vocabulary": [
+            {
+              "english": "plant",
+              "translation": "نبات"
+            },
+            {
+              "english": "root",
+              "translation": "جذر"
+            },
+            {
+              "english": "water",
+              "translation": "ماء"
+            },
+            {
+              "english": "observe",
+              "translation": "يلاحظ"
+            }
+          ],
+          "vocabularyWhy": "Connect familiar words to the English words used in the task.",
+          "preview": [
+            "تتغير النباتات أثناء نموها.",
+            "يمكننا أن نلاحظها ونتحدث عما نراه."
+          ],
+          "previewWhy": "A short preview helps students join the discussion with their own ideas."
+        }
+      ],
+      "teacherMove": "Partners who share a language talk first, then share in English using the frame.",
+      "teacherMoveWhy": "Talking through an idea first helps students explain their own thinking in English.",
+      "reduceWhen": "Once students use the English key words without checking the list, move the list to a reference card."
+    },
+    "reviewFor": [
+      "Translations match the context and should be checked by a speaker.",
+      "Preview introduces the big idea without supplying an answer.",
+      "English frames and the student thinking remain unchanged.",
+      "Each part has a plain why and an observable fading cue."
+    ]
+  },
+  {
+    "id": "narrative-chinese-simplified",
+    "fictional": true,
+    "input": {
+      "gradeLevel": "Grade 5",
+      "lessonGoal": "Use actions in a fictional story to explain a character interpretation.",
+      "keyVocabulary": [
+        "character",
+        "action",
+        "evidence",
+        "interpretation"
+      ],
+      "languages": [
+        "Chinese (Simplified)"
+      ]
+    },
+    "bridge": {
+      "languages": [
+        {
+          "language": "Chinese (Simplified)",
+          "vocabulary": [
+            {
+              "english": "character",
+              "translation": "人物"
+            },
+            {
+              "english": "action",
+              "translation": "行动"
+            },
+            {
+              "english": "evidence",
+              "translation": "证据"
+            },
+            {
+              "english": "interpretation",
+              "translation": "理解"
+            }
+          ],
+          "vocabularyWhy": "Connect familiar words to the English words used in the task.",
+          "preview": [
+            "故事中的人物会做出不同的选择。",
+            "我们可以留意他们的行动，再说说自己的想法。"
+          ],
+          "previewWhy": "A short preview helps students join the discussion with their own ideas."
+        }
+      ],
+      "teacherMove": "Partners who share a language talk first, then share in English using the frame.",
+      "teacherMoveWhy": "Talking through an idea first helps students explain their own thinking in English.",
+      "reduceWhen": "Once students use the English key words without checking the list, move the list to a reference card."
+    },
+    "reviewFor": [
+      "Translations match the context and should be checked by a speaker.",
+      "Preview introduces the big idea without supplying an answer.",
+      "English frames and the student thinking remain unchanged.",
+      "Each part has a plain why and an observable fading cue."
+    ]
+  }
+]

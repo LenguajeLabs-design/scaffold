@@ -36,6 +36,7 @@ pnpm --filter @workspace/api-server run build
 pnpm --filter @workspace/speak-your-lesson run build
 pnpm run test:planner-feedback
 pnpm run test:print-view
+pnpm run test:home-language
 ```
 
 The browser regression command serves the built files with directory redirects and genuine missing-page statuses, and intercepts all API traffic with fictional responses. It checks restoration, draft recovery, full objectives, submission metadata, legacy guidance and shared links, evidence guidance, print visibility, mobile layout, enlarged text, About access, and page metadata. It also runs axe-core, failing on serious/critical findings, and checks headings, validation focus, keyboard navigation, dialog focus return and reflow. It makes no live generation calls. Screenshots and `accessibility.json` are written to the ignored `test-results/feedback/` directory. See `docs/accessibility-audit.md` for scope, fixes and manual verification limits.
@@ -51,6 +52,18 @@ To rebuild the sharing image from the editable HTML design, run `node scripts/re
 5. Confirm production Google sign-in and cross-device retrieval. Local mocked checks do not establish production account availability.
 
 Automatic duplicate management and broader library redesign are later enhancements. Human curriculum approval remains a separate requirement before enabling any curriculum-grounded pilot.
+
+## Task 9 home-language bridge (local)
+
+Plans with Intensive or High language support can add a home-language bridge below vocabulary. Teachers choose up to three known class languages; the picker remembers choices only on this device and works without storage. Shared plans must be saved as the teacher's own copy before adding support. No planner form fields were added. New plans record optional `studentMaterialsLanguage` metadata; for Spanish student materials, the picker hides Spanish (including remembered choices) and says “Student materials are already in Spanish.” Older plans without language metadata remain valid.
+
+The separate authenticated, quota-limited `/api/home-language/generate` request sends only key vocabulary, lesson goal, grade and selected languages to the existing OpenAI service. It never sends notes, source text or sentence frames. It returns vocabulary translations, two short preview sentences, an optional cognate tip and short reasons. The partner move and observable fading cue are fixed by the server. Normal lesson generation discards any unrequested bridge, so the model cannot choose students' languages. Uncertain languages get a plain notice instead of guessed translations. Preview instructions prohibit settings, texts, characters and examples absent from the supplied goal/vocabulary. A limited multilingual validator rejects common text types absent from the goal; teacher review is still needed for other unsupported details.
+
+`lesson.homeLanguageBridge` is optional plan content. It survives browser-library, account and shared-link saves, and full-plan copy. Signed-in additions save through the existing account queue with local retry support; no new database column is needed. Remembered picker preferences are separate and never sent to accounts or analytics. There is no new funnel event or research collection. The Chinese picker label is “Chinese (Simplified)”; historical Mandarin choices and bridge labels normalize to it. Share encoding checks the same 100,000-character limit used when opening links and warns instead of offering an oversized link.
+
+Teacher print places the bridge after vocabulary and uses separate half-page cut-out cards, with further halves for longer word lists. The English student page is unchanged. The AI translation-check label appears on the bridge and each separate card section. Arabic uses RTL attributes; multilingual font fallbacks use installed Arabic/CJK fonts without external font requests. Rendering was checked in local Chromium/PDF on macOS; speakers still need to verify translations.
+
+The two fictional cases in `artifacts/api-server/fixtures/home-language-scenarios.json` cover Grade 2 plants (Spanish and Arabic) and Grade 5 narrative (Chinese (Simplified)). Stored translations are fictional test examples, not speaker-verified materials. Live development-key requests succeeded; see `docs/task-9-local-review.md` for their review and local checks.
 
 ## Task 4 print layout (local)
 

@@ -64,7 +64,7 @@ router.post("/lesson-plan/generate", async (req, res) => {
     const prompts = buildLessonPlanPrompt(input);
     const result = await callOpenAIForJSON({
       validate(value) {
-        return validateLessonPlanOutput(value, input.sourceMaterial);
+        return { ...validateLessonPlanOutput(value, input.sourceMaterial), studentMaterialsLanguage: input.studentMaterialsLanguage ?? "en" };
       },
       ...prompts,
       actor,

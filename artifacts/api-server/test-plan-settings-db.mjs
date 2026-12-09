@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { createRequire } from "node:module";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -154,6 +154,29 @@ try {
   ).rows[0];
   assert.deepEqual(stored.lesson, input.lesson);
   assert.equal(stored.plan_settings, null);
+  const bridge = JSON.parse(
+    await readFile("fixtures/home-language-scenarios.json", "utf8"),
+  )[0].bridge;
+  await api.saveAccountLesson(actor, {
+    ...input,
+    lesson: {
+      ...input.lesson,
+      homeLanguageBridge: bridge,
+      studentMaterialsLanguage: "es",
+    },
+  });
+  assert.deepEqual(
+    (await api.listAccountLessons(actor))[0].lesson.homeLanguageBridge,
+    bridge,
+    "bridge survives PostgreSQL save/reload without a new column",
+  );
+  assert.equal(
+    (await api.listAccountLessons(actor))[0].lesson.studentMaterialsLanguage,
+    "es",
+  );
+  console.log(
+    "PASS: optional bridge survives account PostgreSQL save and reload.",
+  );
   console.log(
     "PASS: real PostgreSQL idempotent one-column upgrade, unchanged legacy rows/lesson JSON, reload, old-client preservation, partial updates and clearing.",
   );

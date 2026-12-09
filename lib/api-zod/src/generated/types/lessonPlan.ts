@@ -5,10 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { HomeLanguageBridge } from "./homeLanguageBridge";
 import type { InstructionalReasoning } from "./instructionalReasoning";
+import type { LessonPlanStudentMaterialsLanguage } from "./lessonPlanStudentMaterialsLanguage";
 import type { LessonXray } from "./lessonXray";
 
 export interface LessonPlan {
+  /** Optional recorded language of the generated student materials; older plans may omit it. */
+  studentMaterialsLanguage?: LessonPlanStudentMaterialsLanguage;
   title: string;
   integratedUnitGoal: string;
   contentObjective: string;
@@ -26,6 +30,7 @@ export interface LessonPlan {
   /** One complete sentence naming the main support, without truncation */
   scaffoldSummary?: string;
   instructionalReasoning?: InstructionalReasoning;
+  homeLanguageBridge?: HomeLanguageBridge;
   lessonXray?: LessonXray;
   scaffoldFadingPlan: string;
   formativeAssessment: string;
