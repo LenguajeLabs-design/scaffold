@@ -104,3 +104,38 @@ How to use this file: copy the **Prompt** for the next task into Codex. When Cod
 > Run all local checks.
 
 **How to check:** Paste fictional text with a made-up name and see it flagged. Delete a test plan and confirm it's gone after a refresh and on another device.
+
+---
+
+## 9. Home-language bridge (for students new to English)
+
+**Why:** Educator feedback asked for connections to home languages. Students at the earliest stages of English (roughly WIDA 1–2) can understand the big idea in their strongest language first, then attach the English words to it. This is a key part of what an EAL specialist adds when co-planning. It has to add **no extra step** for teachers who don't need it.
+
+**Prompt:**
+> Read AGENTS.md (Instructional rules, Student privacy, Plain language on screen). Add an optional home-language bridge to the finished lesson plan.
+>
+> (1) **Trigger.** Only when the plan's language support is "Intensive language support" or "High language support" (values `1` and `2` in `lib/lesson-presentation.ts`), show one button below the vocabulary section of the plan: "Add home-language support". Don't change the planner input form. Never show it for other support levels or for plans without a support level.
+>
+> (2) **Choose languages, no typing needed.** Clicking the button shows toggle buttons for common languages (Spanish, Arabic, Mandarin, Korean, Portuguese, French) plus "+ Other" with a short text box. Allow up to 3 languages. Helper text: "Only add languages you know students speak." Scaffold must never guess or suggest which languages students speak. Remember the last choice in `localStorage` on that device only (wrapped in try/catch, works without it). Don't send it to analytics or the account.
+>
+> (3) **Generate and add to the plan without rerunning it.** Add a new endpoint (optional fields in the OpenAPI contract, regenerate the clients) that takes the existing plan's key vocabulary, lesson goal and grade plus the chosen languages, and returns, per language:
+> - the key vocabulary words translated (English | home language table);
+> - a two-sentence, grade-appropriate preview of the lesson's big idea;
+> - optionally one cognate tip, only where a real cognate exists (e.g. Spanish/Portuguese/French).
+> Plus one teacher move: "Partners who share a language talk first, then share in English using the frame." The rest of the plan must not change.
+>
+> (4) **Instructional limits (put these in the AI instructions and in tests).** Never translate the full lesson, the source text, answers, or completed sentence frames. Sentence frames stay in English. The home language supports thinking and talking; the English task stays the same. Each part carries a one-sentence "why". Include a "When to reduce this support" line (e.g. once a student uses the English key words without checking the list, move the list to a reference card).
+>
+> (5) **Translation label.** Show "Translated by AI. Ask a speaker to check before printing." once per section, on screen and in print. If the model is unsure about a language, say so plainly instead of guessing.
+>
+> (6) **Section look.** New section "Home-language bridge" with its own icon and label (e.g. a bridge or globe icon), following the section color coding rules: never color alone. Plain classroom words only; no "Level 1–6" on screen.
+>
+> (7) **Print.** In the teacher print, add the section after vocabulary. Add the home-language words as cut-out desk cards on their own half page so students can keep them; the English student page stays as it is. Use fonts that render Arabic (right-to-left, `dir="rtl"`) and Chinese/Korean characters correctly.
+>
+> (8) **Saving and old plans.** Save the bridge with the plan as an optional field in browser-library plans, saved account plans and shared links. Plans without it must open, copy and print exactly as before.
+>
+> (9) **Privacy.** Languages are stored at class level only ("students who speak Arabic"). Never tie a language to a student name. No new research data collection; an anonymous `home_language_added` funnel event is acceptable only if it carries no language names.
+>
+> Add 2 fictional fixtures (e.g. Grade 2 plants with Spanish + Arabic; Grade 5 narrative with Mandarin). Run all local checks.
+
+**How to check:** Make a plan with "Intensive language support". Click "Add home-language support", choose Spanish and Arabic, and confirm the section appears without the rest of the plan changing. Confirm frames stay in English and nothing translates the answers. Make a plan with "Moderate language support" and confirm the button doesn't appear. Print: the desk cards fit on half a page and Arabic reads right to left. Open an old saved plan and confirm it still opens and prints. Before release, ask one or two EAL specialists who speak the languages to check the translations and the two-sentence previews.
