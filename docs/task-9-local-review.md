@@ -1,6 +1,6 @@
 # Task 9 local review
 
-December 9, 2026. Branch: `codex/task-9-home-language-plan`. Local implementation and verification; no push, merge or deployment. Task 8 and PR #42 were left alone.
+December 9, 2026. Branch: `codex/task-9-home-language-plan`. Task 9 implementation and verification. Updated from main after PR #42 merged; the Task 9 pull request remains unmerged and no deployment was performed.
 
 ## Changed behavior
 
@@ -88,3 +88,13 @@ The maximum-field bridge fits with the prepared base plan in either mode. Existi
 ## Review artifacts
 
 Ignored local artifacts are in `test-results/home-language/`: screen captures, teacher/student PDFs, layout metrics and the historical failed probes, successful reruns and share-size metrics. The stored fixture translations are illustrative and still require a speaker to check. Arabic shaping, RTL placement and Chinese characters were visually inspected in rendered PDFs on macOS; native printer and other-platform font rendering remain manual checks.
+
+## Integration with main after PR #42
+
+Merged `origin/main` at `f5145f3`, which contains the privacy release. The only textual conflict was the API instructional test command; it now runs both privacy and home-language tests. Generated clients were regenerated from the merged OpenAPI source. The home-language browser suite also runs in the existing GitHub Actions regression workflow. Local checks cover the combined name-review, account deletion, bridge saving, print and legacy-plan behavior.
+
+## Korean example review
+
+A requested fictional Grade 2 plants/Korean generation initially returned HTTP 503 with `invalid_model_output` (4,618 ms). While investigating, a regression confirmed that the Korean word “이야기” can mean ordinary discussion as well as a story. The text-type guard now checks story-reading/book context instead of rejecting all discussion wording. Tests accept talking about plant observations and still reject reading an unprovided story. Native-speaker review of the resulting example remains pending.
+
+After the validator correction, the Korean plants request returned HTTP 200 in 8,378 ms. It translated plant/root/water/observe as 식물/뿌리/물/관찰하다 and returned a two-sentence preview about observing two seedlings and explaining plant needs. A PDF with the exact live output and desk cards is available locally for native-speaker review.

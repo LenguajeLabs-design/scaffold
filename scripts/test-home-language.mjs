@@ -458,7 +458,7 @@ try {
     assert.ok(
       events.every(
         (e) =>
-          !JSON.stringify(e).match(/Spanish|Arabic|Chinese (Simplified)|Urdu/),
+          !["Spanish", "Arabic", "Chinese (Simplified)", "Urdu"].some(language => JSON.stringify(e).includes(language)),
       ),
     );
     assert.deepEqual(errors, []);

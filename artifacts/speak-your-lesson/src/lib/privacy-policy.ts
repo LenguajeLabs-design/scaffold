@@ -1,0 +1,27 @@
+// Shared by the About section and the standalone policy emitted at build time.
+export const PRIVACY_UPDATED = "December 8, 2026";
+export const PRIVACY_SECTIONS = [
+  { title: "Before you submit", paragraphs: [
+    "Scaffold is an educator planning tool. Please leave out student names, confidential records and identifying student work. We look for names and personal details, but please check. Suggestions run in your browser and let you remove or keep each item. They can miss details or flag a book character or author; they are not a privacy guarantee and do not block creation.",
+    "When you create support, your submitted lesson focus, notes, pasted lesson, separate speaking/reading/writing context, grade, support choice and output-language choices go to Scaffold’s API and OpenAI for generation. Any personal details you keep in that text are included. Scaffold does not add your account email or saved check-in/timing settings to the generation prompt. Prepared sample mode does not send your entered lesson for generation.",
+  ] },
+  { title: "In this browser", paragraphs: [
+    "Saved plans stay in browser storage, including lesson content, planning evidence, check-in choice/date and lesson timings. Copilot keeps its saved questions and responses here too. Language preferences, onboarding and return-visit flags are also stored. Campaign tags and private-beta access-code state use session storage. Google sign-in tokens stay in memory until they expire or you sign out. The API uses a signed guest cookie, valid for up to a year, to apply guest allowances.",
+  ] },
+  { title: "Plans saved to your account", paragraphs: [
+    "Google sign-in provides a verified email and account identifier. Scaffold stores the email, a hashed account identifier, the marketing-consent flag and timestamps. Account-saved plans contain lesson content, title, grade, support setting, topic, any supplied unit label and timestamps. Optional plan settings hold the latest check-in choice/date and lesson timings; temporary check-in observations are not saved. Signed-in plans and settings sync through the API to Scaffold’s account database and are cached in your browser. The cache also records the hashed account identifier to recognize account copies on refresh.",
+    "You can delete one saved plan or all saved plans with confirmation. While signed in, this deletes the plans and their check-ins/timings from your account and this browser. Account copies in another browser are reconciled when it next signs in or refreshes its account data. Browser-only plans are deleted locally. This does not delete your Google account, Scaffold account profile, operational records, separate Copilot sessions or independent copies already kept elsewhere. If deletion fails, Scaffold shows an error and lets you retry.",
+  ] },
+  { title: "Shared links and copies", paragraphs: [
+    "A shared link contains an encoded snapshot in its URL: lesson content, planning evidence and any check-in/timings. Encoding is not encryption or access control. Anyone with the link can open and keep a copy. The full link may remain in browser history or reach services through which it is sent. Deleting your saved plan does not revoke an existing link, a recipient’s copy, copied text or printed materials. Review a plan before sharing it.",
+  ] },
+  { title: "Usage and analytics", paragraphs: [
+    "Scaffold records controlled events such as opening a sample, creating/copying/saving support, returning to the planner and opening the feedback survey. These events can include the screen and bounded campaign tags. They do not deliberately include lesson text, learner notes, check-in choices or account identities.",
+    "The anonymous first_print_opened event records elapsed milliseconds from creating support to the first print-dialog opening and whether it was a teacher or student page. It omits credentials, campaign tags, account/plan identifiers and lesson content. Opening the dialog does not prove that anything was printed.",
+    "To enforce allowances and protect service costs, the API stores hashed guest/account and network identifiers, hashed request fingerprints, request outcomes, timestamps and token counts. Detailed request rows older than seven days are cleaned during generation admission; aggregate totals and operational logs have separate retention. HTTP logs record request paths, status and timing rather than request bodies or full query strings. Hosting and other service providers still receive ordinary connection information. Deleting a plan does not erase these records. Scaffold does not sell planning information or build advertising profiles from it.",
+  ] },
+  { title: "Feedback and questions", paragraphs: [
+    "Feedback is voluntary and opens a separate Google Form. Scaffold records the survey-link click without appending your lesson or account information to the form URL. What you enter in the form is handled separately through Google Forms. Follow the form’s own collection and quotation-consent information; submitting feedback is not, by itself, permission to publish a quote. Do not include student details in feedback.",
+    "For privacy questions or a request concerning your account data, contact hello@federicoorozco.co. This policy describes Scaffold’s application behavior; it does not promise a retention period or training policy on behalf of OpenAI, Google or the hosting providers.",
+  ] },
+] as const;

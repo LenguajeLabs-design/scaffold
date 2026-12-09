@@ -205,85 +205,10 @@ export function useListAccountLessons<
 }
 
 /**
- * @summary List account signup and saved-lesson summaries for administrators
- */
-export const getListAdminAccountsUrl = () => {
-  return `/api/admin/accounts`;
-};
-
-export const listAdminAccounts = async (
-  options?: RequestInit,
-): Promise<AdminAccountsResponse> => {
-  return customFetch<AdminAccountsResponse>(getListAdminAccountsUrl(), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getListAdminAccountsQueryKey = () => {
-  return [`/api/admin/accounts`] as const;
-};
-
-export const getListAdminAccountsQueryOptions = <
-  TData = Awaited<ReturnType<typeof listAdminAccounts>>,
-  TError = ErrorType<ErrorResponse>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listAdminAccounts>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getListAdminAccountsQueryKey();
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listAdminAccounts>>
-  > = ({ signal }) => listAdminAccounts({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listAdminAccounts>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type ListAdminAccountsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listAdminAccounts>>
->;
-export type ListAdminAccountsQueryError = ErrorType<ErrorResponse>;
-
-/**
- * @summary List account signup and saved-lesson summaries for administrators
- */
-
-export function useListAdminAccounts<
-  TData = Awaited<ReturnType<typeof listAdminAccounts>>,
-  TError = ErrorType<ErrorResponse>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listAdminAccounts>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getListAdminAccountsQueryOptions(options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
  * @summary Save or update a lesson for the verified account
  */
 export const getSaveAccountLessonUrl = () => {
-  return `/api/admin/accounts`;
+  return `/api/account/lessons`;
 };
 
 export const saveAccountLesson = async (
@@ -364,6 +289,246 @@ export const useSaveAccountLesson = <
 > => {
   return useMutation(getSaveAccountLessonMutationOptions(options));
 };
+
+/**
+ * @summary Delete all saved plans and their settings for the verified account
+ */
+export const getDeleteAllAccountLessonsUrl = () => {
+  return `/api/account/lessons`;
+};
+
+export const deleteAllAccountLessons = async (
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteAllAccountLessonsUrl(), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteAllAccountLessonsMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAllAccountLessons>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAllAccountLessons>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["deleteAllAccountLessons"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAllAccountLessons>>,
+    void
+  > = () => {
+    return deleteAllAccountLessons(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAllAccountLessonsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAllAccountLessons>>
+>;
+
+export type DeleteAllAccountLessonsMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete all saved plans and their settings for the verified account
+ */
+export const useDeleteAllAccountLessons = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAllAccountLessons>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAllAccountLessons>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getDeleteAllAccountLessonsMutationOptions(options));
+};
+
+/**
+ * @summary Delete one saved plan and its settings for the verified account
+ */
+export const getDeleteAccountLessonUrl = (id: string) => {
+  return `/api/account/lessons/${id}`;
+};
+
+export const deleteAccountLesson = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteAccountLessonUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteAccountLessonMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAccountLesson>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAccountLesson>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteAccountLesson"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAccountLesson>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteAccountLesson(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAccountLessonMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAccountLesson>>
+>;
+
+export type DeleteAccountLessonMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete one saved plan and its settings for the verified account
+ */
+export const useDeleteAccountLesson = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAccountLesson>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAccountLesson>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteAccountLessonMutationOptions(options));
+};
+
+/**
+ * @summary List account signup and saved-lesson summaries for administrators
+ */
+export const getListAdminAccountsUrl = () => {
+  return `/api/admin/accounts`;
+};
+
+export const listAdminAccounts = async (
+  options?: RequestInit,
+): Promise<AdminAccountsResponse> => {
+  return customFetch<AdminAccountsResponse>(getListAdminAccountsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAdminAccountsQueryKey = () => {
+  return [`/api/admin/accounts`] as const;
+};
+
+export const getListAdminAccountsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAdminAccounts>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminAccounts>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAdminAccountsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAdminAccounts>>
+  > = ({ signal }) => listAdminAccounts({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminAccounts>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAdminAccountsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAdminAccounts>>
+>;
+export type ListAdminAccountsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary List account signup and saved-lesson summaries for administrators
+ */
+
+export function useListAdminAccounts<
+  TData = Awaited<ReturnType<typeof listAdminAccounts>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminAccounts>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAdminAccountsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * Returns server health status

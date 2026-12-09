@@ -98,6 +98,12 @@ export const listAccountLessonsResponseLessonsItemPlanSettingsLessonTimingsOneSt
 
 export const ListAccountLessonsResponse = zod.object({
   account: zod.object({
+    id: zod
+      .string()
+      .optional()
+      .describe(
+        "Hashed account identifier for reconciling account copies in this browser.",
+      ),
     email: zod.string().email(),
     marketingOptIn: zod.boolean(),
   }),
@@ -442,42 +448,6 @@ export const ListAccountLessonsResponse = zod.object({
         .describe(
           "Optional saved-plan settings, separate from generated lesson content. Omitted keys preserve existing settings; explicit null removes that setting. Returned settings omit cleared keys.",
         ),
-    }),
-  ),
-});
-
-/**
- * @summary List account signup and saved-lesson summaries for administrators
- */
-export const listAdminAccountsResponseSummaryTotalAccountsMin = 0;
-
-export const listAdminAccountsResponseSummaryMarketingOptInAccountsMin = 0;
-
-export const listAdminAccountsResponseSummarySavedLessonsMin = 0;
-
-export const listAdminAccountsResponseAccountsItemSavedLessonCountMin = 0;
-
-export const ListAdminAccountsResponse = zod.object({
-  summary: zod.object({
-    totalAccounts: zod
-      .number()
-      .min(listAdminAccountsResponseSummaryTotalAccountsMin),
-    marketingOptInAccounts: zod
-      .number()
-      .min(listAdminAccountsResponseSummaryMarketingOptInAccountsMin),
-    savedLessons: zod
-      .number()
-      .min(listAdminAccountsResponseSummarySavedLessonsMin),
-  }),
-  accounts: zod.array(
-    zod.object({
-      email: zod.string().email(),
-      createdAt: zod.coerce.date(),
-      updatedAt: zod.coerce.date(),
-      marketingOptIn: zod.boolean(),
-      savedLessonCount: zod
-        .number()
-        .min(listAdminAccountsResponseAccountsItemSavedLessonCountMin),
     }),
   ),
 });
@@ -944,6 +914,12 @@ export const saveAccountLessonResponseLessonPlanSettingsLessonTimingsOneStepMinu
 
 export const SaveAccountLessonResponse = zod.object({
   account: zod.object({
+    id: zod
+      .string()
+      .optional()
+      .describe(
+        "Hashed account identifier for reconciling account copies in this browser.",
+      ),
     email: zod.string().email(),
     marketingOptIn: zod.boolean(),
   }),
@@ -1282,6 +1258,49 @@ export const SaveAccountLessonResponse = zod.object({
         "Optional saved-plan settings, separate from generated lesson content. Omitted keys preserve existing settings; explicit null removes that setting. Returned settings omit cleared keys.",
       ),
   }),
+});
+
+/**
+ * @summary Delete one saved plan and its settings for the verified account
+ */
+export const DeleteAccountLessonParams = zod.object({
+  id: zod.coerce.string().uuid(),
+});
+
+/**
+ * @summary List account signup and saved-lesson summaries for administrators
+ */
+export const listAdminAccountsResponseSummaryTotalAccountsMin = 0;
+
+export const listAdminAccountsResponseSummaryMarketingOptInAccountsMin = 0;
+
+export const listAdminAccountsResponseSummarySavedLessonsMin = 0;
+
+export const listAdminAccountsResponseAccountsItemSavedLessonCountMin = 0;
+
+export const ListAdminAccountsResponse = zod.object({
+  summary: zod.object({
+    totalAccounts: zod
+      .number()
+      .min(listAdminAccountsResponseSummaryTotalAccountsMin),
+    marketingOptInAccounts: zod
+      .number()
+      .min(listAdminAccountsResponseSummaryMarketingOptInAccountsMin),
+    savedLessons: zod
+      .number()
+      .min(listAdminAccountsResponseSummarySavedLessonsMin),
+  }),
+  accounts: zod.array(
+    zod.object({
+      email: zod.string().email(),
+      createdAt: zod.coerce.date(),
+      updatedAt: zod.coerce.date(),
+      marketingOptIn: zod.boolean(),
+      savedLessonCount: zod
+        .number()
+        .min(listAdminAccountsResponseAccountsItemSavedLessonCountMin),
+    }),
+  ),
 });
 
 /**

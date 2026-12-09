@@ -22,7 +22,7 @@ No other fields. No student names, proficiency labels or new lesson activities. 
 // Catch common text-type additions in the supported picker languages. This is
 // a limited grounding check; the prompt and teacher review cover other details.
 const TEXT_TYPES = [
-  /\b(story|stories|narrative|narratives|cuento|cuentos|récit|récits|histoire|histoires|história|histórias|conto|contos)\b|故事|叙事|이야기|서사|قصة|قصص/iu,
+  /\b(story|stories|narrative|narratives|cuento|cuentos|récit|récits|histoire|histoires|história|histórias|conto|contos)\b|故事|叙事|이야기(?:책|를\s*읽|\s*속)|서사|قصة|قصص/iu,
   /\b(poem|poems|poetry|poema|poemas|poésie|poème|poèmes|poesia)\b|诗|시를|시의|قصيدة|شعر/iu,
   /\b(article|articles|artículo|artículos|artigo|artigos)\b|文章|기사|مقال/iu,
   /\b(report|reports|informe|informes|rapport|rapports|relatório|relatórios)\b|报告|보고서|تقرير/iu,

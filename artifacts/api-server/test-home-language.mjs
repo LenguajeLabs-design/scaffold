@@ -88,6 +88,7 @@ for (const preview of [
   ],
   ["ستقرأ قصة عن النباتات.", "لاحظ النباتات."],
   ["我们会读一个关于植物的故事。", "观察植物。"],
+  ["오늘은 식물에 관한 이야기를 읽어요.", "식물을 관찰해요."],
 ]) {
   const ungrounded = structuredClone(bridge);
   ungrounded.languages[0].preview = preview;
@@ -96,6 +97,9 @@ for (const preview of [
     "reject a text type absent from the goal",
   );
 }
+const koreanDiscussion = structuredClone(bridge);
+koreanDiscussion.languages = [{ ...koreanDiscussion.languages[0], language: "Korean", preview: ["두 모종을 살펴보고 무엇을 보았는지 이야기해 봐요.", "식물이 자라는 데 무엇이 필요한지 생각해 봐요."] }];
+assert.doesNotThrow(() => api.validateHomeLanguageBridge(koreanDiscussion, { ...input, languages: ["Korean"] }), "Korean talk-about wording is not an invented story");
 const story = structuredClone(bridge);
 story.languages[0].preview = [
   "Read a story about plants.",

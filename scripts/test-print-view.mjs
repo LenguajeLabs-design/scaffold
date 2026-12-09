@@ -323,7 +323,7 @@ async function pdf(name) {
   pages.push({ name, pages: count });
   return count;
 }
-async function openFixture(lesson) {
+async function openFixture(lesson, target = page) {
   const value = {
     version: 1,
     plan: {
@@ -333,14 +333,35 @@ async function openFixture(lesson) {
       topic: "Fictional print verification",
     },
   };
-  await page.goto(
+  await target.goto(
     origin +
       "/planner/?share=g." +
       gzipSync(Buffer.from(JSON.stringify(value))).toString("base64url"),
   );
-  await page
+  await target
     .getByRole("heading", { name: lesson.title, exact: true })
     .waitFor();
+}
+async function verifyDelayedResultFocus() {
+  const isolated = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  try {
+    await isolated.addInitScript(() => localStorage.setItem("scaffold-onboarding-seen-v1", "true"));
+    await isolated.route("**/api/**", route => route.fulfill({ json: { requireAccessCode: false, googleClientId: null } }));
+    const target = await isolated.newPage();
+    await target.clock.install({ time: new Date("2026-12-08T00:00:00Z") });
+    await target.clock.pauseAt(new Date("2026-12-08T00:00:01Z"));
+    await openFixture(sample, target);
+    const printButton = target.getByRole("button", { name: "Print teacher plan", exact: true });
+    await printButton.focus();
+    await target.clock.runFor(150);
+    assert.equal(await printButton.evaluate(node => node === document.activeElement), true,
+      "delayed result scrolling must not steal focus from the teacher's chosen control");
+    await target.clock.resume();
+    await printButton.press("Enter");
+    await target.getByRole("dialog").getByRole("checkbox", { name: "Include reasoning" }).waitFor();
+  } finally {
+    await isolated.close();
+  }
 }
 async function teacher(reasoning = false, minutes) {
   if (minutes)
@@ -420,6 +441,7 @@ async function reset() {
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
 }
 try {
+  await verifyDelayedResultFocus();
   await page.setContent(
     await readFile(path.join(root, "docs/mockups/print-view.html"), "utf8"),
   );
