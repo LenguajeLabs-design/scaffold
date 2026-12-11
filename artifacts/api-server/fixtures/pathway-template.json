@@ -1,0 +1,180 @@
+{
+  "id": "77777777-7777-4777-8777-777777777777",
+  "title": "The Power of an Argument",
+  "gradeLevel": "Grade 5",
+  "weeks": 8,
+  "overview": "Repository-template test pathway for Grade 5 EAL. Not the teacher’s real unit-plan document.",
+  "finalTask": "Present a position with reasons and evidence.",
+  "sustainedObjective": "State a position, support it with reasons and evidence, explain the evidence and recognise other views, and conclude.",
+  "functions": [
+    "argue",
+    "explain"
+  ],
+  "genre": {
+    "type": "argument",
+    "subtype": "one position",
+    "keyLanguage": "I think, should; because, but, so; according to; this shows that; however; in conclusion"
+  },
+  "stages": [
+    {
+      "id": "field",
+      "weeks": [
+        1,
+        2
+      ],
+      "focus": "State a position and find reasons and evidence.",
+      "heavierFrame": "I think students should / should not have homework because ___. The author says ___.",
+      "lighterFrame": "I think ___ because ___."
+    },
+    {
+      "id": "explore",
+      "weeks": [
+        3
+      ],
+      "focus": "Notice how an argument connects reasons, examples and explanation.",
+      "heavierFrame": "One reason is ___. For example, ___. This shows that ___.",
+      "lighterFrame": "One reason is ___. For example, ___."
+    },
+    {
+      "id": "joint",
+      "weeks": [
+        4,
+        5
+      ],
+      "focus": "Negotiate an argument using evidence and other views.",
+      "heavierFrame": "According to ___, ___. This shows that ___. Some people think ___. However, ___.",
+      "lighterFrame": "This shows that ___. However, ___."
+    },
+    {
+      "id": "independent",
+      "weeks": [
+        6,
+        7
+      ],
+      "focus": "Choose a position and compose an argument.",
+      "heavierFrame": "claim → reason + evidence → This shows that ___ → However, ___ → In conclusion, ___",
+      "lighterFrame": "word list only"
+    },
+    {
+      "id": "reflect",
+      "weeks": [
+        8
+      ],
+      "focus": "Present a position and reflect on evidence.",
+      "heavierFrame": "My position is ___. The evidence suggests ___.",
+      "lighterFrame": "My position is ___ because ___."
+    }
+  ],
+  "wordBank": [
+    {
+      "word": "opinion",
+      "introducedAt": "field"
+    },
+    {
+      "word": "argument",
+      "introducedAt": "field"
+    },
+    {
+      "word": "agree",
+      "introducedAt": "field"
+    },
+    {
+      "word": "disagree",
+      "introducedAt": "field"
+    },
+    {
+      "word": "reason",
+      "introducedAt": "field"
+    },
+    {
+      "word": "fact",
+      "introducedAt": "field"
+    },
+    {
+      "word": "claim",
+      "introducedAt": "field"
+    },
+    {
+      "word": "evidence",
+      "introducedAt": "field"
+    },
+    {
+      "word": "source",
+      "introducedAt": "field"
+    },
+    {
+      "word": "perspective",
+      "introducedAt": "field"
+    },
+    {
+      "word": "introduction",
+      "introducedAt": "explore"
+    },
+    {
+      "word": "paragraph",
+      "introducedAt": "explore"
+    },
+    {
+      "word": "example",
+      "introducedAt": "explore"
+    },
+    {
+      "word": "explanation",
+      "introducedAt": "explore"
+    },
+    {
+      "word": "conclusion",
+      "introducedAt": "explore"
+    },
+    {
+      "word": "however",
+      "introducedAt": "joint"
+    },
+    {
+      "word": "support",
+      "introducedAt": "joint"
+    }
+  ],
+  "topics": [
+    {
+      "title": "Homework",
+      "weeks": [
+        1,
+        2,
+        3
+      ],
+      "words": []
+    },
+    {
+      "title": "Classroom pets",
+      "weeks": [
+        4,
+        5
+      ],
+      "words": []
+    },
+    {
+      "title": "Making our school better",
+      "weeks": [
+        6,
+        7,
+        8
+      ],
+      "words": []
+    }
+  ],
+  "routines": [
+    {
+      "routine": "vocabulary retrieval",
+      "why": "Retrieve the core words in a five-minute Do Now so they come back every lesson."
+    },
+    {
+      "routine": "sentence expansion",
+      "why": "Use because, but and so for five to ten minutes to connect ideas."
+    },
+    {
+      "routine": "partner rehearsal",
+      "why": "Give partners seven minutes to rehearse ideas before writing."
+    }
+  ]
+}
