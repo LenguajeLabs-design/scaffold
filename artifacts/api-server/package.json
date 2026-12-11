@@ -11,6 +11,8 @@
     "test:access": "node test-access.mjs",
     "test:feedback": "node test-feedback.mjs",
     "test:instructional": "node test-instructional-contract.mjs && node test-lesson-xray.mjs && node test-plan-settings.mjs && node test-privacy.mjs && node test-home-language.mjs",
+    "test:pathways": "node test-pathways.mjs",
+    "test:pathways:db": "node test-pathways-db.mjs",
     "test:settings:db": "node test-plan-settings-db.mjs",
     "test:usage": "node test-usage.mjs",
     "test:xray": "node test-lesson-xray.mjs"

@@ -18,6 +18,7 @@ import type {
 
 import type {
   AccountLessonsResponse,
+  AccountUnitsResponse,
   AdminAccountsResponse,
   ClassroomSupport,
   ErrorResponse,
@@ -30,6 +31,8 @@ import type {
   RecordFunnelEventBody,
   SaveAccountLessonBody,
   SaveAccountLessonResponse,
+  SaveAccountUnitBody,
+  SaveAccountUnitResponse,
   ValidateAccessCode200,
   ValidateAccessCodeBody,
 } from "./api.schemas";
@@ -127,6 +130,251 @@ export const useValidateAccessCode = <
   TContext
 > => {
   return useMutation(getValidateAccessCodeMutationOptions(options));
+};
+
+/**
+ * @summary List pathways for the verified account
+ */
+export const getListAccountUnitsUrl = () => {
+  return `/api/account/units`;
+};
+
+export const listAccountUnits = async (
+  options?: RequestInit,
+): Promise<AccountUnitsResponse> => {
+  return customFetch<AccountUnitsResponse>(getListAccountUnitsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAccountUnitsQueryKey = () => {
+  return [`/api/account/units`] as const;
+};
+
+export const getListAccountUnitsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAccountUnits>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listAccountUnits>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAccountUnitsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAccountUnits>>
+  > = ({ signal }) => listAccountUnits({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAccountUnits>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAccountUnitsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAccountUnits>>
+>;
+export type ListAccountUnitsQueryError = ErrorType<void>;
+
+/**
+ * @summary List pathways for the verified account
+ */
+
+export function useListAccountUnits<
+  TData = Awaited<ReturnType<typeof listAccountUnits>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listAccountUnits>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAccountUnitsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save the selected pathway for the verified account
+ */
+export const getSaveAccountUnitUrl = () => {
+  return `/api/account/units`;
+};
+
+export const saveAccountUnit = async (
+  saveAccountUnitBody: SaveAccountUnitBody,
+  options?: RequestInit,
+): Promise<SaveAccountUnitResponse> => {
+  return customFetch<SaveAccountUnitResponse>(getSaveAccountUnitUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(saveAccountUnitBody),
+  });
+};
+
+export const getSaveAccountUnitMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveAccountUnit>>,
+    TError,
+    { data: BodyType<SaveAccountUnitBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveAccountUnit>>,
+  TError,
+  { data: BodyType<SaveAccountUnitBody> },
+  TContext
+> => {
+  const mutationKey = ["saveAccountUnit"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveAccountUnit>>,
+    { data: BodyType<SaveAccountUnitBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return saveAccountUnit(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveAccountUnitMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveAccountUnit>>
+>;
+export type SaveAccountUnitMutationBody = BodyType<SaveAccountUnitBody>;
+export type SaveAccountUnitMutationError = ErrorType<void>;
+
+/**
+ * @summary Save the selected pathway for the verified account
+ */
+export const useSaveAccountUnit = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveAccountUnit>>,
+    TError,
+    { data: BodyType<SaveAccountUnitBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveAccountUnit>>,
+  TError,
+  { data: BodyType<SaveAccountUnitBody> },
+  TContext
+> => {
+  return useMutation(getSaveAccountUnitMutationOptions(options));
+};
+
+/**
+ * @summary Delete a pathway and unlink its lessons without deleting lessons
+ */
+export const getDeleteAccountUnitUrl = (id: string) => {
+  return `/api/account/units/${id}`;
+};
+
+export const deleteAccountUnit = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteAccountUnitUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteAccountUnitMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAccountUnit>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAccountUnit>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteAccountUnit"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAccountUnit>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteAccountUnit(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAccountUnitMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAccountUnit>>
+>;
+
+export type DeleteAccountUnitMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete a pathway and unlink its lessons without deleting lessons
+ */
+export const useDeleteAccountUnit = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAccountUnit>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAccountUnit>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteAccountUnitMutationOptions(options));
 };
 
 /**
@@ -291,7 +539,7 @@ export const useSaveAccountLesson = <
 };
 
 /**
- * @summary Delete all saved plans and their settings for the verified account
+ * @summary Delete all saved lessons, pathways and plan settings for the verified account
  */
 export const getDeleteAllAccountLessonsUrl = () => {
   return `/api/account/lessons`;
@@ -349,7 +597,7 @@ export type DeleteAllAccountLessonsMutationResult = NonNullable<
 export type DeleteAllAccountLessonsMutationError = ErrorType<void>;
 
 /**
- * @summary Delete all saved plans and their settings for the verified account
+ * @summary Delete all saved lessons, pathways and plan settings for the verified account
  */
 export const useDeleteAllAccountLessons = <
   TError = ErrorType<void>,

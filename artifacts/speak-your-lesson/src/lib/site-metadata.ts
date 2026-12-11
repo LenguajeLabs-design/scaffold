@@ -32,9 +32,10 @@ export function metadataForPath(path: string) {
   const normalized = normalizePagePath(path);
   const alias = normalized === "/landing-preview";
   const page = PUBLIC_PAGES.find((item) => item.path === (alias ? "/" : normalized));
-  const canonicalPath = page?.path ?? "/";
+  const preview = normalized === "/pathway-preview";
+  const canonicalPath = page?.path ?? (preview ? "/pathway-preview" : "/");
   return {
-    title: page?.title ?? "Page unavailable | Scaffold",
+    title: page?.title ?? (preview ? "Language Pathway Preview | Scaffold" : "Page unavailable | Scaffold"),
     description: page?.description ?? "Return to Scaffold to plan instructional support for multilingual learners.",
     canonical: `${SITE_URL}${canonicalPath === "/" ? "/" : `${canonicalPath}/`}`,
     image: `${SITE_URL}${SOCIAL_IMAGE_PATH}`,

@@ -8,6 +8,7 @@
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
     "test:planner-feedback": "node scripts/test-planner-feedback.mjs",
+    "test:pathways": "node scripts/test-pathways.mjs",
     "test:print-view": "node scripts/test-print-view.mjs",
     "test:home-language": "node scripts/test-home-language.mjs",
     "test:google-sign-in": "node scripts/test-google-sign-in.mjs",
