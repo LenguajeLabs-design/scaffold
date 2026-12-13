@@ -207,6 +207,8 @@ All four tasks use the same pathway object. Define it once in the OpenAPI contra
 
 **Why:** Filling in a whole pathway by hand takes longer than most teachers have. Here Scaffold drafts it from the five setup fields or the teacher's own unit plan, and the teacher edits the draft in the Task 10 screen. The production preview lets Eowyn and Christina try it on the live site while the paper pilot continues. Setup is done once per unit, so it can take a few minutes, but no longer.
 
+**Design decided by the owner on December 13, 2026:** "guide the teacher's thinking, don't just fill in the blanks." After testing Task 10 by filling the form with a general chatbot, the owner asked that drafting work in three steps: (1) add curriculum as Word, PDF, text, paste **or phone photos**, read on the device (photos with a reader served from Scaffold's own site; the photo never leaves the device), plus an optional class-level language description; (2) check the extracted text with the name review; (3) Scaffold asks 3–5 questions that quote the curriculum and offer 2–3 choices, then drafts from the answers, labeling each part "from your curriculum" or "Scaffold's suggestion" with a one-line reason. The questions step is a second AI call (`POST /api/pathway/questions`); drafting is `POST /api/pathway/draft` rather than `/api/pathway/generate`. Each successful step uses one generation. The longer-term goal is every lesson in the unit scaffolded: a week-by-week lesson map, then lessons generated a week at a time (Task 12).
+
 **Prompt:**
 > Read AGENTS.md (Instructional rules, Student privacy), docs/ux-principles.md and docs/language-pathway-template.md. Work on branch codex/task-11-pathway-draft, from main with Task 10 merged.
 >

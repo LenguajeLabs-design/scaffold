@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import axe from "axe-core";
+import { createRequire } from "node:module";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const publicDir = path.join(root, "artifacts/speak-your-lesson/dist/public");
@@ -46,7 +47,16 @@ const mime = {
   ".js": "text/javascript",
   ".css": "text/css",
   ".woff2": "font/woff2",
+  ".mjs": "text/javascript",
 };
+// Fictional Grade 4 rock cycle unit (cyclical explanation). Never a real plan.
+const rockUnit = [
+  "Grade 4 Science: The Rock Cycle",
+  "Students explain how rocks change from one type to another over time.",
+  "Final task: draw and explain the rock cycle using the words weathering, erosion, melting and cooling.",
+  "Student Mira will lead the opening discussion.",
+].join("\n");
+const external = [];
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   let file = path.resolve(publicDir, "." + decodeURIComponent(url.pathname));
@@ -102,7 +112,9 @@ async function contextFor(seed = []) {
     const req = route.request(),
       url = new URL(req.url());
     if (!url.pathname.startsWith("/api/"))
-      return url.origin === origin ? route.continue() : route.abort();
+      return url.origin === origin
+        ? route.continue()
+        : (external.push(url.host), route.abort());
     const body = req.postDataJSON();
     requests.push({ path: url.pathname, method: req.method(), body });
     if (url.pathname === "/api/access/config")
@@ -152,6 +164,51 @@ async function contextFor(seed = []) {
       return route.fulfill({ json: { account, lessons: [] } });
     }
     if (url.pathname === "/api/events") return route.fulfill({ status: 204 });
+    if (url.pathname === "/api/pathway/questions")
+      return route.fulfill({
+        json: {
+          reading:
+            "A four-week unit on how rocks change, ending with a labeled rock cycle diagram and explanation.",
+          questions: [
+            {
+              id: "q1",
+              question: "Which language matters most for the final task?",
+              fromCurriculum: "draw and explain the rock cycle",
+              why: "It decides whether frames focus on sequence or on cause.",
+              options: [
+                { label: "Sequencing each change in order" },
+                { label: "Explaining what causes each change" },
+              ],
+            },
+            {
+              id: "q2",
+              question: "Where is your class starting from?",
+              why: "It sets how much support the first frames give.",
+              options: [
+                { label: "Most are new to science words in English" },
+                { label: "Most can describe rocks but not explain change" },
+              ],
+            },
+            {
+              id: "q3",
+              question: "Should the unit change topic partway through?",
+              why: "Topics add their own words.",
+              options: [{ label: "No, one topic" }, { label: "Yes, volcanoes then fossils" }],
+            },
+          ],
+        },
+      });
+    if (url.pathname === "/api/pathway/draft")
+      return route.fulfill({
+        json: {
+          pathway: { ...sample, id: crypto.randomUUID(), title: "The Rock Cycle" },
+          notes: [
+            { part: "finalTask", source: "curriculum", why: "From your final task: draw and explain the rock cycle." },
+            { part: "field", source: "suggestion", why: "Starting with rock samples builds the words before any writing." },
+            { part: "routines", source: "suggestion", why: "You said most students are new to science words in English." },
+          ],
+        },
+      });
     errors.push("Unexpected API request: " + url.pathname);
     return route.abort();
   });
@@ -218,6 +275,140 @@ try {
       .count(),
     0,
   );
+  await audit(page, "curriculum step 1");
+  // Start from the teacher's curriculum: read on the device, reviewed, then drafted.
+  const draftPage = await contextFor();
+  await draftPage.goto(origin + "/pathway-preview/");
+  const fixtures = await browser.newPage();
+  await fixtures.setContent(
+    `<main style="font:28px sans-serif;padding:40px;max-width:900px">${rockUnit
+      .split("\n")
+      .map((line) => `<p>${line}</p>`)
+      .join("")}</main>`,
+  );
+  const pdfBytes = await fixtures.pdf({ format: "A4" });
+  const photo = await fixtures.screenshot({ fullPage: true });
+  await fixtures.close();
+  await draftPage
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({ name: "rock-cycle.pdf", mimeType: "application/pdf", buffer: pdfBytes });
+  const curriculum = draftPage.getByLabel("Or paste your curriculum here");
+  await draftPage.waitForFunction(
+    () => document.querySelector(".pathway-curriculum")?.value.includes("weathering"),
+  );
+  await curriculum.fill("");
+  await draftPage
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({ name: "rock-cycle.txt", mimeType: "text/plain", buffer: Buffer.from(rockUnit) });
+  await draftPage.waitForFunction(
+    () => document.querySelector(".pathway-curriculum")?.value.includes("weathering"),
+  );
+  await curriculum.fill("");
+  const { zipSync, strToU8 } = createRequire(
+    path.join(root, "artifacts/speak-your-lesson/package.json"),
+  )("fflate");
+  const w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const docx = zipSync({
+    "word/document.xml": strToU8(
+      `<?xml version="1.0"?><w:document ${w}><w:body>${rockUnit
+        .split("\n")
+        .map((line) => `<w:p><w:r><w:t>${line}</w:t></w:r></w:p>`)
+        .join("")}<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Week 1</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>`,
+    ),
+  });
+  await draftPage
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: "rock-cycle.docx",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      buffer: Buffer.from(docx),
+    });
+  await draftPage.waitForFunction(() =>
+    /weathering[\s\S]*Week 1/.test(document.querySelector(".pathway-curriculum")?.value ?? ""),
+  );
+  await curriculum.fill("");
+  // Photos are read on this device by Scaffold's own copy of the reader.
+  await draftPage
+    .locator('input[type="file"][capture]')
+    .setInputFiles({ name: "page.png", mimeType: "image/png", buffer: photo });
+  await draftPage.waitForFunction(
+    () => /rock cycle/i.test(document.querySelector(".pathway-curriculum")?.value ?? ""),
+    null,
+    { timeout: 120_000 },
+  );
+  // Google sign-in and fonts load on every page; nothing else may be contacted.
+  assert.deepEqual(
+    external.filter((host) => !/(^|\.)google(apis)?\.com$/.test(host)),
+    [],
+    "file and photo reading contact no other site",
+  );
+  await curriculum.fill(rockUnit);
+  await draftPage.getByLabel("Number of weeks").fill("4");
+  await draftPage
+    .getByLabel("Your class's language (optional)")
+    .fill("Most students are new to English science words.");
+  await draftPage.getByRole("button", { name: "Next: check what Scaffold read" }).click();
+  await draftPage.getByRole("button", { name: "Remove Mira from Curriculum text" }).click();
+  assert.equal(
+    await draftPage.getByRole("button", { name: "Next: Scaffold's questions" }).isDisabled(),
+    true,
+    "reading the curriculum needs sign-in",
+  );
+  await audit(draftPage, "curriculum check");
+  await draftPage.setViewportSize({ width: 390, height: 844 });
+  await draftPage.screenshot({ path: path.join(output, "curriculum-check-phone.png"), fullPage: true });
+  await draftPage.setViewportSize({ width: 1440, height: 1000 });
+  await draftPage.getByRole("button", { name: "Continue with Google", exact: true }).click();
+  await draftPage.getByRole("button", { name: "Next: Scaffold's questions" }).click();
+  await draftPage.getByRole("heading", { name: "A few questions for you" }).waitFor();
+  const asked = requests.find((r) => r.path === "/api/pathway/questions").body;
+  assert.equal(asked.weeks, 4);
+  assert.ok(!asked.curriculumText.includes("Mira"), "the removed name is not sent");
+  assert.deepEqual(
+    Object.keys(asked).sort(),
+    ["classProfile", "curriculumText", "gradeLevel", "weeks"],
+    "only reviewed text and setup are sent, never a file",
+  );
+  assert.match(await draftPage.locator(".pathway-quote").first().textContent(), /draw and explain/);
+  await audit(draftPage, "curriculum questions");
+  await draftPage.setViewportSize({ width: 390, height: 844 });
+  await audit(draftPage, "curriculum questions on a phone");
+  await draftPage.screenshot({ path: path.join(output, "curriculum-questions-phone.png"), fullPage: true });
+  await draftPage.setViewportSize({ width: 1440, height: 1000 });
+  await draftPage.getByLabel("Explaining what causes each change").check();
+  await draftPage.getByRole("group", { name: /Where is your class/ }).getByLabel("My own answer").check();
+  await draftPage.getByLabel("Your answer to question 2").fill("About half can name rock types.");
+  await draftPage.getByRole("button", { name: "Draft my pathway" }).click();
+  await draftPage.getByText("Draft from Scaffold. Change anything before you save.").waitFor();
+  const drafted = requests.find((r) => r.path === "/api/pathway/draft").body;
+  assert.deepEqual(drafted.answers, [
+    { question: "Which language matters most for the final task?", answer: "Explaining what causes each change" },
+    { question: "Where is your class starting from?", answer: "About half can name rock types." },
+  ]);
+  assert.match(await draftPage.locator(".pathway-source-curriculum").first().textContent(), /From your curriculum/);
+  assert.match(await draftPage.locator(".pathway-source-suggestion").first().textContent(), /Scaffold's suggestion/);
+  assert.equal((await stored(draftPage)).length, 0, "a draft is not saved until the teacher saves");
+  await audit(draftPage, "curriculum draft");
+  await draftPage.setViewportSize({ width: 390, height: 844 });
+  await draftPage.screenshot({ path: path.join(output, "curriculum-draft-phone.png") });
+  await draftPage.setViewportSize({ width: 1440, height: 1000 });
+  // Long text is counted, never silently cut off.
+  const finalTask = draftPage.getByLabel("Final task", { exact: true });
+  await finalTask.fill("x".repeat(520));
+  assert.equal((await finalTask.inputValue()).length, 520);
+  assert.match(await draftPage.locator(".pathway-counter-over").first().textContent(), /20 over/);
+  await save(draftPage);
+  assert.match(await draftPage.getByRole("alert").textContent(), /Final task is 20 characters too long/);
+  await finalTask.fill("Draw and explain the rock cycle.");
+  await save(draftPage);
+  await draftPage.getByText("Saved in this browser and to your account.").waitFor();
+  const savedDraft = JSON.stringify(await stored(draftPage));
+  assert.ok(!savedDraft.includes("weathering, erosion") && !savedDraft.includes("rock types"), "curriculum text and answers are not saved");
+  remote = [];
+  await page.getByRole("button", { name: "Fill it in myself instead" }).click();
   await audit(page, "setup");
   await page
     .getByLabel("Unit title", { exact: true })
@@ -482,7 +673,7 @@ try {
     "no generation calls",
   );
   console.log(
-    "PASS: setup/edit/save/reload, local privacy removal, no sign-in upload, account retry/cross-device retrieval, deletion retry, queued-save delete-all, blocked storage, keyboard, axe/reflow and one-page template print. No live calls.",
+    "PASS: curriculum flow (Word, PDF, text and on-device photo reading, review, name removal, sign-in, questions, labeled draft, no curriculum saved, over-limit counter), setup/edit/save/reload, local privacy removal, no sign-in upload, account retry/cross-device retrieval, deletion retry, queued-save delete-all, blocked storage, keyboard, axe/reflow and one-page template print. No live calls.",
   );
 } catch (error) {
   console.error("Browser errors:", errors);

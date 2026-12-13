@@ -692,6 +692,165 @@ export interface ClassroomSupport {
   teacherMove: string;
 }
 
+export interface PathwayQuestionsBody {
+  /**
+   * Text the teacher reviewed in the browser. Teacher-provided and untrusted; never stored.
+   * @minLength 1
+   * @maxLength 24000
+   */
+  curriculumText: string;
+  /** @maxLength 200 */
+  title?: string;
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  gradeLevel: string;
+  /**
+   * @minimum 1
+   * @maximum 8
+   */
+  weeks: number;
+  /**
+   * Class-level language profile only, with no student names.
+   * @maxLength 600
+   */
+  classProfile?: string;
+  /** @maxLength 100 */
+  accessCode?: string;
+}
+
+export interface PathwayQuestionOption {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  label: string;
+}
+
+export interface PathwayQuestion {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  id: string;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  question: string;
+  /**
+   * A short quote from the teacher's text that prompted the question.
+   * @maxLength 300
+   */
+  fromCurriculum?: string;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  why: string;
+  /**
+   * @minItems 2
+   * @maxItems 3
+   */
+  options: PathwayQuestionOption[];
+}
+
+export interface PathwayQuestions {
+  /**
+   * Scaffold's short reading of the unit, so the teacher can check it understood.
+   * @maxLength 800
+   */
+  reading: string;
+  /**
+   * @minItems 3
+   * @maxItems 5
+   */
+  questions: PathwayQuestion[];
+}
+
+export interface PathwayAnswer {
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  question: string;
+  /**
+   * @minLength 1
+   * @maxLength 400
+   */
+  answer: string;
+}
+
+export interface PathwayDraftBody {
+  /**
+   * @minLength 1
+   * @maxLength 24000
+   */
+  curriculumText: string;
+  /** @maxLength 200 */
+  title?: string;
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  gradeLevel: string;
+  /**
+   * @minimum 1
+   * @maximum 8
+   */
+  weeks: number;
+  /** @maxLength 600 */
+  classProfile?: string;
+  /** @maxItems 5 */
+  answers: PathwayAnswer[];
+  /** @maxLength 100 */
+  accessCode?: string;
+}
+
+export type PathwayDraftNotePart =
+  (typeof PathwayDraftNotePart)[keyof typeof PathwayDraftNotePart];
+
+export const PathwayDraftNotePart = {
+  overview: "overview",
+  finalTask: "finalTask",
+  sustainedObjective: "sustainedObjective",
+  genre: "genre",
+  functions: "functions",
+  field: "field",
+  explore: "explore",
+  joint: "joint",
+  independent: "independent",
+  reflect: "reflect",
+  wordBank: "wordBank",
+  topics: "topics",
+  routines: "routines",
+} as const;
+
+export type PathwayDraftNoteSource =
+  (typeof PathwayDraftNoteSource)[keyof typeof PathwayDraftNoteSource];
+
+export const PathwayDraftNoteSource = {
+  curriculum: "curriculum",
+  suggestion: "suggestion",
+} as const;
+
+export interface PathwayDraftNote {
+  part: PathwayDraftNotePart;
+  source: PathwayDraftNoteSource;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  why: string;
+}
+
+export interface PathwayDraft {
+  pathway: LanguagePathway;
+  /** @maxItems 13 */
+  notes: PathwayDraftNote[];
+}
+
 export interface ErrorResponse {
   error: string;
 }
