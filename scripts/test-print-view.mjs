@@ -8,6 +8,9 @@ import { createServer } from "node:http";
 import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
 import { runLessonXrayPrintChecks } from "./lesson-xray-print-checks.mjs";
+import { createFakeShareApi } from "./fake-share-api.mjs";
+
+const shareApi = createFakeShareApi();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let origin = process.env.RESULTS_PREVIEW_URL;
 let server;
@@ -300,6 +303,7 @@ await context.addInitScript(() => {
 });
 await context.route("**/api/**", async (route) => {
   assert.ok(!/generate/.test(route.request().url()), "no generation calls");
+  if (await shareApi.handle(route, new URL(route.request().url()))) return;
   await route.fulfill({
     json: { requireAccessCode: false, googleClientId: null },
   });

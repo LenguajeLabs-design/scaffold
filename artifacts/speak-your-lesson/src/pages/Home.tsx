@@ -117,7 +117,8 @@ import {
   type Language,
 } from "@/data/language-preview/copy";
 import { getPreviewLessonPlan } from "@/data/language-preview/demo-plan";
-import { decodeSharedPlan, encodeSharedPlan, SharedPlanTooLargeError } from "@/lib/shared-plan";
+import { decodeSharedPlan } from "@/lib/shared-plan";
+import { createShareLink, formatShareExpiry, listShareLinks, openShareLink, shareIdFromUrl, shareLinkUrl, SHARE_LINK_PARAM, turnOffShareLink, type ShareLink } from "@/lib/shared-links";
 import {
   SCAFFOLD_ALTERNATIVES,
   type PlanningDiagnosis,
@@ -137,6 +138,11 @@ const MAX_NOTES_CHARS = 2000;
 const MAX_SOURCE_MATERIAL_CHARS = 8000;
 // The experimental language preview must not change the planner's defaults.
 const LANGUAGE_PREFERENCES_KEY = "scaffold-planner-languages-v1";
+
+function hasShareParam() {
+  const params = new URL(window.location.href).searchParams;
+  return params.has("share") || params.has(SHARE_LINK_PARAM);
+}
 
 function readLanguagePreferences() {
   try {
@@ -326,7 +332,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   useEffect(() => {
     if (
       !isDemo ||
-      new URL(window.location.href).searchParams.has("share")
+      hasShareParam()
     ) {
       return;
     }
@@ -437,6 +443,11 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const [shareError, setShareError] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [shareWarning, setShareWarning] = useState<string | null>(null);
+  const [currentShare, setCurrentShare] = useState<ShareLink | null>(null);
+  const [otherShares, setOtherShares] = useState<ShareLink[]>([]);
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
+  const [isSharing, setIsSharing] = useState(false);
+  const [turningOffShare, setTurningOffShare] = useState<string | null>(null);
   const [copiedSection, setCopiedSection] = useState<string | null>(null);
   const [showPlanningContext, setShowPlanningContext] = useState(false);
   const [isEditingDiagnosis, setIsEditingDiagnosis] = useState(false);
@@ -520,11 +531,17 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }, [lessons, savedId, account?.id]);
 
   useEffect(() => {
+    const storedId = shareIdFromUrl();
     const encoded = new URL(window.location.href).searchParams.get("share");
-    if (!encoded) return;
+    if (storedId === null && !encoded) return;
 
     let cancelled = false;
-    decodeSharedPlan(encoded).then((shared) => {
+    // Stored links (?s=) can be turned off and expire. Older links (?share=)
+    // carry the plan in the URL and keep opening, as before.
+    const loading = storedId !== null
+      ? openShareLink(storedId).then((result) => result?.plan ?? null)
+      : decodeSharedPlan(encoded!);
+    loading.then((shared) => {
       if (cancelled) return;
       if (!shared) {
         setShareError(true);
@@ -544,7 +561,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }, []);
 
   useEffect(() => {
-    if (!isDemo || new URL(window.location.href).searchParams.has("share")) {
+    if (!isDemo || hasShareParam()) {
       return;
     }
 
@@ -614,6 +631,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   function clearSharedPlanFromUrl(clearHash = false) {
     const url = new URL(window.location.href);
     url.searchParams.delete("share");
+    url.searchParams.delete(SHARE_LINK_PARAM);
     if (clearHash) url.hash = "";
     window.history.replaceState(
       null,
@@ -919,19 +937,49 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     }
   }
 
-  async function shareCurrentPlan() {
-    if (!displayed) return;
+  function closeShareDialog() {
     setShareUrl(null);
     setShareWarning(null);
+    setCurrentShare(null);
+    setOtherShares([]);
+    setShareNotice(null);
+  }
+
+  async function shareCurrentPlan() {
+    if (!displayed || isSharing) return;
+    closeShareDialog();
+    setIsSharing(true);
     try {
-      const encoded = await encodeSharedPlan(displayed);
-      const url = new URL(window.location.href);
-      url.search = "";
-      url.searchParams.set("share", encoded);
-      url.hash = "";
-      setShareUrl(url.toString());
+      const share = await createShareLink(displayed);
+      setCurrentShare(share);
+      setShareUrl(shareLinkUrl(share.id));
+      listShareLinks()
+        .then((shares) => setOtherShares(shares.filter((item) => item.id !== share.id)))
+        .catch(() => setOtherShares([]));
     } catch (error) {
-      setShareWarning(error instanceof SharedPlanTooLargeError ? error.message : "We couldn’t create a share link. Copy the plan or print it to share it instead.");
+      setShareWarning(error instanceof Error ? error.message : "We couldn’t create a share link. Copy the plan or print it to share it instead.");
+    } finally {
+      setIsSharing(false);
+    }
+  }
+
+  async function turnOffShare(share: ShareLink) {
+    setTurningOffShare(share.id);
+    setShareNotice(null);
+    try {
+      await turnOffShareLink(share.id);
+      if (currentShare?.id === share.id) {
+        setCurrentShare(null);
+        setShareUrl(null);
+        setShareNotice("Link turned off. Anyone who opens it now sees that it no longer works.");
+      } else {
+        setOtherShares((shares) => shares.filter((item) => item.id !== share.id));
+        setShareNotice(`Turned off the link for “${share.title}”.`);
+      }
+    } catch (error) {
+      setShareNotice(error instanceof Error ? error.message : "We couldn’t turn off that link. Try again.");
+    } finally {
+      setTurningOffShare(null);
     }
   }
 
@@ -1210,8 +1258,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
               aria-hidden="true"
             />
             <p>
-              This shared-plan link is incomplete or no longer valid. Ask the
-              sender to create a new link.
+              This shared-plan link was turned off, has expired, or is
+              incomplete. Ask the sender for a new link.
             </p>
           </div>
         )}
@@ -1871,9 +1919,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         )}
 
         <Dialog
-          open={Boolean(shareUrl || shareWarning)}
+          open={Boolean(shareUrl || shareWarning || shareNotice)}
           onOpenChange={(open) => {
-            if (!open) { setShareUrl(null); setShareWarning(null); }
+            if (!open) closeShareDialog();
           }}
         >
           <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-border/80 bg-card sm:max-w-lg">
@@ -1886,30 +1934,70 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                 Share this plan
               </DialogTitle>
               <DialogDescription className="leading-relaxed">
-                {shareWarning ? "You can share this plan by copying it or printing it." : "This link contains a snapshot of the lesson. Your coworker will open it through Scaffold and save an independent copy."}
+                {shareWarning
+                  ? "You can share this plan by copying it or printing it."
+                  : "Your coworker opens this link in Scaffold and can save their own copy. You can turn the link off at any time."}
               </DialogDescription>
             </DialogHeader>
-            {shareWarning ? <p role="alert">{shareWarning}</p> : <div className="space-y-2">
+            {shareWarning && <p role="alert">{shareWarning}</p>}
+            {shareNotice && <p role="status" className="text-sm leading-relaxed">{shareNotice}</p>}
+            {shareUrl && currentShare && <div className="space-y-2">
               <Input
-                value={shareUrl ?? ""}
+                value={shareUrl}
                 readOnly
                 aria-label="Share link"
                 className="h-12 bg-muted/40 text-xs"
                 onFocus={(event) => event.currentTarget.select()}
               />
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Anyone with this link can view the snapshot. Don’t include
-                student names or private details.
+                Anyone with this link can view the plan until{" "}
+                {formatShareExpiry(currentShare.expiresAt)}, when it stops
+                working. Don’t include student names or private details.
               </p>
             </div>}
+            {otherShares.length > 0 && <details className="text-sm">
+              <summary className="cursor-pointer rounded-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                Your other working links ({otherShares.length})
+              </summary>
+              <ul className="mt-2 space-y-2">
+                {otherShares.map((share) => (
+                  <li key={share.id} className="flex items-center justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block truncate">{share.title}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        Works until {formatShareExpiry(share.expiresAt)}
+                      </span>
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={turningOffShare === share.id}
+                      onClick={() => turnOffShare(share)}
+                      aria-label={`Turn off the link for ${share.title}`}
+                    >
+                      Turn off
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </details>}
             <DialogFooter className="gap-2 sm:space-x-0">
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => { setShareUrl(null); setShareWarning(null); }}
+                onClick={closeShareDialog}
               >
-                Cancel
+                {shareUrl ? "Cancel" : "Close"}
               </Button>
+              {shareUrl && currentShare && <Button
+                type="button"
+                variant="outline"
+                disabled={turningOffShare === currentShare.id}
+                onClick={() => turnOffShare(currentShare)}
+              >
+                Turn off link
+              </Button>}
               {shareUrl && <Button
                 type="button"
                 className="gap-2"

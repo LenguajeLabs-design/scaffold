@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import axe from "axe-core";
+import { createFakeShareApi } from "./fake-share-api.mjs";
+
+const shareApi = createFakeShareApi();
 
 export async function runLessonXrayChecks(browser, { origin, sample }) {
   const output = path.resolve("test-results/lesson-xray");
@@ -80,6 +83,7 @@ export async function runLessonXrayChecks(browser, { origin, sample }) {
     });
     await context.route("**/*", async (route) => {
       const url = new URL(route.request().url());
+      if (await shareApi.handle(route, url)) return;
       if (url.pathname === "/api/access/config")
         return route.fulfill({ json: { requireAccessCode: false } });
       if (url.pathname === "/api/lesson-plan/generate") {

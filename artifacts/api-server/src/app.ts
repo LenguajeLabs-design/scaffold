@@ -68,6 +68,9 @@ app.use(
 );
 
 // Limit request body size to prevent large payload abuse.
+// A shared plan carries a whole lesson, so its route alone accepts a larger
+// (still bounded) body. The parser below skips bodies already parsed here.
+app.use("/api/shares", express.json({ limit: "64kb" }));
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 

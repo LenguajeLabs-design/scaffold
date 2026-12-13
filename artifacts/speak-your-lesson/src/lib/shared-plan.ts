@@ -174,18 +174,46 @@ function isSharedPlanSnapshot(value: unknown): value is SharedPlanSnapshot {
   );
 }
 
+/** The exact snapshot a share carries: only plan fields, never account details. */
+export function prepareSharedPlan(plan: SharedPlanSnapshot): SharedPlanSnapshot {
+  return {
+    lesson: cleanLessonXray(plan.lesson),
+    gradeLevel: plan.gradeLevel,
+    languageSupportLevel: plan.languageSupportLevel,
+    topic: plan.topic,
+    unitProfile: plan.unitProfile ?? undefined,
+    planningDiagnosis: plan.planningDiagnosis,
+    lessonTiming: readLessonTiming(plan.lessonTiming, plan.lesson),
+    planSettings: settingsForPlan(plan),
+  };
+}
+
+/** Validates and normalizes a snapshot from an old link or the share service. */
+export function readSharedPlan(value: unknown): SharedPlanSnapshot | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as SharedPlanSnapshot;
+  // Account responses may represent an absent unit profile as null.
+  // Normalize it for both historical links and the optional frontend field.
+  const plan = {
+    ...raw,
+    unitProfile: raw.unitProfile ?? undefined,
+    ...(raw.planSettings !== undefined ? { planSettings: readPlanSettings(raw.planSettings, raw.lesson) } : {}),
+    lessonTiming: readLessonTiming(raw.lessonTiming, raw.lesson),
+  };
+  return isSharedPlanSnapshot(plan) ? { ...plan, lesson: cleanLessonXray(plan.lesson) } : null;
+}
+
+/**
+ * Builds an old-style link that carries the plan inside the URL. New shares use
+ * stored, expiring links (see shared-links.ts); this stays for tests and for
+ * reading links made before that change.
+ */
 export async function encodeSharedPlan(
   plan: SharedPlanSnapshot,
 ): Promise<string> {
   const envelope: ShareEnvelope = {
     version: SHARE_VERSION,
-    plan: {
-      ...plan,
-      lesson: cleanLessonXray(plan.lesson),
-      unitProfile: plan.unitProfile ?? undefined,
-      lessonTiming: readLessonTiming(plan.lessonTiming, plan.lesson),
-      planSettings: settingsForPlan(plan),
-    },
+    plan: prepareSharedPlan(plan),
   };
   const bytes = new TextEncoder().encode(JSON.stringify(envelope));
   const compressed = typeof CompressionStream !== "undefined";
@@ -213,18 +241,7 @@ export async function decodeSharedPlan(
     ) as Partial<ShareEnvelope>;
 
     if (envelope.version !== SHARE_VERSION) return null;
-    // Account responses may represent an absent unit profile as null.
-    // Normalize it for both historical links and the optional frontend field.
-    const plan = envelope.plan && {
-      ...envelope.plan,
-      unitProfile: envelope.plan.unitProfile ?? undefined,
-      ...(envelope.plan.planSettings !== undefined ? { planSettings: readPlanSettings(envelope.plan.planSettings, envelope.plan.lesson) } : {}),
-      lessonTiming: readLessonTiming(
-        envelope.plan.lessonTiming,
-        envelope.plan.lesson,
-      ),
-    };
-    return isSharedPlanSnapshot(plan) ? { ...plan, lesson: cleanLessonXray(plan.lesson) } : null;
+    return readSharedPlan(envelope.plan);
   } catch {
     return null;
   }

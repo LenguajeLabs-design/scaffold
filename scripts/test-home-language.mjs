@@ -10,6 +10,9 @@ import {
   largestBridge,
   boundaryText,
 } from "./home-language-boundary-fixture.mjs";
+import { createFakeShareApi } from "./fake-share-api.mjs";
+
+const shareApi = createFakeShareApi();
 const root = process.cwd(),
   dist = path.join(root, "artifacts/speak-your-lesson/dist/public");
 const output = path.join(root, "test-results/home-language");
@@ -220,6 +223,7 @@ try {
     const accountSaves = [];
     await context.route("**/*", async (route) => {
       const u = new URL(route.request().url());
+      if (await shareApi.handle(route, u)) return;
       if (u.pathname === "/api/access/config")
         return route.fulfill({
           json: {

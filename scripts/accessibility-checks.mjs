@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import axe from "axe-core";
+import { createFakeShareApi } from "./fake-share-api.mjs";
+
+const shareApi = createFakeShareApi();
 
 // Only fictional fixtures and intercepted API responses; no live generation.
 export async function runAccessibilityChecks(
@@ -27,6 +30,7 @@ export async function runAccessibilityChecks(
   });
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
+    if (await shareApi.handle(route, url)) return;
     if (url.pathname === "/api/access/config")
       return route.fulfill({ json: { requireAccessCode: false } });
     if (url.pathname === "/api/lesson-plan/generate") {
