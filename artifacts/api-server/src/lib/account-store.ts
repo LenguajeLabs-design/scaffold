@@ -1,6 +1,7 @@
 import { pool } from "@workspace/db";
 import type { Actor } from "./auth";
 import { savedPlanSettings, type PlanSettings } from "./plan-settings";
+import type { PathwayData } from "@workspace/api-zod";
 
 export interface SavedAccountLesson {
   id: string;
@@ -71,6 +72,19 @@ export async function initializeAccountStore(): Promise<void> {
     CREATE INDEX IF NOT EXISTS scaffold_saved_lessons_account_time
       ON scaffold_saved_lessons(account_id, updated_at DESC);
     ALTER TABLE scaffold_saved_lessons ADD COLUMN IF NOT EXISTS plan_settings jsonb;
+    ALTER TABLE scaffold_saved_lessons ADD COLUMN IF NOT EXISTS unit_client_id text;
+    ALTER TABLE scaffold_saved_lessons ADD COLUMN IF NOT EXISTS unit_stage text;
+    CREATE TABLE IF NOT EXISTS scaffold_units (
+      account_id text NOT NULL REFERENCES scaffold_accounts(id) ON DELETE CASCADE,
+      client_id text NOT NULL,
+      title text NOT NULL,
+      grade_level text NOT NULL,
+      pathway jsonb NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (account_id, client_id)
+    );
+    CREATE INDEX IF NOT EXISTS scaffold_units_account_time ON scaffold_units(account_id, updated_at DESC);
   `);
 }
 
@@ -181,10 +195,47 @@ export async function saveAccountLesson(
 
 /** Ownership is always taken from the verified session, never the request. */
 export async function deleteAccountLessons(actor: Actor, id?: string): Promise<void> {
+  if (id === undefined) {
+    // One statement: a failed deletion cannot leave half of "delete all" done.
+    await pool.query(`WITH removed_units AS (DELETE FROM scaffold_units WHERE account_id = $1)
+      DELETE FROM scaffold_saved_lessons WHERE account_id = $1`, [actor.id]);
+    return;
+  }
   await pool.query(
     `DELETE FROM scaffold_saved_lessons WHERE account_id = $1${id === undefined ? "" : " AND client_id = $2"}`,
     id === undefined ? [actor.id] : [actor.id, id],
   );
+}
+
+export interface SavedAccountUnit {
+  id: string;
+  title: string;
+  gradeLevel: string;
+  savedAt: string;
+  pathway: PathwayData;
+}
+
+export async function listAccountUnits(actor: Actor): Promise<SavedAccountUnit[]> {
+  const { rows } = await pool.query<SavedAccountUnit>(`SELECT client_id AS id, title,
+    grade_level AS "gradeLevel", updated_at AS "savedAt", pathway
+    FROM scaffold_units WHERE account_id = $1 ORDER BY updated_at DESC`, [actor.id]);
+  return rows;
+}
+
+export async function saveAccountUnit(actor: Actor, pathway: PathwayData): Promise<SavedAccountUnit> {
+  const { rows: [unit] } = await pool.query<SavedAccountUnit>(`INSERT INTO scaffold_units
+    (account_id, client_id, title, grade_level, pathway) VALUES ($1,$2,$3,$4,$5::jsonb)
+    ON CONFLICT (account_id, client_id) DO UPDATE SET title=EXCLUDED.title,
+    grade_level=EXCLUDED.grade_level, pathway=EXCLUDED.pathway, updated_at=now()
+    RETURNING client_id AS id, title, grade_level AS "gradeLevel", updated_at AS "savedAt", pathway`,
+    [actor.id, pathway.id, pathway.title, pathway.gradeLevel, JSON.stringify(pathway)]);
+  return unit;
+}
+
+export async function deleteAccountUnit(actor: Actor, id: string): Promise<void> {
+  await pool.query(`WITH removed_unit AS (DELETE FROM scaffold_units WHERE account_id=$1 AND client_id=$2)
+    UPDATE scaffold_saved_lessons SET unit_client_id=NULL, unit_stage=NULL
+    WHERE account_id=$1 AND unit_client_id=$2`, [actor.id, id]);
 }
 
 export async function listAdminAccounts(): Promise<{

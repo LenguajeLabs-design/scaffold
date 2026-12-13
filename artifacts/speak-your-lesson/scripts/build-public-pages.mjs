@@ -50,6 +50,11 @@ try {
     await mkdir(directory, { recursive: true });
     await writeFile(path.join(directory, "index.html"), htmlFor(route));
   }
+  // An unlisted preview needs direct-entry HTML on Pages, but no sitemap link.
+  if (process.env.VITE_PATHWAY_PREVIEW === "true") {
+    await mkdir(path.join(output, "pathway-preview"), { recursive: true });
+    await writeFile(path.join(output, "pathway-preview/index.html"), htmlFor("/pathway-preview"));
+  }
   // Keep the standalone policy identical to the policy inside About.
   const { PRIVACY_SECTIONS, PRIVACY_UPDATED } = await server.ssrLoadModule("/src/lib/privacy-policy.ts");
   const policyTemplate = await readFile(path.join(project, "public/privacy.html"), "utf8");

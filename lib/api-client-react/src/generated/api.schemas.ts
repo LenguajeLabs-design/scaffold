@@ -5,8 +5,168 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-export interface HealthStatus {
-  status: string;
+export type PathwayStageId =
+  (typeof PathwayStageId)[keyof typeof PathwayStageId];
+
+export const PathwayStageId = {
+  field: "field",
+  explore: "explore",
+  joint: "joint",
+  independent: "independent",
+  reflect: "reflect",
+} as const;
+
+/**
+ * @maxItems 8
+ */
+export type PathwayWeeks = number[];
+
+export type PathwayGenreType =
+  (typeof PathwayGenreType)[keyof typeof PathwayGenreType];
+
+export const PathwayGenreType = {
+  explanation: "explanation",
+  report: "report",
+  recount: "recount",
+  procedure: "procedure",
+  narrative: "narrative",
+  argument: "argument",
+} as const;
+
+export type PathwayGenreSubtype =
+  (typeof PathwayGenreSubtype)[keyof typeof PathwayGenreSubtype];
+
+export const PathwayGenreSubtype = {
+  "": "",
+  sequential: "sequential",
+  causal: "causal",
+  cyclical: "cyclical",
+  descriptive: "descriptive",
+  informational: "informational",
+  personal: "personal",
+  historical: "historical",
+  instructional: "instructional",
+  imaginative: "imaginative",
+  one_position: "one position",
+  multiple_positions: "multiple positions",
+} as const;
+
+export interface PathwayGenre {
+  type: PathwayGenreType;
+  subtype: PathwayGenreSubtype;
+  /** @maxLength 500 */
+  keyLanguage?: string;
+}
+
+export interface PathwayStage {
+  id: PathwayStageId;
+  weeks: PathwayWeeks;
+  /** @maxLength 300 */
+  focus: string;
+  /** @maxLength 500 */
+  heavierFrame: string;
+  /** @maxLength 500 */
+  lighterFrame: string;
+}
+
+export interface PathwayWord {
+  /**
+   * @minLength 1
+   * @maxLength 60
+   */
+  word: string;
+  introducedAt: PathwayStageId;
+}
+
+export interface PathwayTopic {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  title: string;
+  weeks: PathwayWeeks;
+  /** @maxItems 8 */
+  words: string[];
+}
+
+export type PathwayRoutineRoutine =
+  (typeof PathwayRoutineRoutine)[keyof typeof PathwayRoutineRoutine];
+
+export const PathwayRoutineRoutine = {
+  vocabulary_retrieval: "vocabulary retrieval",
+  partner_rehearsal: "partner rehearsal",
+  sentence_expansion: "sentence expansion",
+  model_text_analysis: "model text analysis",
+  collaborative_construction: "collaborative construction",
+  independent_application: "independent application",
+} as const;
+
+export interface PathwayRoutine {
+  routine: PathwayRoutineRoutine;
+  /** @maxLength 300 */
+  why: string;
+}
+
+export type LanguagePathwayFunctionsItem =
+  (typeof LanguagePathwayFunctionsItem)[keyof typeof LanguagePathwayFunctionsItem];
+
+export const LanguagePathwayFunctionsItem = {
+  describe: "describe",
+  sequence: "sequence",
+  compare: "compare",
+  explain: "explain",
+  argue: "argue",
+  recount: "recount",
+} as const;
+
+export interface LanguagePathway {
+  id: string;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  title: string;
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  gradeLevel: string;
+  /**
+   * @minimum 1
+   * @maximum 8
+   */
+  weeks: number;
+  /** @maxLength 2000 */
+  overview: string;
+  /** @maxLength 500 */
+  finalTask: string;
+  /** @maxLength 500 */
+  sustainedObjective: string;
+  /** @maxItems 3 */
+  functions: LanguagePathwayFunctionsItem[];
+  genre: PathwayGenre;
+  /**
+   * @minItems 5
+   * @maxItems 5
+   */
+  stages: PathwayStage[];
+  /** @maxItems 20 */
+  wordBank: PathwayWord[];
+  /** @maxItems 3 */
+  topics?: PathwayTopic[];
+  /**
+   * @minItems 2
+   * @maxItems 3
+   */
+  routines: PathwayRoutine[];
+}
+
+export interface AccountUnit {
+  id: string;
+  title: string;
+  gradeLevel: string;
+  savedAt: string;
+  pathway: LanguagePathway;
 }
 
 export interface AccountProfile {
@@ -14,6 +174,24 @@ export interface AccountProfile {
   id?: string;
   email: string;
   marketingOptIn: boolean;
+}
+
+export interface AccountUnitsResponse {
+  account: AccountProfile;
+  units: AccountUnit[];
+}
+
+export interface SaveAccountUnitBody {
+  pathway: LanguagePathway;
+}
+
+export interface SaveAccountUnitResponse {
+  account: AccountProfile;
+  unit: AccountUnit;
+}
+
+export interface HealthStatus {
+  status: string;
 }
 
 /**

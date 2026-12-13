@@ -45,6 +45,8 @@ To rebuild the sharing image from the editable HTML design, run `node scripts/re
 
 ## Before release
 
+Task 10 pathway-specific checks and preview build instructions are in `docs/task-10-local-review.md`. The preview stays off in default production builds. Run `pnpm --filter @workspace/api-server run test:pathways` for its API contract checks; its real PostgreSQL and flagged-browser checks are described in that review.
+
 1. Review the scoped changes alongside pre-existing work. Deploy the compatible API contract and prompt before the frontend.
 2. Verify actual deployed responses for `/`, `/planner/`, `/classroom-copilot/`, `/about/`, `/robots.txt`, `/sitemap.xml`, and an unknown URL. Check both direct entry and refresh, including a fictional shared-plan URL.
 3. Inspect the delivered HTML and a real sharing preview. Confirm the new image is reachable.

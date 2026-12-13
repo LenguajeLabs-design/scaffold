@@ -1,3 +1,4 @@
+import { useSavedPathways, clearSavedPathways } from "@/hooks/use-saved-pathways";
 import { LessonCheckIn } from "@/components/LessonCheckIn";
 import { PersonalDetailsReview } from "@/components/PersonalDetailsReview";
 import { settingsForPlan, timingForPlan, readPlanSettings, type PlanSettings, type PlanCheckIn, type SupportChoice } from "@/lib/plan-settings";
@@ -293,6 +294,7 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
 }
 
 export default function Home({ accessCode, isDemo }: HomeProps) {
+  const { pathways: savedPathways } = useSavedPathways();
   const firstPrint = useRef(createFirstPrintTimer());
   const { lessons, save, update, duplicate, remove, removeAll, mergeRemote } =
     useSavedLessons();
@@ -1070,7 +1072,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     let accountDeleted = false;
     try {
       if (account) { await deleteAccountLessons(deletingAll ? undefined : deletingLesson!.id, ids); accountDeleted = true; }
-      if (deletingAll) removeAll(); else remove(deletingLesson!.id);
+      if (deletingAll) { clearSavedPathways(); removeAll(); } else remove(deletingLesson!.id);
       if (deletingAll || (savedId && ids.includes(savedId))) {
         firstPrint.current.cancel();
         setDisplayed(null);
@@ -1086,7 +1088,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       }
       setDeletingLesson(null);
       setDeletingAll(false);
-      setPlanningNotice("Saved plans deleted, including their check-ins and lesson timings.");
+      setPlanningNotice("Saved plans deleted, including their check-ins and lesson timings." + (deletingAll ? " Pathways deleted too." : ""));
     } catch (caught) {
       if (!accountDeleted) ids.forEach(id => deletedPlanIds.current.delete(id));
       setDeleteError(accountDeleted ? "Deleted from your account, but this browser could not be cleared. Allow browser storage and try again." : caught instanceof Error ? caught.message : "The plans could not be deleted. Please try again.");
@@ -1153,7 +1155,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
             </div>
           )}
           <div className="mb-5 flex justify-end">
-            {lessons.length > 0 && <Button type="button" variant="ghost" onClick={() => { setDeleteError(null); setDeletingAll(true); }}>Delete all saved plans</Button>}
+            {(lessons.length > 0 || savedPathways.length > 0 || account) && <Button type="button" variant="ghost" onClick={() => { setDeleteError(null); setDeletingAll(true); }}>Delete all saved plans</Button>}
             {lessons.length > 0 && (
               <Button
                 type="button"
@@ -1979,10 +1981,10 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
             <AlertDialogHeader>
               <AlertDialogTitle>{deletingAll ? "Delete all saved plans?" : "Delete this lesson?"}</AlertDialogTitle>
               <AlertDialogDescription>
-                {deletingAll ? `All ${lessons.length} plans in this browser${account ? " and all plans saved to your signed-in account" : ""}` : `“${deletingLesson?.lesson.title}”`}
+                {deletingAll ? `All ${lessons.length} lesson plans and ${savedPathways.length} pathways in this browser${account ? " and all plans saved to your signed-in account" : ""}` : `“${deletingLesson?.lesson.title}”`}
                 {deletingAll ? " will be deleted" : ` will be removed from this browser${account ? " and your signed-in account" : ""}`}, including check-ins and lesson timings. This can’t be undone. Shared links and copies already kept elsewhere will still work.
               </AlertDialogDescription>
-              {deletingAll && <ul aria-label="Plans to delete" className="max-h-40 overflow-y-auto text-sm">{lessons.map(item => <li key={item.id}>{item.title}</li>)}</ul>}
+              {deletingAll && <ul aria-label="Plans to delete" className="max-h-40 overflow-y-auto text-sm">{lessons.map(item => <li key={item.id}>{item.title}</li>)}{savedPathways.map(item => <li key={`pathway:${item.id}`}>{item.title} · Pathway</li>)}</ul>}
               {deleteError && <p role="alert" className="text-sm text-destructive">{deleteError}</p>}
             </AlertDialogHeader>
             <AlertDialogFooter>

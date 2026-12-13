@@ -56,6 +56,72 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /account/units:
+    get:
+      operationId: listAccountUnits
+      tags: [account]
+      summary: List pathways for the verified account
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Account and saved pathways
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountUnitsResponse"
+        "401":
+          description: Sign-in required
+        "503":
+          description: Account unavailable
+    post:
+      operationId: saveAccountUnit
+      tags: [account]
+      summary: Save the selected pathway for the verified account
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveAccountUnitBody"
+      responses:
+        "200":
+          description: Saved pathway
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaveAccountUnitResponse"
+        "400":
+          description: Invalid pathway
+        "401":
+          description: Sign-in required
+        "503":
+          description: Account unavailable
+  /account/units/{id}:
+    delete:
+      operationId: deleteAccountUnit
+      tags: [account]
+      summary: Delete a pathway and unlink its lessons without deleting lessons
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Pathway deleted and lessons unlinked
+        "400":
+          description: Invalid identifier
+        "401":
+          description: Sign-in required
+        "503":
+          description: Account unavailable
   /account/lessons:
     get:
       operationId: listAccountLessons
@@ -110,7 +176,7 @@ paths:
     delete:
       operationId: deleteAllAccountLessons
       tags: [account]
-      summary: Delete all saved plans and their settings for the verified account
+      summary: Delete all saved lessons, pathways and plan settings for the verified account
       security:
         - bearerAuth: []
       responses:
@@ -347,6 +413,183 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    PathwayStageId:
+      type: string
+      enum: [field, explore, joint, independent, reflect]
+    PathwayWeeks:
+      type: array
+      maxItems: 8
+      uniqueItems: true
+      items:
+        type: integer
+        minimum: 1
+        maximum: 8
+    PathwayGenre:
+      type: object
+      required: [type, subtype]
+      properties:
+        type:
+          type: string
+          enum: [explanation, report, recount, procedure, narrative, argument]
+        subtype:
+          type: string
+          enum: ["", sequential, causal, cyclical, descriptive, informational, personal, historical, instructional, imaginative, "one position", "multiple positions"]
+        keyLanguage:
+          type: string
+          maxLength: 500
+    PathwayStage:
+      type: object
+      required: [id, weeks, focus, heavierFrame, lighterFrame]
+      properties:
+        id:
+          $ref: "#/components/schemas/PathwayStageId"
+        weeks:
+          $ref: "#/components/schemas/PathwayWeeks"
+        focus:
+          type: string
+          maxLength: 300
+        heavierFrame:
+          type: string
+          maxLength: 500
+        lighterFrame:
+          type: string
+          maxLength: 500
+    PathwayWord:
+      type: object
+      required: [word, introducedAt]
+      properties:
+        word:
+          type: string
+          minLength: 1
+          maxLength: 60
+        introducedAt:
+          $ref: "#/components/schemas/PathwayStageId"
+    PathwayTopic:
+      type: object
+      required: [title, weeks, words]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        weeks:
+          $ref: "#/components/schemas/PathwayWeeks"
+        words:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+    PathwayRoutine:
+      type: object
+      required: [routine, why]
+      properties:
+        routine:
+          type: string
+          enum: [vocabulary retrieval, partner rehearsal, sentence expansion, model text analysis, collaborative construction, independent application]
+        why:
+          type: string
+          maxLength: 300
+    LanguagePathway:
+      type: object
+      required: [id, title, gradeLevel, weeks, overview, finalTask, sustainedObjective, functions, genre, stages, wordBank, routines]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        gradeLevel:
+          type: string
+          minLength: 1
+          maxLength: 50
+        weeks:
+          type: integer
+          minimum: 1
+          maximum: 8
+        overview:
+          type: string
+          maxLength: 2000
+        finalTask:
+          type: string
+          maxLength: 500
+        sustainedObjective:
+          type: string
+          maxLength: 500
+        functions:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items:
+            type: string
+            enum: [describe, sequence, compare, explain, argue, recount]
+        genre:
+          $ref: "#/components/schemas/PathwayGenre"
+        stages:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/PathwayStage"
+        wordBank:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/PathwayWord"
+        topics:
+          type: array
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/PathwayTopic"
+        routines:
+          type: array
+          minItems: 2
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/PathwayRoutine"
+    AccountUnit:
+      type: object
+      required: [id, title, gradeLevel, savedAt, pathway]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        gradeLevel:
+          type: string
+        savedAt:
+          type: string
+          format: date-time
+        pathway:
+          $ref: "#/components/schemas/LanguagePathway"
+    AccountUnitsResponse:
+      type: object
+      required: [account, units]
+      properties:
+        account:
+          $ref: "#/components/schemas/AccountProfile"
+        units:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountUnit"
+    SaveAccountUnitBody:
+      type: object
+      required: [pathway]
+      properties:
+        pathway:
+          $ref: "#/components/schemas/LanguagePathway"
+    SaveAccountUnitResponse:
+      type: object
+      required: [account, unit]
+      properties:
+        account:
+          $ref: "#/components/schemas/AccountProfile"
+        unit:
+          $ref: "#/components/schemas/AccountUnit"
     HealthStatus:
       type: object
       properties:

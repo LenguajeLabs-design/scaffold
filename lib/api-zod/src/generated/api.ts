@@ -24,6 +24,691 @@ export const ValidateAccessCodeResponse = zod.object({
 });
 
 /**
+ * @summary List pathways for the verified account
+ */
+export const listAccountUnitsResponseUnitsItemPathwayTitleMax = 200;
+
+export const listAccountUnitsResponseUnitsItemPathwayGradeLevelMax = 50;
+
+export const listAccountUnitsResponseUnitsItemPathwayWeeksMax = 8;
+
+export const listAccountUnitsResponseUnitsItemPathwayOverviewMax = 2000;
+
+export const listAccountUnitsResponseUnitsItemPathwayFinalTaskMax = 500;
+
+export const listAccountUnitsResponseUnitsItemPathwaySustainedObjectiveMax = 500;
+
+export const listAccountUnitsResponseUnitsItemPathwayFunctionsMax = 3;
+
+export const listAccountUnitsResponseUnitsItemPathwayGenreKeyLanguageMax = 500;
+
+export const listAccountUnitsResponseUnitsItemPathwayStagesItemWeeksItemMax = 8;
+
+export const listAccountUnitsResponseUnitsItemPathwayStagesItemWeeksMax = 8;
+
+export const listAccountUnitsResponseUnitsItemPathwayStagesItemFocusMax = 300;
+
+export const listAccountUnitsResponseUnitsItemPathwayStagesItemHeavierFrameMax = 500;
+
+export const listAccountUnitsResponseUnitsItemPathwayStagesItemLighterFrameMax = 500;
+
+export const listAccountUnitsResponseUnitsItemPathwayStagesMin = 5;
+export const listAccountUnitsResponseUnitsItemPathwayStagesMax = 5;
+
+export const listAccountUnitsResponseUnitsItemPathwayWordBankItemWordMax = 60;
+
+export const listAccountUnitsResponseUnitsItemPathwayWordBankMax = 20;
+
+export const listAccountUnitsResponseUnitsItemPathwayTopicsItemTitleMax = 100;
+
+export const listAccountUnitsResponseUnitsItemPathwayTopicsItemWeeksItemMax = 8;
+
+export const listAccountUnitsResponseUnitsItemPathwayTopicsItemWeeksMax = 8;
+
+export const listAccountUnitsResponseUnitsItemPathwayTopicsItemWordsItemMax = 60;
+
+export const listAccountUnitsResponseUnitsItemPathwayTopicsItemWordsMax = 8;
+
+export const listAccountUnitsResponseUnitsItemPathwayTopicsMax = 3;
+
+export const listAccountUnitsResponseUnitsItemPathwayRoutinesItemWhyMax = 300;
+
+export const listAccountUnitsResponseUnitsItemPathwayRoutinesMin = 2;
+export const listAccountUnitsResponseUnitsItemPathwayRoutinesMax = 3;
+
+export const ListAccountUnitsResponse = zod.object({
+  account: zod.object({
+    id: zod
+      .string()
+      .optional()
+      .describe(
+        "Hashed account identifier for reconciling account copies in this browser.",
+      ),
+    email: zod.string().email(),
+    marketingOptIn: zod.boolean(),
+  }),
+  units: zod.array(
+    zod.object({
+      id: zod.string().uuid(),
+      title: zod.string(),
+      gradeLevel: zod.string(),
+      savedAt: zod.coerce.date(),
+      pathway: zod.object({
+        id: zod.string().uuid(),
+        title: zod
+          .string()
+          .min(1)
+          .max(listAccountUnitsResponseUnitsItemPathwayTitleMax),
+        gradeLevel: zod
+          .string()
+          .min(1)
+          .max(listAccountUnitsResponseUnitsItemPathwayGradeLevelMax),
+        weeks: zod
+          .number()
+          .min(1)
+          .max(listAccountUnitsResponseUnitsItemPathwayWeeksMax),
+        overview: zod
+          .string()
+          .max(listAccountUnitsResponseUnitsItemPathwayOverviewMax),
+        finalTask: zod
+          .string()
+          .max(listAccountUnitsResponseUnitsItemPathwayFinalTaskMax),
+        sustainedObjective: zod
+          .string()
+          .max(listAccountUnitsResponseUnitsItemPathwaySustainedObjectiveMax),
+        functions: zod
+          .array(
+            zod.enum([
+              "describe",
+              "sequence",
+              "compare",
+              "explain",
+              "argue",
+              "recount",
+            ]),
+          )
+          .max(listAccountUnitsResponseUnitsItemPathwayFunctionsMax),
+        genre: zod.object({
+          type: zod.enum([
+            "explanation",
+            "report",
+            "recount",
+            "procedure",
+            "narrative",
+            "argument",
+          ]),
+          subtype: zod.enum([
+            "",
+            "sequential",
+            "causal",
+            "cyclical",
+            "descriptive",
+            "informational",
+            "personal",
+            "historical",
+            "instructional",
+            "imaginative",
+            "one position",
+            "multiple positions",
+          ]),
+          keyLanguage: zod
+            .string()
+            .max(listAccountUnitsResponseUnitsItemPathwayGenreKeyLanguageMax)
+            .optional(),
+        }),
+        stages: zod
+          .array(
+            zod.object({
+              id: zod.enum([
+                "field",
+                "explore",
+                "joint",
+                "independent",
+                "reflect",
+              ]),
+              weeks: zod
+                .array(
+                  zod
+                    .number()
+                    .min(1)
+                    .max(
+                      listAccountUnitsResponseUnitsItemPathwayStagesItemWeeksItemMax,
+                    ),
+                )
+                .max(
+                  listAccountUnitsResponseUnitsItemPathwayStagesItemWeeksMax,
+                ),
+              focus: zod
+                .string()
+                .max(
+                  listAccountUnitsResponseUnitsItemPathwayStagesItemFocusMax,
+                ),
+              heavierFrame: zod
+                .string()
+                .max(
+                  listAccountUnitsResponseUnitsItemPathwayStagesItemHeavierFrameMax,
+                ),
+              lighterFrame: zod
+                .string()
+                .max(
+                  listAccountUnitsResponseUnitsItemPathwayStagesItemLighterFrameMax,
+                ),
+            }),
+          )
+          .min(listAccountUnitsResponseUnitsItemPathwayStagesMin)
+          .max(listAccountUnitsResponseUnitsItemPathwayStagesMax),
+        wordBank: zod
+          .array(
+            zod.object({
+              word: zod
+                .string()
+                .min(1)
+                .max(
+                  listAccountUnitsResponseUnitsItemPathwayWordBankItemWordMax,
+                ),
+              introducedAt: zod.enum([
+                "field",
+                "explore",
+                "joint",
+                "independent",
+                "reflect",
+              ]),
+            }),
+          )
+          .max(listAccountUnitsResponseUnitsItemPathwayWordBankMax),
+        topics: zod
+          .array(
+            zod.object({
+              title: zod
+                .string()
+                .min(1)
+                .max(
+                  listAccountUnitsResponseUnitsItemPathwayTopicsItemTitleMax,
+                ),
+              weeks: zod
+                .array(
+                  zod
+                    .number()
+                    .min(1)
+                    .max(
+                      listAccountUnitsResponseUnitsItemPathwayTopicsItemWeeksItemMax,
+                    ),
+                )
+                .max(
+                  listAccountUnitsResponseUnitsItemPathwayTopicsItemWeeksMax,
+                ),
+              words: zod
+                .array(
+                  zod
+                    .string()
+                    .min(1)
+                    .max(
+                      listAccountUnitsResponseUnitsItemPathwayTopicsItemWordsItemMax,
+                    ),
+                )
+                .max(
+                  listAccountUnitsResponseUnitsItemPathwayTopicsItemWordsMax,
+                ),
+            }),
+          )
+          .max(listAccountUnitsResponseUnitsItemPathwayTopicsMax)
+          .optional(),
+        routines: zod
+          .array(
+            zod.object({
+              routine: zod.enum([
+                "vocabulary retrieval",
+                "partner rehearsal",
+                "sentence expansion",
+                "model text analysis",
+                "collaborative construction",
+                "independent application",
+              ]),
+              why: zod
+                .string()
+                .max(
+                  listAccountUnitsResponseUnitsItemPathwayRoutinesItemWhyMax,
+                ),
+            }),
+          )
+          .min(listAccountUnitsResponseUnitsItemPathwayRoutinesMin)
+          .max(listAccountUnitsResponseUnitsItemPathwayRoutinesMax),
+      }),
+    }),
+  ),
+});
+
+/**
+ * @summary Save the selected pathway for the verified account
+ */
+export const saveAccountUnitBodyPathwayTitleMax = 200;
+
+export const saveAccountUnitBodyPathwayGradeLevelMax = 50;
+
+export const saveAccountUnitBodyPathwayWeeksMax = 8;
+
+export const saveAccountUnitBodyPathwayOverviewMax = 2000;
+
+export const saveAccountUnitBodyPathwayFinalTaskMax = 500;
+
+export const saveAccountUnitBodyPathwaySustainedObjectiveMax = 500;
+
+export const saveAccountUnitBodyPathwayFunctionsMax = 3;
+
+export const saveAccountUnitBodyPathwayGenreKeyLanguageMax = 500;
+
+export const saveAccountUnitBodyPathwayStagesItemWeeksItemMax = 8;
+
+export const saveAccountUnitBodyPathwayStagesItemWeeksMax = 8;
+
+export const saveAccountUnitBodyPathwayStagesItemFocusMax = 300;
+
+export const saveAccountUnitBodyPathwayStagesItemHeavierFrameMax = 500;
+
+export const saveAccountUnitBodyPathwayStagesItemLighterFrameMax = 500;
+
+export const saveAccountUnitBodyPathwayStagesMin = 5;
+export const saveAccountUnitBodyPathwayStagesMax = 5;
+
+export const saveAccountUnitBodyPathwayWordBankItemWordMax = 60;
+
+export const saveAccountUnitBodyPathwayWordBankMax = 20;
+
+export const saveAccountUnitBodyPathwayTopicsItemTitleMax = 100;
+
+export const saveAccountUnitBodyPathwayTopicsItemWeeksItemMax = 8;
+
+export const saveAccountUnitBodyPathwayTopicsItemWeeksMax = 8;
+
+export const saveAccountUnitBodyPathwayTopicsItemWordsItemMax = 60;
+
+export const saveAccountUnitBodyPathwayTopicsItemWordsMax = 8;
+
+export const saveAccountUnitBodyPathwayTopicsMax = 3;
+
+export const saveAccountUnitBodyPathwayRoutinesItemWhyMax = 300;
+
+export const saveAccountUnitBodyPathwayRoutinesMin = 2;
+export const saveAccountUnitBodyPathwayRoutinesMax = 3;
+
+export const SaveAccountUnitBody = zod.object({
+  pathway: zod.object({
+    id: zod.string().uuid(),
+    title: zod.string().min(1).max(saveAccountUnitBodyPathwayTitleMax),
+    gradeLevel: zod
+      .string()
+      .min(1)
+      .max(saveAccountUnitBodyPathwayGradeLevelMax),
+    weeks: zod.number().min(1).max(saveAccountUnitBodyPathwayWeeksMax),
+    overview: zod.string().max(saveAccountUnitBodyPathwayOverviewMax),
+    finalTask: zod.string().max(saveAccountUnitBodyPathwayFinalTaskMax),
+    sustainedObjective: zod
+      .string()
+      .max(saveAccountUnitBodyPathwaySustainedObjectiveMax),
+    functions: zod
+      .array(
+        zod.enum([
+          "describe",
+          "sequence",
+          "compare",
+          "explain",
+          "argue",
+          "recount",
+        ]),
+      )
+      .max(saveAccountUnitBodyPathwayFunctionsMax),
+    genre: zod.object({
+      type: zod.enum([
+        "explanation",
+        "report",
+        "recount",
+        "procedure",
+        "narrative",
+        "argument",
+      ]),
+      subtype: zod.enum([
+        "",
+        "sequential",
+        "causal",
+        "cyclical",
+        "descriptive",
+        "informational",
+        "personal",
+        "historical",
+        "instructional",
+        "imaginative",
+        "one position",
+        "multiple positions",
+      ]),
+      keyLanguage: zod
+        .string()
+        .max(saveAccountUnitBodyPathwayGenreKeyLanguageMax)
+        .optional(),
+    }),
+    stages: zod
+      .array(
+        zod.object({
+          id: zod.enum(["field", "explore", "joint", "independent", "reflect"]),
+          weeks: zod
+            .array(
+              zod
+                .number()
+                .min(1)
+                .max(saveAccountUnitBodyPathwayStagesItemWeeksItemMax),
+            )
+            .max(saveAccountUnitBodyPathwayStagesItemWeeksMax),
+          focus: zod.string().max(saveAccountUnitBodyPathwayStagesItemFocusMax),
+          heavierFrame: zod
+            .string()
+            .max(saveAccountUnitBodyPathwayStagesItemHeavierFrameMax),
+          lighterFrame: zod
+            .string()
+            .max(saveAccountUnitBodyPathwayStagesItemLighterFrameMax),
+        }),
+      )
+      .min(saveAccountUnitBodyPathwayStagesMin)
+      .max(saveAccountUnitBodyPathwayStagesMax),
+    wordBank: zod
+      .array(
+        zod.object({
+          word: zod
+            .string()
+            .min(1)
+            .max(saveAccountUnitBodyPathwayWordBankItemWordMax),
+          introducedAt: zod.enum([
+            "field",
+            "explore",
+            "joint",
+            "independent",
+            "reflect",
+          ]),
+        }),
+      )
+      .max(saveAccountUnitBodyPathwayWordBankMax),
+    topics: zod
+      .array(
+        zod.object({
+          title: zod
+            .string()
+            .min(1)
+            .max(saveAccountUnitBodyPathwayTopicsItemTitleMax),
+          weeks: zod
+            .array(
+              zod
+                .number()
+                .min(1)
+                .max(saveAccountUnitBodyPathwayTopicsItemWeeksItemMax),
+            )
+            .max(saveAccountUnitBodyPathwayTopicsItemWeeksMax),
+          words: zod
+            .array(
+              zod
+                .string()
+                .min(1)
+                .max(saveAccountUnitBodyPathwayTopicsItemWordsItemMax),
+            )
+            .max(saveAccountUnitBodyPathwayTopicsItemWordsMax),
+        }),
+      )
+      .max(saveAccountUnitBodyPathwayTopicsMax)
+      .optional(),
+    routines: zod
+      .array(
+        zod.object({
+          routine: zod.enum([
+            "vocabulary retrieval",
+            "partner rehearsal",
+            "sentence expansion",
+            "model text analysis",
+            "collaborative construction",
+            "independent application",
+          ]),
+          why: zod.string().max(saveAccountUnitBodyPathwayRoutinesItemWhyMax),
+        }),
+      )
+      .min(saveAccountUnitBodyPathwayRoutinesMin)
+      .max(saveAccountUnitBodyPathwayRoutinesMax),
+  }),
+});
+
+export const saveAccountUnitResponseUnitPathwayTitleMax = 200;
+
+export const saveAccountUnitResponseUnitPathwayGradeLevelMax = 50;
+
+export const saveAccountUnitResponseUnitPathwayWeeksMax = 8;
+
+export const saveAccountUnitResponseUnitPathwayOverviewMax = 2000;
+
+export const saveAccountUnitResponseUnitPathwayFinalTaskMax = 500;
+
+export const saveAccountUnitResponseUnitPathwaySustainedObjectiveMax = 500;
+
+export const saveAccountUnitResponseUnitPathwayFunctionsMax = 3;
+
+export const saveAccountUnitResponseUnitPathwayGenreKeyLanguageMax = 500;
+
+export const saveAccountUnitResponseUnitPathwayStagesItemWeeksItemMax = 8;
+
+export const saveAccountUnitResponseUnitPathwayStagesItemWeeksMax = 8;
+
+export const saveAccountUnitResponseUnitPathwayStagesItemFocusMax = 300;
+
+export const saveAccountUnitResponseUnitPathwayStagesItemHeavierFrameMax = 500;
+
+export const saveAccountUnitResponseUnitPathwayStagesItemLighterFrameMax = 500;
+
+export const saveAccountUnitResponseUnitPathwayStagesMin = 5;
+export const saveAccountUnitResponseUnitPathwayStagesMax = 5;
+
+export const saveAccountUnitResponseUnitPathwayWordBankItemWordMax = 60;
+
+export const saveAccountUnitResponseUnitPathwayWordBankMax = 20;
+
+export const saveAccountUnitResponseUnitPathwayTopicsItemTitleMax = 100;
+
+export const saveAccountUnitResponseUnitPathwayTopicsItemWeeksItemMax = 8;
+
+export const saveAccountUnitResponseUnitPathwayTopicsItemWeeksMax = 8;
+
+export const saveAccountUnitResponseUnitPathwayTopicsItemWordsItemMax = 60;
+
+export const saveAccountUnitResponseUnitPathwayTopicsItemWordsMax = 8;
+
+export const saveAccountUnitResponseUnitPathwayTopicsMax = 3;
+
+export const saveAccountUnitResponseUnitPathwayRoutinesItemWhyMax = 300;
+
+export const saveAccountUnitResponseUnitPathwayRoutinesMin = 2;
+export const saveAccountUnitResponseUnitPathwayRoutinesMax = 3;
+
+export const SaveAccountUnitResponse = zod.object({
+  account: zod.object({
+    id: zod
+      .string()
+      .optional()
+      .describe(
+        "Hashed account identifier for reconciling account copies in this browser.",
+      ),
+    email: zod.string().email(),
+    marketingOptIn: zod.boolean(),
+  }),
+  unit: zod.object({
+    id: zod.string().uuid(),
+    title: zod.string(),
+    gradeLevel: zod.string(),
+    savedAt: zod.coerce.date(),
+    pathway: zod.object({
+      id: zod.string().uuid(),
+      title: zod
+        .string()
+        .min(1)
+        .max(saveAccountUnitResponseUnitPathwayTitleMax),
+      gradeLevel: zod
+        .string()
+        .min(1)
+        .max(saveAccountUnitResponseUnitPathwayGradeLevelMax),
+      weeks: zod
+        .number()
+        .min(1)
+        .max(saveAccountUnitResponseUnitPathwayWeeksMax),
+      overview: zod.string().max(saveAccountUnitResponseUnitPathwayOverviewMax),
+      finalTask: zod
+        .string()
+        .max(saveAccountUnitResponseUnitPathwayFinalTaskMax),
+      sustainedObjective: zod
+        .string()
+        .max(saveAccountUnitResponseUnitPathwaySustainedObjectiveMax),
+      functions: zod
+        .array(
+          zod.enum([
+            "describe",
+            "sequence",
+            "compare",
+            "explain",
+            "argue",
+            "recount",
+          ]),
+        )
+        .max(saveAccountUnitResponseUnitPathwayFunctionsMax),
+      genre: zod.object({
+        type: zod.enum([
+          "explanation",
+          "report",
+          "recount",
+          "procedure",
+          "narrative",
+          "argument",
+        ]),
+        subtype: zod.enum([
+          "",
+          "sequential",
+          "causal",
+          "cyclical",
+          "descriptive",
+          "informational",
+          "personal",
+          "historical",
+          "instructional",
+          "imaginative",
+          "one position",
+          "multiple positions",
+        ]),
+        keyLanguage: zod
+          .string()
+          .max(saveAccountUnitResponseUnitPathwayGenreKeyLanguageMax)
+          .optional(),
+      }),
+      stages: zod
+        .array(
+          zod.object({
+            id: zod.enum([
+              "field",
+              "explore",
+              "joint",
+              "independent",
+              "reflect",
+            ]),
+            weeks: zod
+              .array(
+                zod
+                  .number()
+                  .min(1)
+                  .max(
+                    saveAccountUnitResponseUnitPathwayStagesItemWeeksItemMax,
+                  ),
+              )
+              .max(saveAccountUnitResponseUnitPathwayStagesItemWeeksMax),
+            focus: zod
+              .string()
+              .max(saveAccountUnitResponseUnitPathwayStagesItemFocusMax),
+            heavierFrame: zod
+              .string()
+              .max(saveAccountUnitResponseUnitPathwayStagesItemHeavierFrameMax),
+            lighterFrame: zod
+              .string()
+              .max(saveAccountUnitResponseUnitPathwayStagesItemLighterFrameMax),
+          }),
+        )
+        .min(saveAccountUnitResponseUnitPathwayStagesMin)
+        .max(saveAccountUnitResponseUnitPathwayStagesMax),
+      wordBank: zod
+        .array(
+          zod.object({
+            word: zod
+              .string()
+              .min(1)
+              .max(saveAccountUnitResponseUnitPathwayWordBankItemWordMax),
+            introducedAt: zod.enum([
+              "field",
+              "explore",
+              "joint",
+              "independent",
+              "reflect",
+            ]),
+          }),
+        )
+        .max(saveAccountUnitResponseUnitPathwayWordBankMax),
+      topics: zod
+        .array(
+          zod.object({
+            title: zod
+              .string()
+              .min(1)
+              .max(saveAccountUnitResponseUnitPathwayTopicsItemTitleMax),
+            weeks: zod
+              .array(
+                zod
+                  .number()
+                  .min(1)
+                  .max(
+                    saveAccountUnitResponseUnitPathwayTopicsItemWeeksItemMax,
+                  ),
+              )
+              .max(saveAccountUnitResponseUnitPathwayTopicsItemWeeksMax),
+            words: zod
+              .array(
+                zod
+                  .string()
+                  .min(1)
+                  .max(
+                    saveAccountUnitResponseUnitPathwayTopicsItemWordsItemMax,
+                  ),
+              )
+              .max(saveAccountUnitResponseUnitPathwayTopicsItemWordsMax),
+          }),
+        )
+        .max(saveAccountUnitResponseUnitPathwayTopicsMax)
+        .optional(),
+      routines: zod
+        .array(
+          zod.object({
+            routine: zod.enum([
+              "vocabulary retrieval",
+              "partner rehearsal",
+              "sentence expansion",
+              "model text analysis",
+              "collaborative construction",
+              "independent application",
+            ]),
+            why: zod
+              .string()
+              .max(saveAccountUnitResponseUnitPathwayRoutinesItemWhyMax),
+          }),
+        )
+        .min(saveAccountUnitResponseUnitPathwayRoutinesMin)
+        .max(saveAccountUnitResponseUnitPathwayRoutinesMax),
+    }),
+  }),
+});
+
+/**
+ * @summary Delete a pathway and unlink its lessons without deleting lessons
+ */
+export const DeleteAccountUnitParams = zod.object({
+  id: zod.coerce.string().uuid(),
+});
+
+/**
  * @summary List saved lessons for the verified account
  */
 export const listAccountLessonsResponseLessonsItemLessonHomeLanguageBridgeLanguagesItemLanguageMax = 40;

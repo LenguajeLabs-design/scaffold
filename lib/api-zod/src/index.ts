@@ -1,4 +1,5 @@
 export * from "./generated/api";
+export * from "./pathway";
 export * from "./generated/types/classroomSupport";
 export * from "./generated/types/errorResponse";
 export * from "./generated/types/generateClassroomSupportBodyGradeLevel";

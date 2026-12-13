@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { LessonPlan, PlanSettings } from "@workspace/api-client-react";
+import type { LessonPlan, PlanSettings, AccountUnit, LanguagePathway } from "@workspace/api-client-react";
 import { clearCredential, getCredential, setCredential } from "@/lib/auth-session";
 import { resolveApiUrl } from "@/lib/api-base-url";
 import { getStoredAccessCode } from "@/hooks/use-access-code";
@@ -25,6 +25,11 @@ interface AccountProfile {
 interface AccountSessionValue {
   account: AccountProfile | null;
   lessons: AccountLesson[];
+  units: AccountUnit[];
+  unitsLoaded: boolean;
+  loadUnits: () => Promise<void>;
+  saveUnit: (pathway: LanguagePathway) => Promise<AccountUnit>;
+  deleteUnit: (id: string) => Promise<void>;
   isLoading: boolean;
   error: string | null;
   signIn: (credential: string) => Promise<AccountProfile & { lessonIds: string[] }>;
@@ -61,6 +66,10 @@ function accountHeaders(token: string): Record<string, string> {
 export function AccountSessionProvider({ children }: { children: React.ReactNode }) {
   const [account, setAccount] = useState<AccountProfile | null>(null);
   const [lessons, setLessons] = useState<AccountLesson[]>([]);
+  const [units, setUnits] = useState<AccountUnit[]>([]);
+  const [unitsLoaded, setUnitsLoaded] = useState(false);
+  const unitLoadRevision = useRef(0);
+  const unitAccountOwner = useRef<string | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const saveQueues = useRef(new Map<string, Promise<unknown>>());
@@ -79,6 +88,12 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
       const nextAccount = body.account as AccountProfile;
       const nextLessons = Array.isArray(body.lessons) ? (body.lessons as AccountLesson[]) : [];
       if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
+      if (unitAccountOwner.current !== nextAccount.id) {
+        unitAccountOwner.current = nextAccount.id;
+        unitLoadRevision.current++;
+        setUnits([]); setUnitsLoaded(false);
+        for (const id of deletedIds.current) if (id.startsWith("unit:")) deletedIds.current.delete(id);
+      }
       setAccount(nextAccount);
       setLessons(nextLessons.filter(item => !deletedIds.current.has(item.id)));
       return { ...nextAccount, lessonIds: nextLessons.map(item => item.id) };
@@ -139,10 +154,71 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
     }
   }, []);
 
+  // Unit requests share the lesson deletion queue so a late save cannot undo
+  // "delete all". Loading is explicit; ordinary lesson screens need no unit fetch.
+  const loadUnits = useCallback(async () => {
+    const token = getCredential();
+    if (!token) return;
+    const revision = unitLoadRevision.current;
+    const response = await fetch(resolveApiUrl("/api/account/units"), {
+      headers: accountHeaders(token), signal: AbortSignal.timeout(30_000),
+    });
+    const body = await parseResponse(response);
+    if (getCredential() !== token || revision !== unitLoadRevision.current) return;
+    setUnits((Array.isArray(body.units) ? body.units as AccountUnit[] : []).filter(u => !deletedIds.current.has(`unit:${u.id}`)));
+    setUnitsLoaded(true);
+  }, []);
+
+  const saveUnit = useCallback(async (pathway: LanguagePathway) => {
+    const token = getCredential();
+    if (!token) throw new Error("Sign in with Google before saving to your account.");
+    unitLoadRevision.current++;
+    const key = `unit:${pathway.id}`;
+    const previous = Promise.allSettled([saveQueues.current.get(key) ?? Promise.resolve(), deletionQueue.current]);
+    const pending = previous.then(async () => {
+      if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
+      if (deletedIds.current.has(key)) throw new Error("This pathway was deleted. Start a new pathway to save again.");
+      const response = await fetch(resolveApiUrl("/api/account/units"), {
+        method: "POST", headers: { "Content-Type": "application/json", ...accountHeaders(token) },
+        body: JSON.stringify({ pathway }), signal: AbortSignal.timeout(30_000),
+      });
+      return parseResponse(response);
+    }).finally(() => { if (saveQueues.current.get(key) === pending) saveQueues.current.delete(key); });
+    saveQueues.current.set(key, pending);
+    const body = await pending;
+    if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
+    if (deletedIds.current.has(key)) throw new Error("This pathway was deleted.");
+    const saved = body.unit as AccountUnit;
+    setUnits(current => [saved, ...current.filter(u => u.id !== saved.id)]);
+    return saved;
+  }, []);
+
+  const deleteUnit = useCallback(async (id: string) => {
+    const token = getCredential();
+    if (!token) throw new Error("Sign in again before deleting account pathways.");
+    const key = `unit:${id}`;
+    const alreadyDeleted = deletedIds.current.has(key);
+    deletedIds.current.add(key);
+    unitLoadRevision.current++;
+    const previous = Promise.allSettled([deletionQueue.current, saveQueues.current.get(key) ?? Promise.resolve()]);
+    const pending = previous.then(async () => {
+      if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
+      const response = await fetch(resolveApiUrl(`/api/account/units/${encodeURIComponent(id)}`), {
+        method: "DELETE", headers: accountHeaders(token), signal: AbortSignal.timeout(30_000),
+      });
+      if (!response.ok) await parseResponse(response);
+      if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
+      setUnits(current => current.filter(u => u.id !== id));
+    });
+    deletionQueue.current = pending.catch(() => {});
+    try { await pending; } catch (error) { if (!alreadyDeleted) deletedIds.current.delete(key); throw error; }
+  }, []);
+
   const deleteLessons = useCallback(async (id?: string, localIds: string[] = []) => {
     const token = getCredential();
     if (!token) throw new Error("Sign in again before deleting account plans.");
-    const ids = id ? [id] : [...new Set([...localIds, ...lessons.map(item => item.id), ...saveQueues.current.keys()])];
+    const ids = id ? [id] : [...new Set([...localIds, ...lessons.map(item => item.id), ...units.map(item => `unit:${item.id}`), ...saveQueues.current.keys()])];
+    if (!id) unitLoadRevision.current++;
     const newlyDeleted = ids.filter(item => !deletedIds.current.has(item));
     ids.forEach(item => deletedIds.current.add(item));
     // Snapshot existing queues before installing this deletion. Later saves
@@ -156,6 +232,7 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
       if (!response.ok) await parseResponse(response);
       if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
       setLessons(current => id ? current.filter(item => item.id !== id) : []);
+      if (!id) { setUnits([]); setUnitsLoaded(true); }
     });
     deletionQueue.current = pending.catch(() => {});
     try {
@@ -164,12 +241,13 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
       newlyDeleted.forEach(item => deletedIds.current.delete(item));
       throw caught;
     }
-  }, [lessons]);
+  }, [lessons, units]);
 
   const signOut = useCallback(() => {
     clearCredential();
     setAccount(null);
     setLessons([]);
+    setUnits([]); setUnitsLoaded(false); unitLoadRevision.current++;
     deletedIds.current.clear();
     setError(null);
   }, []);
@@ -182,6 +260,7 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
     const handleSignedOut = () => {
       setAccount(null);
       setLessons([]);
+      setUnits([]); setUnitsLoaded(false); unitLoadRevision.current++;
     };
 
     window.addEventListener("scaffold-authenticated", handleSignedIn);
@@ -196,8 +275,8 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
   }, [loadAccount]);
 
   const value = useMemo(
-    () => ({ account, lessons, isLoading, error, signIn, saveLesson, signOut, deleteLessons }),
-    [account, lessons, isLoading, error, signIn, saveLesson, signOut, deleteLessons],
+    () => ({ account, lessons, units, unitsLoaded, loadUnits, saveUnit, deleteUnit, isLoading, error, signIn, saveLesson, signOut, deleteLessons }),
+    [account, lessons, units, unitsLoaded, loadUnits, saveUnit, deleteUnit, isLoading, error, signIn, saveLesson, signOut, deleteLessons],
   );
 
   return <AccountSessionContext.Provider value={value}>{children}</AccountSessionContext.Provider>;

@@ -45,6 +45,10 @@ const queryClient = new QueryClient({
 const ACCESS_GATE_ENABLED =
   import.meta.env.VITE_ACCESS_GATE_ENABLED !== "false";
 
+const PathwayPreview = (import.meta.env.DEV || import.meta.env.VITE_PATHWAY_PREVIEW === "true")
+  ? lazy(() => import("@/pages/PathwayPreview"))
+  : null;
+
 const LanguagePreview = import.meta.env.DEV
   ? lazy(() => import("@/pages/LanguagePreview"))
   : null;
@@ -453,6 +457,9 @@ function Router() {
               isDemo={isSampleMode}
             />
           </Route>
+          {PathwayPreview && <Route path={/^\/pathway-preview\/?$/}>
+            <Suspense fallback={<p className="p-8">Loading pathway…</p>}><PathwayPreview /></Suspense>
+          </Route>}
           {LanguagePreview && (
             <Route path="/language-preview">
               <Suspense fallback={<p className="p-8">Loading preview…</p>}>
