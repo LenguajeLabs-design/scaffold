@@ -6,6 +6,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit } from "playwright";
+import { createFakeShareApi } from "./fake-share-api.mjs";
+
+const shareApi = createFakeShareApi();
 
 const workspace = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -92,6 +95,7 @@ async function setup(browser, options = {}) {
   });
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
+    if (await shareApi.handle(route, url)) return;
     if (url.pathname === "/api/access/config")
       return route.fulfill({ json: { requireAccessCode: false } });
     if (url.pathname === "/api/lesson-plan/generate")
@@ -417,7 +421,8 @@ try {
   await results.getByRole("button", { name: "Share", exact: true }).click();
   const shareDialog = page.getByRole("dialog");
   const shareUrl = await shareDialog.getByRole("textbox").inputValue();
-  assert.ok(shareUrl.includes("share="));
+  assert.ok(shareUrl.includes("?s="));
+  assert.ok(!shareUrl.includes(encodeURIComponent(updatedTitle)) && !shareUrl.includes("share="), "new links carry only a code, not the plan");
   await shareDialog
     .getByRole("button", { name: "Copy link", exact: true })
     .click();
