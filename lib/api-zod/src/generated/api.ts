@@ -2419,6 +2419,366 @@ export const GenerateLessonPlanResponse = zod.object({
 });
 
 /**
+ * @summary Read the teacher's reviewed curriculum text and ask a few planning questions with choices
+ */
+export const askPathwayQuestionsBodyCurriculumTextMax = 24000;
+
+export const askPathwayQuestionsBodyTitleMax = 200;
+
+export const askPathwayQuestionsBodyGradeLevelMax = 50;
+
+export const askPathwayQuestionsBodyWeeksMax = 8;
+
+export const askPathwayQuestionsBodyClassProfileMax = 600;
+
+export const askPathwayQuestionsBodyAccessCodeMax = 100;
+
+export const AskPathwayQuestionsBody = zod.object({
+  curriculumText: zod
+    .string()
+    .min(1)
+    .max(askPathwayQuestionsBodyCurriculumTextMax)
+    .describe(
+      "Text the teacher reviewed in the browser. Teacher-provided and untrusted; never stored.",
+    ),
+  title: zod.string().max(askPathwayQuestionsBodyTitleMax).optional(),
+  gradeLevel: zod.string().min(1).max(askPathwayQuestionsBodyGradeLevelMax),
+  weeks: zod.number().min(1).max(askPathwayQuestionsBodyWeeksMax),
+  classProfile: zod
+    .string()
+    .max(askPathwayQuestionsBodyClassProfileMax)
+    .optional()
+    .describe("Class-level language profile only, with no student names."),
+  accessCode: zod.string().max(askPathwayQuestionsBodyAccessCodeMax).optional(),
+});
+
+export const askPathwayQuestionsResponseReadingMax = 800;
+
+export const askPathwayQuestionsResponseQuestionsItemIdMax = 40;
+
+export const askPathwayQuestionsResponseQuestionsItemQuestionMax = 300;
+
+export const askPathwayQuestionsResponseQuestionsItemFromCurriculumMax = 300;
+
+export const askPathwayQuestionsResponseQuestionsItemWhyMax = 300;
+
+export const askPathwayQuestionsResponseQuestionsItemOptionsItemLabelMax = 200;
+
+export const askPathwayQuestionsResponseQuestionsItemOptionsMin = 2;
+export const askPathwayQuestionsResponseQuestionsItemOptionsMax = 3;
+
+export const askPathwayQuestionsResponseQuestionsMin = 3;
+export const askPathwayQuestionsResponseQuestionsMax = 5;
+
+export const AskPathwayQuestionsResponse = zod.object({
+  reading: zod
+    .string()
+    .max(askPathwayQuestionsResponseReadingMax)
+    .describe(
+      "Scaffold's short reading of the unit, so the teacher can check it understood.",
+    ),
+  questions: zod
+    .array(
+      zod.object({
+        id: zod
+          .string()
+          .min(1)
+          .max(askPathwayQuestionsResponseQuestionsItemIdMax),
+        question: zod
+          .string()
+          .min(1)
+          .max(askPathwayQuestionsResponseQuestionsItemQuestionMax),
+        fromCurriculum: zod
+          .string()
+          .max(askPathwayQuestionsResponseQuestionsItemFromCurriculumMax)
+          .optional()
+          .describe(
+            "A short quote from the teacher's text that prompted the question.",
+          ),
+        why: zod
+          .string()
+          .min(1)
+          .max(askPathwayQuestionsResponseQuestionsItemWhyMax),
+        options: zod
+          .array(
+            zod.object({
+              label: zod
+                .string()
+                .min(1)
+                .max(
+                  askPathwayQuestionsResponseQuestionsItemOptionsItemLabelMax,
+                ),
+            }),
+          )
+          .min(askPathwayQuestionsResponseQuestionsItemOptionsMin)
+          .max(askPathwayQuestionsResponseQuestionsItemOptionsMax),
+      }),
+    )
+    .min(askPathwayQuestionsResponseQuestionsMin)
+    .max(askPathwayQuestionsResponseQuestionsMax),
+});
+
+/**
+ * @summary Draft a Language Pathway from the teacher's curriculum text and their answers
+ */
+export const draftPathwayBodyCurriculumTextMax = 24000;
+
+export const draftPathwayBodyTitleMax = 200;
+
+export const draftPathwayBodyGradeLevelMax = 50;
+
+export const draftPathwayBodyWeeksMax = 8;
+
+export const draftPathwayBodyClassProfileMax = 600;
+
+export const draftPathwayBodyAnswersItemQuestionMax = 300;
+
+export const draftPathwayBodyAnswersItemAnswerMax = 400;
+
+export const draftPathwayBodyAnswersMax = 5;
+
+export const draftPathwayBodyAccessCodeMax = 100;
+
+export const DraftPathwayBody = zod.object({
+  curriculumText: zod.string().min(1).max(draftPathwayBodyCurriculumTextMax),
+  title: zod.string().max(draftPathwayBodyTitleMax).optional(),
+  gradeLevel: zod.string().min(1).max(draftPathwayBodyGradeLevelMax),
+  weeks: zod.number().min(1).max(draftPathwayBodyWeeksMax),
+  classProfile: zod.string().max(draftPathwayBodyClassProfileMax).optional(),
+  answers: zod
+    .array(
+      zod.object({
+        question: zod
+          .string()
+          .min(1)
+          .max(draftPathwayBodyAnswersItemQuestionMax),
+        answer: zod.string().min(1).max(draftPathwayBodyAnswersItemAnswerMax),
+      }),
+    )
+    .max(draftPathwayBodyAnswersMax),
+  accessCode: zod.string().max(draftPathwayBodyAccessCodeMax).optional(),
+});
+
+export const draftPathwayResponsePathwayTitleMax = 200;
+
+export const draftPathwayResponsePathwayGradeLevelMax = 50;
+
+export const draftPathwayResponsePathwayWeeksMax = 8;
+
+export const draftPathwayResponsePathwayOverviewMax = 2000;
+
+export const draftPathwayResponsePathwayFinalTaskMax = 500;
+
+export const draftPathwayResponsePathwaySustainedObjectiveMax = 500;
+
+export const draftPathwayResponsePathwayFunctionsMax = 3;
+
+export const draftPathwayResponsePathwayGenreKeyLanguageMax = 500;
+
+export const draftPathwayResponsePathwayStagesItemWeeksItemMax = 8;
+
+export const draftPathwayResponsePathwayStagesItemWeeksMax = 8;
+
+export const draftPathwayResponsePathwayStagesItemFocusMax = 300;
+
+export const draftPathwayResponsePathwayStagesItemHeavierFrameMax = 500;
+
+export const draftPathwayResponsePathwayStagesItemLighterFrameMax = 500;
+
+export const draftPathwayResponsePathwayStagesMin = 5;
+export const draftPathwayResponsePathwayStagesMax = 5;
+
+export const draftPathwayResponsePathwayWordBankItemWordMax = 60;
+
+export const draftPathwayResponsePathwayWordBankMax = 20;
+
+export const draftPathwayResponsePathwayTopicsItemTitleMax = 100;
+
+export const draftPathwayResponsePathwayTopicsItemWeeksItemMax = 8;
+
+export const draftPathwayResponsePathwayTopicsItemWeeksMax = 8;
+
+export const draftPathwayResponsePathwayTopicsItemWordsItemMax = 60;
+
+export const draftPathwayResponsePathwayTopicsItemWordsMax = 8;
+
+export const draftPathwayResponsePathwayTopicsMax = 3;
+
+export const draftPathwayResponsePathwayRoutinesItemWhyMax = 300;
+
+export const draftPathwayResponsePathwayRoutinesMin = 2;
+export const draftPathwayResponsePathwayRoutinesMax = 3;
+
+export const draftPathwayResponseNotesItemWhyMax = 300;
+
+export const draftPathwayResponseNotesMax = 13;
+
+export const DraftPathwayResponse = zod.object({
+  pathway: zod.object({
+    id: zod.string().uuid(),
+    title: zod.string().min(1).max(draftPathwayResponsePathwayTitleMax),
+    gradeLevel: zod
+      .string()
+      .min(1)
+      .max(draftPathwayResponsePathwayGradeLevelMax),
+    weeks: zod.number().min(1).max(draftPathwayResponsePathwayWeeksMax),
+    overview: zod.string().max(draftPathwayResponsePathwayOverviewMax),
+    finalTask: zod.string().max(draftPathwayResponsePathwayFinalTaskMax),
+    sustainedObjective: zod
+      .string()
+      .max(draftPathwayResponsePathwaySustainedObjectiveMax),
+    functions: zod
+      .array(
+        zod.enum([
+          "describe",
+          "sequence",
+          "compare",
+          "explain",
+          "argue",
+          "recount",
+        ]),
+      )
+      .max(draftPathwayResponsePathwayFunctionsMax),
+    genre: zod.object({
+      type: zod.enum([
+        "explanation",
+        "report",
+        "recount",
+        "procedure",
+        "narrative",
+        "argument",
+      ]),
+      subtype: zod.enum([
+        "",
+        "sequential",
+        "causal",
+        "cyclical",
+        "descriptive",
+        "informational",
+        "personal",
+        "historical",
+        "instructional",
+        "imaginative",
+        "one position",
+        "multiple positions",
+      ]),
+      keyLanguage: zod
+        .string()
+        .max(draftPathwayResponsePathwayGenreKeyLanguageMax)
+        .optional(),
+    }),
+    stages: zod
+      .array(
+        zod.object({
+          id: zod.enum(["field", "explore", "joint", "independent", "reflect"]),
+          weeks: zod
+            .array(
+              zod
+                .number()
+                .min(1)
+                .max(draftPathwayResponsePathwayStagesItemWeeksItemMax),
+            )
+            .max(draftPathwayResponsePathwayStagesItemWeeksMax),
+          focus: zod
+            .string()
+            .max(draftPathwayResponsePathwayStagesItemFocusMax),
+          heavierFrame: zod
+            .string()
+            .max(draftPathwayResponsePathwayStagesItemHeavierFrameMax),
+          lighterFrame: zod
+            .string()
+            .max(draftPathwayResponsePathwayStagesItemLighterFrameMax),
+        }),
+      )
+      .min(draftPathwayResponsePathwayStagesMin)
+      .max(draftPathwayResponsePathwayStagesMax),
+    wordBank: zod
+      .array(
+        zod.object({
+          word: zod
+            .string()
+            .min(1)
+            .max(draftPathwayResponsePathwayWordBankItemWordMax),
+          introducedAt: zod.enum([
+            "field",
+            "explore",
+            "joint",
+            "independent",
+            "reflect",
+          ]),
+        }),
+      )
+      .max(draftPathwayResponsePathwayWordBankMax),
+    topics: zod
+      .array(
+        zod.object({
+          title: zod
+            .string()
+            .min(1)
+            .max(draftPathwayResponsePathwayTopicsItemTitleMax),
+          weeks: zod
+            .array(
+              zod
+                .number()
+                .min(1)
+                .max(draftPathwayResponsePathwayTopicsItemWeeksItemMax),
+            )
+            .max(draftPathwayResponsePathwayTopicsItemWeeksMax),
+          words: zod
+            .array(
+              zod
+                .string()
+                .min(1)
+                .max(draftPathwayResponsePathwayTopicsItemWordsItemMax),
+            )
+            .max(draftPathwayResponsePathwayTopicsItemWordsMax),
+        }),
+      )
+      .max(draftPathwayResponsePathwayTopicsMax)
+      .optional(),
+    routines: zod
+      .array(
+        zod.object({
+          routine: zod.enum([
+            "vocabulary retrieval",
+            "partner rehearsal",
+            "sentence expansion",
+            "model text analysis",
+            "collaborative construction",
+            "independent application",
+          ]),
+          why: zod.string().max(draftPathwayResponsePathwayRoutinesItemWhyMax),
+        }),
+      )
+      .min(draftPathwayResponsePathwayRoutinesMin)
+      .max(draftPathwayResponsePathwayRoutinesMax),
+  }),
+  notes: zod
+    .array(
+      zod.object({
+        part: zod.enum([
+          "overview",
+          "finalTask",
+          "sustainedObjective",
+          "genre",
+          "functions",
+          "field",
+          "explore",
+          "joint",
+          "independent",
+          "reflect",
+          "wordBank",
+          "topics",
+          "routines",
+        ]),
+        source: zod.enum(["curriculum", "suggestion"]),
+        why: zod.string().min(1).max(draftPathwayResponseNotesItemWhyMax),
+      }),
+    )
+    .max(draftPathwayResponseNotesMax),
+});
+
+/**
  * @summary Add a class-level vocabulary and big-idea bridge without regenerating the lesson
  */
 export const generateHomeLanguageBridgeBodyKeyVocabularyItemMax = 80;

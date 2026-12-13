@@ -108,3 +108,14 @@ Use one row per case per run. A dash means not yet scored, not zero or a pass. A
 | xray-sparse-untrusted | provisional | — | — | — | — | — | — |
 
 When reporting a batch, distinguish returned/validated responses, quote checks, teacher judgments and print checks. List failures and missing review explicitly. Small synthetic runs do not establish classroom impact, cross-device reliability or a population-wide success rate.
+
+## Language Pathway drafting from a unit plan (Task 11)
+
+Fictional unit plans only. Never use, quote or record a teacher's real plan here. Run each through the preview's three steps (add and check text → questions → draft) against a local API with the dev key, and record the result below. A successful response is not an instructional pass.
+
+Review each draft for: questions that quote the plan and offer real choices; the teacher's answers followed; one sustained objective; the right text type and kind; frames that get harder while support gets lighter; words that come back in later stages; nothing invented that the plan didn't mention; each part labeled "from your curriculum" or "Scaffold's suggestion" correctly.
+
+| Fixture | Expected text type | Questions useful? | Answers followed? | Frames progress? | Words return? | Nothing invented? | Reviewer/date and note |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Grade 2 plant life cycle (fictional) | explanation · sequential | — | — | — | — | — | — |
+| Grade 4 rock cycle (fictional) | explanation · cyclical | — | — | — | — | — | — |
