@@ -1,6 +1,6 @@
 # Scaffold
 
-Scaffold is an instructional planning tool for elementary teachers supporting multilingual learners. It turns a classroom need, optional existing lesson material, and a small set of editable planning defaults into a reviewable support plan.
+Scaffold is an instructional planning tool for teachers supporting multilingual learners in Grades 1–12. It turns a classroom need, optional existing lesson material, and a small set of editable planning defaults into a reviewable support plan.
 
 - Live site: [scaffolded.app](https://scaffolded.app)
 - Production API: [api.scaffolded.app](https://api.scaffolded.app)

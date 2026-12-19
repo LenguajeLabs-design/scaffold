@@ -33,7 +33,7 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 - **App name**: Scaffold
 - **Type**: React + Vite web app
 - **Preview Path**: `/`
-- **Purpose**: Helps elementary teachers turn rough spoken/written planning notes into ready-to-teach lesson plans for multilingual learner (ELL) classrooms
+- **Purpose**: Helps Grades 1–12 teachers turn rough spoken/written planning notes into ready-to-teach lesson plans for multilingual learner (ELL) classrooms
 - **Font**: Inter (Google Fonts, variable weight 400–700)
 - **Colors**: Navy #142550 (primary), Red #C82C39 (accent), Background #F4F6FA
 - **Logo**: SVG staircase mark — ascending 3-step outline with baseline, used in nav and as favicon
@@ -50,7 +50,7 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 
 #### Lesson Planner (`/`)
 - **Features**:
-  - Topic/Subject input, Grade Level dropdown (Grade 1–5), Language Support Level dropdown (Levels 1–6)
+  - Topic/Subject input, Grade Level dropdown (Grade 1–12), Language Support Level dropdown (Levels 1–6)
   - Planning notes textarea with 2000-char limit + live counter
   - Privacy reminder: "Please do not include student names or private student information"
   - AI-generated lesson plan with 10 structured sections in card layout
@@ -61,7 +61,7 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 #### Classroom Copilot (`/classroom-copilot`)
 - **Purpose**: Instant EAL classroom support for live teaching moments
 - **Features**:
-  - Grade Level dropdown (Grade 1–5), Language Support Level dropdown (Levels 1–6)
+  - Grade Level dropdown (Grade 1–12), Language Support Level dropdown (Levels 1–6)
   - Text area: "What do your students need help with right now?" — 2000-char limit + live counter
   - Privacy reminder near input
   - 6 output cards: Simple Explanation, Key Vocabulary, Sentence Frames, Quick Activity, Extension Question, Teacher Move

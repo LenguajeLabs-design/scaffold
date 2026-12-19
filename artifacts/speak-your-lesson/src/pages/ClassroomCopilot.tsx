@@ -346,46 +346,11 @@ export default function ClassroomCopilot({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem
-                              value={
-                                GenerateClassroomSupportBodyGradeLevel.Grade_1
-                              }
-                              className="text-sm"
-                            >
-                              Grade 1
-                            </SelectItem>
-                            <SelectItem
-                              value={
-                                GenerateClassroomSupportBodyGradeLevel.Grade_2
-                              }
-                              className="text-sm"
-                            >
-                              Grade 2
-                            </SelectItem>
-                            <SelectItem
-                              value={
-                                GenerateClassroomSupportBodyGradeLevel.Grade_3
-                              }
-                              className="text-sm"
-                            >
-                              Grade 3
-                            </SelectItem>
-                            <SelectItem
-                              value={
-                                GenerateClassroomSupportBodyGradeLevel.Grade_4
-                              }
-                              className="text-sm"
-                            >
-                              Grade 4
-                            </SelectItem>
-                            <SelectItem
-                              value={
-                                GenerateClassroomSupportBodyGradeLevel.Grade_5
-                              }
-                              className="text-sm"
-                            >
-                              Grade 5
-                            </SelectItem>
+                            {Object.values(GenerateClassroomSupportBodyGradeLevel).map((grade) => (
+                              <SelectItem key={grade} value={grade} className="text-sm">
+                                {grade}
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                         <FormMessage />
