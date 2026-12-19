@@ -237,6 +237,11 @@ globalThis.__bridgeOutput = bridge;
 assert.equal((await send(input)).code, 200);
 assert.equal(globalThis.__bridgeCall.feature, "home-language");
 assert.deepEqual(JSON.parse(globalThis.__bridgeCall.userPrompt), input);
+for (let grade = 6; grade <= 12; grade++) {
+  const secondaryInput = { ...input, gradeLevel: `Grade ${grade}` };
+  assert.equal((await send(secondaryInput)).code, 200, `Grade ${grade} bridge accepted`);
+  assert.deepEqual(JSON.parse(globalThis.__bridgeCall.userPrompt), secondaryInput);
+}
 for (const [body, key] of [
   [{ ...input, languages: ["Arabic", "arabic"] }],
   [{ ...input, languages: [""] }],

@@ -2119,7 +2119,20 @@ export const GenerateLessonPlanBody = zod.object({
     .describe(
       "Optional teacher observations for this task, not scores or inferred learner traits. No student names.",
     ),
-  gradeLevel: zod.enum(["Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5"]),
+  gradeLevel: zod.enum([
+    "Grade 1",
+    "Grade 2",
+    "Grade 3",
+    "Grade 4",
+    "Grade 5",
+    "Grade 6",
+    "Grade 7",
+    "Grade 8",
+    "Grade 9",
+    "Grade 10",
+    "Grade 11",
+    "Grade 12",
+  ]),
   languageSupportLevel: zod.enum(["1", "2", "3", "4", "5", "6"]),
   topic: zod.string().describe("Topic or subject for the lesson"),
   unitProfile: zod
@@ -2447,7 +2460,20 @@ export const GenerateHomeLanguageBridgeBody = zod.object({
     .string()
     .min(1)
     .max(generateHomeLanguageBridgeBodyLessonGoalMax),
-  gradeLevel: zod.enum(["Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5"]),
+  gradeLevel: zod.enum([
+    "Grade 1",
+    "Grade 2",
+    "Grade 3",
+    "Grade 4",
+    "Grade 5",
+    "Grade 6",
+    "Grade 7",
+    "Grade 8",
+    "Grade 9",
+    "Grade 10",
+    "Grade 11",
+    "Grade 12",
+  ]),
   languages: zod
     .array(
       zod.string().min(1).max(generateHomeLanguageBridgeBodyLanguagesItemMax),
@@ -2572,7 +2598,20 @@ export const GenerateHomeLanguageBridgeResponse = zod.object({
  */
 export const GenerateClassroomSupportBody = zod.object({
   need: zod.string().describe("What the students need help with right now"),
-  gradeLevel: zod.enum(["Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5"]),
+  gradeLevel: zod.enum([
+    "Grade 1",
+    "Grade 2",
+    "Grade 3",
+    "Grade 4",
+    "Grade 5",
+    "Grade 6",
+    "Grade 7",
+    "Grade 8",
+    "Grade 9",
+    "Grade 10",
+    "Grade 11",
+    "Grade 12",
+  ]),
   languageSupportLevel: zod.enum(["1", "2", "3", "4", "5", "6"]),
   accessCode: zod
     .string()
