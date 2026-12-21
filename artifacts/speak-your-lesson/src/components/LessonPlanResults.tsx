@@ -2,6 +2,7 @@ import { timingForPlan } from "@/lib/plan-settings";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { LessonPlan } from "@workspace/api-client-react";
 import {
+  ArrowRight,
   Check,
   ClipboardList,
   ClipboardCheck,
@@ -18,7 +19,7 @@ import {
 } from "lucide-react";
 import { suggestLessonTiming, type LessonTiming } from "@/lib/lesson-timing";
 import { printStages } from "@/lib/lesson-print-presentation";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RichText } from "@/components/RichText";
@@ -35,6 +36,7 @@ import { readLessonXray } from "@/lib/lesson-xray";
 import { HomeLanguageBridge } from "./HomeLanguageBridge";
 import "./lesson-plan-results.css";
 import { linguaflowCreateUrl } from "@/lib/linguaflow-link";
+import linguaflowMark from "@/assets/images/linguaflow-mark.png";
 import { trackFunnelEvent } from "@/lib/analytics";
 
 function SupportingDetail({
@@ -501,16 +503,8 @@ export function LessonPlanResults({
             className="lesson-result-field print:hidden"
             data-testid="mentor-text-link"
           >
-            <div className="lesson-result-field__heading">
-              <h3>Model text</h3>
-            </div>
-            <p>
-              Show students these frames and words in a short model text.
-              LinguaFlow opens in a new tab with the grade, topic and key
-              words filled in, so this plan stays open here.
-            </p>
             <a
-              className={buttonVariants({ variant: "outline" })}
+              className="lesson-result-linguaflow"
               href={linguaflowCreateUrl({
                 gradeLevel: displayed.gradeLevel,
                 topic: displayed.topic,
@@ -520,7 +514,20 @@ export function LessonPlanResults({
               rel="noopener noreferrer"
               onClick={() => trackFunnelEvent("mentor_text_link_clicked", "planner")}
             >
-              Write a model text in LinguaFlow
+              <span className="lesson-result-linguaflow__mark" aria-hidden="true">
+                <img src={linguaflowMark} alt="" width={40} height={40} />
+              </span>
+              <span className="lesson-result-linguaflow__body">
+                <span className="lesson-result-linguaflow__kicker">Next: model the language</span>
+                <span className="lesson-result-linguaflow__title">Write a model text in LinguaFlow</span>
+                <span className="lesson-result-linguaflow__text">
+                  Grade, topic and key words come filled in. It opens in a new
+                  tab, so this plan stays here.
+                </span>
+              </span>
+              <span className="lesson-result-linguaflow__go" aria-hidden="true">
+                <ArrowRight size={22} />
+              </span>
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </div>
