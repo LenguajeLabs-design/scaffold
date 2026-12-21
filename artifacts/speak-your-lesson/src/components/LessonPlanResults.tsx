@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { suggestLessonTiming, type LessonTiming } from "@/lib/lesson-timing";
 import { printStages } from "@/lib/lesson-print-presentation";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RichText } from "@/components/RichText";
@@ -34,6 +34,8 @@ import { LessonXray } from "./LessonXray";
 import { readLessonXray } from "@/lib/lesson-xray";
 import { HomeLanguageBridge } from "./HomeLanguageBridge";
 import "./lesson-plan-results.css";
+import { linguaflowCreateUrl } from "@/lib/linguaflow-link";
+import { trackFunnelEvent } from "@/lib/analytics";
 
 function SupportingDetail({
   title,
@@ -494,6 +496,35 @@ export function LessonPlanResults({
             <p>Add key words in Edit plan if students need a word bank.</p>
           )}
         </div>
+        {!isEditing && (
+          <div
+            className="lesson-result-field print:hidden"
+            data-testid="mentor-text-link"
+          >
+            <div className="lesson-result-field__heading">
+              <h3>Model text</h3>
+            </div>
+            <p>
+              Show students these frames and words in a short model text.
+              LinguaFlow opens in a new tab with the grade, topic and key
+              words filled in, so this plan stays open here.
+            </p>
+            <a
+              className={buttonVariants({ variant: "outline" })}
+              href={linguaflowCreateUrl({
+                gradeLevel: displayed.gradeLevel,
+                topic: displayed.topic,
+                keyVocabulary: lesson.keyVocabulary,
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackFunnelEvent("mentor_text_link_clicked", "planner")}
+            >
+              Write a model text in LinguaFlow
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
+        )}
         <HomeLanguageBridge
           key={`${savedId || lesson.title}:${displayed.gradeLevel}:${displayed.languageSupportLevel}:${lesson.studentMaterialsLanguage}:${lesson.contentObjective}:${lesson.keyVocabulary.join("|")}`}
           lesson={lesson} gradeLevel={displayed.gradeLevel} supportLevel={displayed.languageSupportLevel}

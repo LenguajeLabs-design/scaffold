@@ -2033,6 +2033,7 @@ export const RecordFunnelEventBody = zod.object({
     "lesson_generated",
     "feedback_invitation_viewed",
     "feedback_survey_clicked",
+    "mentor_text_link_clicked",
     "first_print_opened",
   ]),
   surface: zod.enum([
