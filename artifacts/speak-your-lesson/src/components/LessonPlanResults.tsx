@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { suggestLessonTiming, type LessonTiming } from "@/lib/lesson-timing";
 import { printStages } from "@/lib/lesson-print-presentation";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RichText } from "@/components/RichText";
@@ -35,6 +35,7 @@ import { readLessonXray } from "@/lib/lesson-xray";
 import { HomeLanguageBridge } from "./HomeLanguageBridge";
 import "./lesson-plan-results.css";
 import { linguaflowCreateUrl } from "@/lib/linguaflow-link";
+import linguaflowMark from "@/assets/images/linguaflow-mark.png";
 import { trackFunnelEvent } from "@/lib/analytics";
 
 function SupportingDetail({
@@ -510,7 +511,7 @@ export function LessonPlanResults({
               words filled in, so this plan stays open here.
             </p>
             <a
-              className={buttonVariants({ variant: "outline" })}
+              className="lesson-result-linguaflow"
               href={linguaflowCreateUrl({
                 gradeLevel: displayed.gradeLevel,
                 topic: displayed.topic,
@@ -520,6 +521,9 @@ export function LessonPlanResults({
               rel="noopener noreferrer"
               onClick={() => trackFunnelEvent("mentor_text_link_clicked", "planner")}
             >
+              <span className="lesson-result-linguaflow__mark" aria-hidden="true">
+                <img src={linguaflowMark} alt="" width={28} height={28} />
+              </span>
               Write a model text in LinguaFlow
               <span className="sr-only"> (opens in a new tab)</span>
             </a>

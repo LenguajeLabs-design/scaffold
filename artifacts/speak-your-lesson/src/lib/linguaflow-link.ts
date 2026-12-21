@@ -1,7 +1,7 @@
 // LinguaFlow is the owner's mentor-text workspace. The link pre-fills class-level
 // lesson details only (grade, topic and key words), never anything about students.
 // LinguaFlow reads these once and then removes them from its address bar.
-const LINGUAFLOW_CREATE_URL = "https://www.readlinguaflow.com/teachers/create";
+const LINGUAFLOW_CREATE_URL = "https://readlinguaflow.com/teachers/create";
 const MAX_TOPIC = 160;
 const MAX_WORDS = 12;
 const MAX_WORD = 40;

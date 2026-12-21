@@ -785,3 +785,45 @@
     max-width: 9rem;
   }
 }
+
+/* LinguaFlow hand-off: brand gradient from the LinguaFlow mark, white text (contrast ≥ 5.3:1 on both ends). */
+.lesson-result-linguaflow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 48px;
+  margin-top: 0.5rem;
+  padding: 0.375rem 1.125rem 0.375rem 0.375rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0e7490 0%, #4f46e5 55%, #6d28d9 100%);
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgb(79 70 229 / 0.25);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.lesson-result-linguaflow:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgb(79 70 229 / 0.35);
+}
+.lesson-result-linguaflow:focus-visible {
+  outline: 3px solid #4d60ca;
+  outline-offset: 3px;
+}
+.lesson-result-linguaflow__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 999px;
+  background: #ffffff;
+}
+.lesson-result-linguaflow__mark img {
+  width: 28px;
+  height: 28px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-result-linguaflow { transition: none; }
+  .lesson-result-linguaflow:hover { transform: none; }
+}
