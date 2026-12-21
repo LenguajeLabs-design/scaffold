@@ -782,6 +782,13 @@ try {
     await reset();
   }
   await openFixture(sample);
+  const mentorLink = page.getByTestId("mentor-text-link").getByRole("link", { name: /LinguaFlow/ });
+  assert.ok(await mentorLink.isVisible(), "model text link shows on screen");
+  assert.equal(await mentorLink.getAttribute("href"), "https://www.readlinguaflow.com/teachers/create", "link sends no plan data");
+  assert.equal(await mentorLink.getAttribute("rel"), "noopener noreferrer");
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await page.getByTestId("mentor-text-link").isVisible(), false, "model text link is hidden in print");
+  await page.emulateMedia({ media: "screen" });
   await teacher(true);
   assert.ok(
     (await page.locator(".lesson-print").innerText()).includes(

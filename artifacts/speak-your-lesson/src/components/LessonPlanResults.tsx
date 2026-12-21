@@ -35,6 +35,9 @@ import { readLessonXray } from "@/lib/lesson-xray";
 import { HomeLanguageBridge } from "./HomeLanguageBridge";
 import "./lesson-plan-results.css";
 
+// LinguaFlow is the owner's mentor-text workspace. The link sends no plan data.
+const LINGUAFLOW_CREATE_URL = "https://www.readlinguaflow.com/teachers/create";
+
 function SupportingDetail({
   title,
   isEditing,
@@ -494,6 +497,30 @@ export function LessonPlanResults({
             <p>Add key words in Edit plan if students need a word bank.</p>
           )}
         </div>
+        {!isEditing && (
+          <div
+            className="lesson-result-field print:hidden"
+            data-testid="mentor-text-link"
+          >
+            <div className="lesson-result-field__heading">
+              <h3>Model text</h3>
+            </div>
+            <p>
+              Want a short text that shows these frames and words in use?
+              Decide the language purpose and the features students should
+              notice, then write it in{" "}
+              <a
+                href={LINGUAFLOW_CREATE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                LinguaFlow
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              . Nothing from this plan is sent.
+            </p>
+          </div>
+        )}
         <HomeLanguageBridge
           key={`${savedId || lesson.title}:${displayed.gradeLevel}:${displayed.languageSupportLevel}:${lesson.studentMaterialsLanguage}:${lesson.contentObjective}:${lesson.keyVocabulary.join("|")}`}
           lesson={lesson} gradeLevel={displayed.gradeLevel} supportLevel={displayed.languageSupportLevel}
