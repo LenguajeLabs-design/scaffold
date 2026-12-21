@@ -782,7 +782,7 @@ try {
     await reset();
   }
   await openFixture(sample);
-  const mentorLink = page.getByTestId("mentor-text-link").getByRole("link", { name: /model text in LinguaFlow/ });
+  const mentorLink = page.getByTestId("mentor-text-link").getByRole("link", { name: /Write a model text in LinguaFlow/ });
   assert.ok(await mentorLink.isVisible(), "model text link shows on screen");
   const mentorUrl = new URL(await mentorLink.getAttribute("href"));
   assert.equal(mentorUrl.origin + mentorUrl.pathname, "https://readlinguaflow.com/teachers/create");

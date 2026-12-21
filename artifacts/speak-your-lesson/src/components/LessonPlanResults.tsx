@@ -2,6 +2,7 @@ import { timingForPlan } from "@/lib/plan-settings";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { LessonPlan } from "@workspace/api-client-react";
 import {
+  ArrowRight,
   Check,
   ClipboardList,
   ClipboardCheck,
@@ -502,14 +503,6 @@ export function LessonPlanResults({
             className="lesson-result-field print:hidden"
             data-testid="mentor-text-link"
           >
-            <div className="lesson-result-field__heading">
-              <h3>Model text</h3>
-            </div>
-            <p>
-              Show students these frames and words in a short model text.
-              LinguaFlow opens in a new tab with the grade, topic and key
-              words filled in, so this plan stays open here.
-            </p>
             <a
               className="lesson-result-linguaflow"
               href={linguaflowCreateUrl({
@@ -522,9 +515,19 @@ export function LessonPlanResults({
               onClick={() => trackFunnelEvent("mentor_text_link_clicked", "planner")}
             >
               <span className="lesson-result-linguaflow__mark" aria-hidden="true">
-                <img src={linguaflowMark} alt="" width={28} height={28} />
+                <img src={linguaflowMark} alt="" width={40} height={40} />
               </span>
-              Write a model text in LinguaFlow
+              <span className="lesson-result-linguaflow__body">
+                <span className="lesson-result-linguaflow__kicker">Next: model the language</span>
+                <span className="lesson-result-linguaflow__title">Write a model text in LinguaFlow</span>
+                <span className="lesson-result-linguaflow__text">
+                  Grade, topic and key words come filled in. It opens in a new
+                  tab, so this plan stays here.
+                </span>
+              </span>
+              <span className="lesson-result-linguaflow__go" aria-hidden="true">
+                <ArrowRight size={22} />
+              </span>
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </div>
