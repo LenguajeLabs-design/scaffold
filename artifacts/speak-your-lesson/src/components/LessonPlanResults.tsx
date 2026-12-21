@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { suggestLessonTiming, type LessonTiming } from "@/lib/lesson-timing";
 import { printStages } from "@/lib/lesson-print-presentation";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RichText } from "@/components/RichText";
@@ -34,9 +34,8 @@ import { LessonXray } from "./LessonXray";
 import { readLessonXray } from "@/lib/lesson-xray";
 import { HomeLanguageBridge } from "./HomeLanguageBridge";
 import "./lesson-plan-results.css";
-
-// LinguaFlow is the owner's mentor-text workspace. The link sends no plan data.
-const LINGUAFLOW_CREATE_URL = "https://www.readlinguaflow.com/teachers/create";
+import { linguaflowCreateUrl } from "@/lib/linguaflow-link";
+import { trackFunnelEvent } from "@/lib/analytics";
 
 function SupportingDetail({
   title,
@@ -506,19 +505,24 @@ export function LessonPlanResults({
               <h3>Model text</h3>
             </div>
             <p>
-              Want a short text that shows these frames and words in use?
-              Decide the language purpose and the features students should
-              notice, then write it in{" "}
-              <a
-                href={LINGUAFLOW_CREATE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                LinguaFlow
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              . Nothing from this plan is sent.
+              Show students these frames and words in a short model text.
+              LinguaFlow opens in a new tab with the grade, topic and key
+              words filled in, so this plan stays open here.
             </p>
+            <a
+              className={buttonVariants({ variant: "outline" })}
+              href={linguaflowCreateUrl({
+                gradeLevel: displayed.gradeLevel,
+                topic: displayed.topic,
+                keyVocabulary: lesson.keyVocabulary,
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackFunnelEvent("mentor_text_link_clicked", "planner")}
+            >
+              Write a model text in LinguaFlow
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
           </div>
         )}
         <HomeLanguageBridge
