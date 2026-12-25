@@ -112,6 +112,8 @@ import { SupportNotes } from "@/components/SupportNotes";
 import { judgmentLabel, lessonSupportLabels } from "@/lib/lesson-presentation";
 import { GenerationProgress } from "@/components/GenerationProgress";
 import { FeedbackInvitation } from "@/components/FeedbackInvitation";
+import { SurveyPrompt } from "@/components/SurveyPrompt";
+import { hasBeenInvited, rememberInvitation } from "@/lib/survey-invitation";
 import { trackFunnelEvent } from "@/lib/analytics";
 import {
   isLanguage,
@@ -429,6 +431,10 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const [displayed, setDisplayed] = useState<DisplayedLesson | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [feedbackPlanId, setFeedbackPlanId] = useState<string | null>(null);
+  const [surveyInvited, setSurveyInvited] = useState(hasBeenInvited);
+  const [surveyPlanId, setSurveyPlanId] = useState<string | null>(null);
+  // Teachers asked about their last lesson aren't asked a second thing that visit.
+  const askedAboutLastLesson = useRef(false);
   const [isEditing, setIsEditing] = useState(false);
   const [renamingLesson, setRenamingLesson] = useState<SavedLesson | null>(
     null,
@@ -476,6 +482,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     const frame = window.requestAnimationFrame(() => {
       firstPrint.current.print(printRequest.target);
       window.print();
+      inviteToSurvey();
     });
     return () => window.cancelAnimationFrame(frame);
   }, [printRequest]);
@@ -953,11 +960,24 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     syncPlanSettings(savedId, displayed, settings, revision);
   }
 
+  /** Once a teacher has put a plan to use, invite them to the survey one time. */
+  function inviteToSurvey() {
+    if (!savedId || isDemo || isSharedPlan || surveyInvited || askedAboutLastLesson.current) return;
+    setSurveyPlanId(savedId);
+    finishSurveyInvitation();
+  }
+
+  function finishSurveyInvitation() {
+    rememberInvitation();
+    setSurveyInvited(true);
+  }
+
   async function copySection(section: string, text: string) {
     try {
       await navigator.clipboard.writeText(text);
       trackFunnelEvent("support_copied", "planner");
       setCopiedSection(section);
+      if (section === "full-plan") inviteToSurvey();
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => setCopiedSection(null), 1800);
     } catch {
@@ -1164,6 +1184,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     : carriedLesson
       ? lessons.find((entry) => entry.id === carriedLesson.planId)
       : planToAskAbout(lessons);
+  useEffect(() => {
+    if (welcomeBackPlan) askedAboutLastLesson.current = true;
+  }, [welcomeBackPlan]);
 
   return (
     <div className="planner-page text-foreground" data-print-target={printRequest?.target || "teacher"}>
@@ -1732,6 +1755,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
               onPrintStudent={() => setPrintRequest({ target: "student" })}
               onNewPlan={startNewPlan}
               onSaveSharedCopy={saveSharedCopy}
+              surveyPrompt={surveyPlanId && surveyPlanId === savedId && !isGenerating
+                ? <SurveyPrompt onClose={() => setSurveyPlanId(null)} />
+                : undefined}
               checkIn={<>
             {settingsStatus?.id === savedId && <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground" role="status">
               <p>{settingsStatus.state === "saving" ? "Saved in this browser. Saving settings to your account…" : settingsStatus.state === "saved" ? "Settings saved to your account for your other devices." : settingsStatus.state === "error" ? "Saved in this browser. Your account could not be reached." : "Saved in this browser. Sign in to sync these settings across devices."}</p>
@@ -1780,11 +1806,12 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
               your students, curriculum, school policies, and professional
               judgment.
             </p>
-            {feedbackPlanId &&
+            {!surveyInvited &&
+              feedbackPlanId &&
               savedId === feedbackPlanId &&
               !isDemo &&
               !isSharedPlan &&
-              !isGenerating && <FeedbackInvitation key={feedbackPlanId} />}
+              !isGenerating && <FeedbackInvitation key={feedbackPlanId} onOpen={finishSurveyInvitation} />}
             {!isSharedPlan && (
               <details className="group overflow-hidden rounded-2xl border border-[var(--brand-purple)]/25 bg-[var(--brand-purple)]/[0.045] shadow-none">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
@@ -1935,7 +1962,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         {showShare && displayed && (
           <SharePlanDialog
             plan={{ ...displayed, planningDiagnosis: displayedDiagnosis }}
-            onClose={() => setShowShare(false)}
+            onClose={(used) => { setShowShare(false); if (used) inviteToSurvey(); }}
           />
         )}
 

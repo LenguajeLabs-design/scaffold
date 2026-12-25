@@ -51,6 +51,7 @@ jobs:
       - run: pnpm run test:planner-feedback
       - run: pnpm run test:home-language
       - run: pnpm run test:welcome-back
+      - run: pnpm run test:survey-invitation
       - run: node scripts/test-practical-print.mjs
       - run: node scripts/test-print-view.mjs
       - run: pnpm run test:sharing

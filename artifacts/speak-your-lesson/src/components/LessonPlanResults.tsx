@@ -92,6 +92,7 @@ export function LessonPlanResults({
   onSaveSharedCopy,
   rationale,
   checkIn,
+  surveyPrompt,
 }: {
   displayed: SharedPlanSnapshot;
   onUpdateTiming: (timing?: LessonTiming) => void;
@@ -112,6 +113,7 @@ export function LessonPlanResults({
   onSaveSharedCopy: () => void;
   rationale: ReactNode;
   checkIn?: ReactNode;
+  surveyPrompt?: ReactNode;
 }) {
   const { lesson } = displayed;
   const timing = timingForPlan(displayed);
@@ -376,6 +378,7 @@ export function LessonPlanResults({
           <Button type="button" variant="outline" onClick={(event) => onPrint(event.currentTarget)}>
             <Printer size={16} aria-hidden="true" /> Print teacher plan
           </Button>
+          {surveyPrompt}
         </div>
       </div>
 
@@ -782,6 +785,9 @@ export function LessonPlanResults({
 
       <div role="status" aria-live="polite" className="sr-only">
         {copiedSection ? "Copied to clipboard" : ""}
+      </div>
+      <div role="status" className="sr-only">
+        {surveyPrompt ? "A short survey about Scaffold is available with the plan actions." : ""}
       </div>
       <Button
         type="button"

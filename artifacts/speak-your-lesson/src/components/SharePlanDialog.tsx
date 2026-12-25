@@ -58,7 +58,8 @@ export function SharePlanDialog({
   onClose,
 }: {
   plan: SharedPlanSnapshot;
-  onClose: () => void;
+  /** `used` is true once the link was copied, sent or posted. */
+  onClose: (used: boolean) => void;
 }) {
   const [includeNotes, setIncludeNotes] = useState(false);
   const [share, setShare] = useState<ShareLink | null>(null);
@@ -171,7 +172,7 @@ export function SharePlanDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) onClose(linkUsed.current);
       }}
     >
       <DialogContent className="share-dialog max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-border/80 bg-card sm:max-w-lg">
@@ -330,7 +331,7 @@ export function SharePlanDialog({
           </details>
         )}
         <DialogFooter className="gap-2 sm:space-x-0">
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={() => onClose(linkUsed.current)}>
             {share ? "Cancel" : "Close"}
           </Button>
           {share && (
