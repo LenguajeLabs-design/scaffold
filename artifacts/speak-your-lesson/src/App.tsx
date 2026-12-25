@@ -1,3 +1,5 @@
+import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
+import { LegalNote } from "@/components/LegalNote";
 import {
   Switch,
   Route,
@@ -228,6 +230,7 @@ function AccountAccessDialog({
         </DialogHeader>
         <div className="mt-6 space-y-3">
           <GoogleSignInButton onCredential={handleCredential} />
+          <LegalNote />
           {isSigningIn && (
             <p className="text-xs text-muted-foreground">
               Loading your saved lessons…
@@ -244,7 +247,7 @@ function AccountAccessDialog({
   );
 }
 
-function Footer() {
+function Footer({ onDeleteAccount }: { onDeleteAccount?: () => void }) {
   const lenguajeLabsSites = [
     {
       name: "My Multilingual Family",
@@ -324,6 +327,11 @@ function Footer() {
           <a href="mailto:hello@federicoorozco.co" className="break-all">
             hello@federicoorozco.co
           </a>
+          {onDeleteAccount && (
+            <button type="button" onClick={onDeleteAccount}>
+              Delete my account
+            </button>
+          )}
         </nav>
         <span>Version 2.1 · Made for educators, with care.</span>
       </div>
@@ -341,6 +349,7 @@ function Router() {
   const location = normalizePagePath(rawLocation);
   useEffect(() => updatePageMetadata(location), [location]);
   const [accountDialogOpen, setAccountDialogOpen] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const adminOnly = location === "/admin" || location.endsWith("/admin");
   const isInformationalPage = location === "/about";
   const isLanding =
@@ -471,7 +480,9 @@ function Router() {
           <Route component={NotFound} />
         </Switch>
       </div>
-      <Footer />
+      <Footer
+        onDeleteAccount={account ? () => setDeleteAccountOpen(true) : undefined}
+      />
       <OnboardingDialog
         isSampleMode={isSampleMode}
         open={onboardingOpen}
@@ -489,6 +500,10 @@ function Router() {
       <AccountAccessDialog
         open={accountDialogOpen}
         onOpenChange={setAccountDialogOpen}
+      />
+      <DeleteAccountDialog
+        open={deleteAccountOpen}
+        onOpenChange={setDeleteAccountOpen}
       />
     </div>
   );

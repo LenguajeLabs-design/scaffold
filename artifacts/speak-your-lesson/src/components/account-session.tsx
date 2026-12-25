@@ -39,6 +39,7 @@ interface AccountSessionValue {
   }) => Promise<AccountLesson>;
   signOut: () => void;
   deleteLessons: (id?: string, localIds?: string[]) => Promise<void>;
+  deleteAccount: () => Promise<void>;
 }
 
 const AccountSessionContext = createContext<AccountSessionValue | null>(null);
@@ -243,6 +244,25 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
     }
   }, [lessons, units]);
 
+  const deleteAccount = useCallback(async () => {
+    const token = getCredential();
+    if (!token) throw new Error("Your sign-in expired. Sign in again, then delete your account.");
+    // Let saves already on their way finish first, so none can recreate the
+    // account afterwards. Saves started later wait for this deletion, then stop
+    // because the sign-in is gone.
+    const previous = Promise.allSettled([deletionQueue.current, ...saveQueues.current.values()]);
+    const pending = previous.then(async () => {
+      if (getCredential() !== token) throw new Error("Your sign-in changed. Please try again.");
+      const response = await fetch(resolveApiUrl("/api/account"), {
+        method: "DELETE", headers: accountHeaders(token), signal: AbortSignal.timeout(30_000),
+      });
+      if (!response.ok) await parseResponse(response);
+      clearCredential();
+    });
+    deletionQueue.current = pending.catch(() => {});
+    await pending;
+  }, []);
+
   const signOut = useCallback(() => {
     clearCredential();
     setAccount(null);
@@ -275,8 +295,8 @@ export function AccountSessionProvider({ children }: { children: React.ReactNode
   }, [loadAccount]);
 
   const value = useMemo(
-    () => ({ account, lessons, units, unitsLoaded, loadUnits, saveUnit, deleteUnit, isLoading, error, signIn, saveLesson, signOut, deleteLessons }),
-    [account, lessons, units, unitsLoaded, loadUnits, saveUnit, deleteUnit, isLoading, error, signIn, saveLesson, signOut, deleteLessons],
+    () => ({ account, lessons, units, unitsLoaded, loadUnits, saveUnit, deleteUnit, isLoading, error, signIn, saveLesson, signOut, deleteLessons, deleteAccount }),
+    [account, lessons, units, unitsLoaded, loadUnits, saveUnit, deleteUnit, isLoading, error, signIn, saveLesson, signOut, deleteLessons, deleteAccount],
   );
 
   return <AccountSessionContext.Provider value={value}>{children}</AccountSessionContext.Provider>;

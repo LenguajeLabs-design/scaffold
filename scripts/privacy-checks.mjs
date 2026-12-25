@@ -46,6 +46,11 @@ export async function runPrivacyChecks(browser, { origin, sample }) {
         }
         return route.fulfill({ json: { account, lessons: remote } });
       }
+      if (url.pathname === "/api/account" && request.method() === "DELETE") {
+        if (failDelete) return route.fulfill({ status: 503, json: { error: "Account unavailable. Try again." } });
+        remote = [];
+        return route.fulfill({ status: 204 });
+      }
       if (url.pathname === "/api/lesson-plan/generate") return route.fulfill({ json: sample });
       return route.fulfill({ status: 204 });
     });
@@ -76,6 +81,38 @@ export async function runPrivacyChecks(browser, { origin, sample }) {
   const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem("scaffold-lesson-library")));
   try {
     await mkdir("test-results/privacy", { recursive: true });
+    // The policies are one step away from the front door, sign-in and the request form.
+    const visitor = await contextFor();
+    await visitor.goto(origin + "/");
+    await visitor.getByRole("contentinfo").getByRole("link", { name: "Disclaimer", exact: true }).waitFor();
+    for (const [name, id] of [["Terms", "terms"], ["Privacy", "privacy"]]) {
+      await visitor.goto(origin + "/");
+      await visitor.getByRole("contentinfo").getByRole("link", { name, exact: true }).press("Enter");
+      await visitor.waitForURL(origin + "/about/#" + id);
+      await visitor.waitForFunction(section => {
+        const box = document.getElementById(section)?.getBoundingClientRect();
+        return box && box.top >= -5 && box.top < innerHeight / 2;
+      }, id);
+    }
+    // The same links in the planner's footer, including from the page itself.
+    await visitor.goto(origin + "/planner/");
+    for (const [name, id] of [["Privacy", "privacy"], ["Terms", "terms"]]) {
+      await visitor.getByRole("contentinfo").getByRole("link", { name, exact: true }).press("Enter");
+      await visitor.waitForFunction(section => {
+        const box = document.getElementById(section)?.getBoundingClientRect();
+        return box && box.top >= -5 && box.top < innerHeight / 2;
+      }, id);
+    }
+    await visitor.goto(origin + "/planner/");
+    await visitor.getByTestId("input-notes").fill("Students can find evidence.");
+    const policyTab = visitor.waitForEvent("popup");
+    await visitor.getByRole("link", { name: /^Privacy policy/ }).first().press("Enter");
+    await (await policyTab).getByRole("heading", { name: "Privacy policy", exact: true }).waitFor();
+    assert.equal(await visitor.getByTestId("input-notes").inputValue(), "Students can find evidence.", "reading the policy keeps an unsaved request");
+    await visitor.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
+    await visitor.getByRole("dialog").getByRole("link", { name: /^Terms/ }).waitFor();
+    await audit(visitor);
+
     const formPage = await contextFor();
     await formPage.goto(origin + "/planner/");
     // Fictional names: broaden observations only, never pasted story text.
@@ -166,7 +203,38 @@ export async function runPrivacyChecks(browser, { origin, sample }) {
     await second.getByRole("dialog").waitFor({ state: "hidden" });
     await second.waitForFunction(() => JSON.parse(localStorage.getItem("scaffold-lesson-library")).length === 0);
     assert.deepEqual(await stored(first), []); assert.deepEqual(await stored(second), []);
+
+    // Whole-account deletion: offered only when signed in, retryable, and it clears this browser.
+    remote = [entry];
+    const leaving = await contextFor();
+    await leaving.goto(origin + "/planner/");
+    const deleteButton = leaving.getByRole("contentinfo").getByRole("button", { name: "Delete my account", exact: true });
+    await leaving.getByRole("contentinfo").waitFor();
+    assert.equal(await deleteButton.count(), 0, "guests have no account to delete");
+    await signIn(leaving);
+    await leaving.evaluate(() => { localStorage.setItem("scaffold-copilot-sessions", "[]"); localStorage.setItem("scaffold-planner-languages-v1", "{}"); });
+    await deleteButton.press("Enter");
+    const confirmation = leaving.getByRole("alertdialog");
+    assert.ok((await confirmation.innerText()).includes(account.email));
+    await audit(leaving);
+    await leaving.setViewportSize({ width: 320, height: 700 }); await audit(leaving);
+    await leaving.screenshot({ path: "test-results/privacy/delete-account.png" });
+    await confirmation.getByRole("button", { name: "Keep my account", exact: true }).press("Enter");
+    assert.equal(remote.length, 1, "cancel is non-destructive");
+    failDelete = true;
+    await deleteButton.press("Enter");
+    await confirmation.getByRole("button", { name: "Delete my account", exact: true }).press("Enter");
+    await confirmation.getByRole("alert").filter({ hasText: "Account unavailable" }).waitFor();
+    assert.equal((await stored(leaving)).length, 1, "a failed deletion keeps local plans");
+    failDelete = false;
+    await confirmation.getByRole("button", { name: "Delete my account", exact: true }).press("Enter");
+    await leaving.waitForURL(origin + "/");
+    assert.deepEqual(remote, []);
+    assert.deepEqual(await leaving.evaluate(() => ["scaffold-lesson-library", "scaffold-pathway-library", "scaffold-copilot-sessions"].map(key => JSON.parse(localStorage.getItem(key) ?? "[]").length)), [0, 0, 0]);
+    assert.equal(await leaving.evaluate(() => localStorage.getItem("scaffold-planner-languages-v1")), "{}", "display choices stay");
+    await leaving.goto(origin + "/planner/");
+    await leaving.getByRole("button", { name: "Sign in", exact: true }).waitFor();
     assert.deepEqual(errors, []);
-    console.log("PASS: browser-only review of all five input fields, remove/keep/optional generation, privacy-safe analytics; confirmed account/browser one/all deletion, failure/retry, two-browser refresh and accessibility.");
+    console.log("PASS: browser-only review of all five input fields, remove/keep/optional generation, privacy-safe analytics; confirmed account/browser one/all deletion, whole-account deletion, failure/retry, two-browser refresh and accessibility.");
   } finally { await Promise.all(contexts.map(context => context.close())); }
 }
