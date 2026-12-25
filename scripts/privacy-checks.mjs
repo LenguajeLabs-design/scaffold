@@ -76,6 +76,38 @@ export async function runPrivacyChecks(browser, { origin, sample }) {
   const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem("scaffold-lesson-library")));
   try {
     await mkdir("test-results/privacy", { recursive: true });
+    // The policies are one step away from the front door, sign-in and the request form.
+    const visitor = await contextFor();
+    await visitor.goto(origin + "/");
+    await visitor.getByRole("contentinfo").getByRole("link", { name: "Disclaimer", exact: true }).waitFor();
+    for (const [name, id] of [["Terms", "terms"], ["Privacy", "privacy"]]) {
+      await visitor.goto(origin + "/");
+      await visitor.getByRole("contentinfo").getByRole("link", { name, exact: true }).press("Enter");
+      await visitor.waitForURL(origin + "/about/#" + id);
+      await visitor.waitForFunction(section => {
+        const box = document.getElementById(section)?.getBoundingClientRect();
+        return box && box.top >= -5 && box.top < innerHeight / 2;
+      }, id);
+    }
+    // The same links in the planner's footer, including from the page itself.
+    await visitor.goto(origin + "/planner/");
+    for (const [name, id] of [["Privacy", "privacy"], ["Terms", "terms"]]) {
+      await visitor.getByRole("contentinfo").getByRole("link", { name, exact: true }).press("Enter");
+      await visitor.waitForFunction(section => {
+        const box = document.getElementById(section)?.getBoundingClientRect();
+        return box && box.top >= -5 && box.top < innerHeight / 2;
+      }, id);
+    }
+    await visitor.goto(origin + "/planner/");
+    await visitor.getByTestId("input-notes").fill("Students can find evidence.");
+    const policyTab = visitor.waitForEvent("popup");
+    await visitor.getByRole("link", { name: /^Privacy policy/ }).first().press("Enter");
+    await (await policyTab).getByRole("heading", { name: "Privacy policy", exact: true }).waitFor();
+    assert.equal(await visitor.getByTestId("input-notes").inputValue(), "Students can find evidence.", "reading the policy keeps an unsaved request");
+    await visitor.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
+    await visitor.getByRole("dialog").getByRole("link", { name: /^Terms/ }).waitFor();
+    await audit(visitor);
+
     const formPage = await contextFor();
     await formPage.goto(origin + "/planner/");
     // Fictional names: broaden observations only, never pasted story text.

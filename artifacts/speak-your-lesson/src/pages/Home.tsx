@@ -1,3 +1,4 @@
+import { LegalNote } from "@/components/LegalNote";
 import { useSavedPathways, clearSavedPathways } from "@/hooks/use-saved-pathways";
 import { LessonCheckIn } from "@/components/LessonCheckIn";
 import { WelcomeBack, type CarriedLesson } from "@/components/WelcomeBack";
@@ -1558,6 +1559,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                         {isGenerating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Building your plan...</> : cooldownSecs > 0 ? `Wait ${cooldownSecs}s` : "Create my support plan"}
                       </Button>
                     </div>
+                    {!isDemo && <LegalNote className="mt-3" />}
                   </div>
 
                 </form>
@@ -1833,6 +1835,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                     <>
                       <p className="text-sm leading-relaxed text-muted-foreground">Sign in only if you want to open this plan on another device.</p>
                       <GoogleSignInButton onCredential={handleAccountCredential} />
+                      <LegalNote />
                       <button type="button" onClick={continueWithoutSaving} className="min-h-10 text-left text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         Continue without syncing
                       </button>
