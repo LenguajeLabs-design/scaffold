@@ -12,6 +12,7 @@
     "test:sharing": "node scripts/test-sharing.mjs",
     "test:print-view": "node scripts/test-print-view.mjs",
     "test:home-language": "node scripts/test-home-language.mjs",
+    "test:welcome-back": "node scripts/test-welcome-back.mjs",
     "test:google-sign-in": "node scripts/test-google-sign-in.mjs",
     "record:demo": "node scripts/record-demo.mjs",
     "record:agentic-demo": "bash scripts/record-product-demo.sh",

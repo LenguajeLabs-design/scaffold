@@ -1,7 +1,10 @@
 import { useSavedPathways, clearSavedPathways } from "@/hooks/use-saved-pathways";
 import { LessonCheckIn } from "@/components/LessonCheckIn";
+import { WelcomeBack, type CarriedLesson } from "@/components/WelcomeBack";
+import { carriedNote, planToAskAbout, withCarriedNote, type LessonObservation } from "@/lib/welcome-back";
+import { trackPlanWeek } from "@/lib/plan-weeks";
 import { PersonalDetailsReview } from "@/components/PersonalDetailsReview";
-import { settingsForPlan, timingForPlan, readPlanSettings, type PlanSettings, type PlanCheckIn, type SupportChoice } from "@/lib/plan-settings";
+import { localPlanningDate, settingsForPlan, timingForPlan, readPlanSettings, type PlanSettings, type PlanCheckIn, type SupportChoice } from "@/lib/plan-settings";
 import { createFirstPrintTimer } from "@/lib/first-print-timing";
 import { finishLessonXrayEdits, formatLessonXrayForCopy } from "@/lib/lesson-xray";
 import { printedTiming, readLessonTiming, type LessonTiming } from "@/lib/lesson-timing";
@@ -367,7 +370,11 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   >(null);
   const [planningNotice, setPlanningNotice] = useState<string | null>(null);
 
+  const [carriedLesson, setCarriedLesson] = useState<CarriedLesson | null>(null);
+  const [welcomeBackDismissed, setWelcomeBackDismissed] = useState(false);
+
   function matchFormToPlan(plan: DisplayedLesson) {
+    setCarriedLesson(null);
     firstPrint.current.cancel();
     setIsEditingRequest(false);
     const draft = form.getValues();
@@ -792,6 +799,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       setPlanningNotice("This plan uses the request you submitted. Your unfinished changes are available to restore.");
     }
     const planningDiagnosis = createPlanningDiagnosis(result, vals.notes);
+    setCarriedLesson(null);
+    trackPlanWeek(lessons);
     const id = save(result, {
       gradeLevel: vals.gradeLevel,
       languageSupportLevel: vals.languageSupportLevel,
@@ -905,6 +914,31 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     const revision = (settingsRevisions.current.get(id) ?? 0) + 1;
     settingsRevisions.current.set(id, revision);
     syncPlanSettings(id, next, planSettings, revision);
+  }
+
+  /** Saves the check-in on the last plan and carries it into the next request. */
+  function answerWelcomeBack(entry: SavedLesson, choice: SupportChoice, observation?: LessonObservation) {
+    if (observation) {
+      const checkIn = { choice, date: localPlanningDate() };
+      const planSettings = readPlanSettings({ ...settingsForPlan(entry), checkIn }, entry.lesson);
+      update(entry.id, { planSettings, lessonTiming: undefined, settingsPending: true });
+      const revision = (settingsRevisions.current.get(entry.id) ?? 0) + 1;
+      settingsRevisions.current.set(entry.id, revision);
+      syncPlanSettings(entry.id, entry, planSettings, revision);
+    }
+    const note = carriedNote(choice, observation);
+    form.setValue("gradeLevel", entry.gradeLevel as GenerateLessonPlanBodyGradeLevel);
+    form.setValue("languageSupportLevel", entry.languageSupportLevel as GenerateLessonPlanBodyLanguageSupportLevel);
+    if (!form.getValues("topic").trim()) form.setValue("topic", entry.topic);
+    form.setValue("notes", withCarriedNote(form.getValues("notes"), note, carriedLesson?.note).slice(0, MAX_NOTES_CHARS));
+    setCarriedLesson({ planId: entry.id, choice, observation, note });
+    trackFunnelEvent("welcome_back_answered", "planner");
+  }
+
+  function changeWelcomeBackAnswer() {
+    if (!carriedLesson) return;
+    form.setValue("notes", form.getValues("notes").replace(carriedLesson.note, "").trim());
+    setCarriedLesson(null);
   }
 
   function updateLessonTiming(lessonTiming?: LessonTiming) {
@@ -1125,6 +1159,12 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     ? displayed.planningDiagnosis ?? createPlanningDiagnosis(displayed.lesson)
     : undefined;
 
+  const welcomeBackPlan = isDemo || displayed || isGenerating || welcomeBackDismissed || hasShareParam()
+    ? undefined
+    : carriedLesson
+      ? lessons.find((entry) => entry.id === carriedLesson.planId)
+      : planToAskAbout(lessons);
+
   return (
     <div className="planner-page text-foreground" data-print-target={printRequest?.target || "teacher"}>
       {displayed && <>
@@ -1203,7 +1243,22 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
             Turn rough notes into a ready-to-teach plan for multilingual
             learners.
           </p>
-          <PlannerSteps />
+          {welcomeBackPlan ? (
+            <WelcomeBack
+              key={welcomeBackPlan.id}
+              title={welcomeBackPlan.lesson.title}
+              savedChoice={settingsForPlan(welcomeBackPlan).checkIn?.choice}
+              carried={carriedLesson}
+              onAnswer={(choice, observation) => answerWelcomeBack(welcomeBackPlan, choice, observation)}
+              onChangeAnswer={changeWelcomeBackAnswer}
+              onContinue={() => requestForm.current?.querySelector<HTMLInputElement>('[data-testid="input-topic"]')?.focus()}
+              onOpenPlan={() => viewSavedLesson(welcomeBackPlan)}
+              onDismiss={() => {
+                setWelcomeBackDismissed(true);
+                requestForm.current?.querySelector<HTMLInputElement>('[data-testid="input-topic"]')?.focus();
+              }}
+            />
+          ) : <PlannerSteps />}
           </>}
         </section>
 

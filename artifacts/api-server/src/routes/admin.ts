@@ -1,6 +1,7 @@
 import { Router, type IRouter, type Response } from "express";
 import { AccessError, authenticate, type Actor } from "../lib/auth";
 import { listAdminAccounts } from "../lib/account-store";
+import { listWeeklyReturns } from "../lib/weekly-counts";
 import { logUsage } from "../lib/usage-logger";
 
 const router: IRouter = Router();
@@ -27,9 +28,12 @@ router.get("/admin/accounts", async (req, res) => {
       throw new Error("Admin access required.");
     }
 
-    const result = await listAdminAccounts();
+    const [accounts, weeklyReturns] = await Promise.all([
+      listAdminAccounts(),
+      listWeeklyReturns(),
+    ]);
     res.set("Cache-Control", "no-store");
-    res.json(result);
+    res.json({ ...accounts, weeklyReturns });
   } catch (error) {
     logUsage({ feature: "access", event: "blocked", actor: actor?.id, reason: "admin_accounts" });
     sendAdminError(res, error);

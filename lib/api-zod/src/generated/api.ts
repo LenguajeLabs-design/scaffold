@@ -1963,6 +1963,14 @@ export const listAdminAccountsResponseSummarySavedLessonsMin = 0;
 
 export const listAdminAccountsResponseAccountsItemSavedLessonCountMin = 0;
 
+export const listAdminAccountsResponseWeeklyReturnsItemFirstPlansMin = 0;
+
+export const listAdminAccountsResponseWeeklyReturnsItemReturningPlannersMin = 0;
+
+export const listAdminAccountsResponseWeeklyReturnsItemWelcomeBackViewsMin = 0;
+
+export const listAdminAccountsResponseWeeklyReturnsItemWelcomeBackAnswersMin = 0;
+
 export const ListAdminAccountsResponse = zod.object({
   summary: zod.object({
     totalAccounts: zod
@@ -1986,6 +1994,32 @@ export const ListAdminAccountsResponse = zod.object({
         .min(listAdminAccountsResponseAccountsItemSavedLessonCountMin),
     }),
   ),
+  weeklyReturns: zod
+    .array(
+      zod
+        .object({
+          week: zod.coerce.date(),
+          firstPlans: zod
+            .number()
+            .min(listAdminAccountsResponseWeeklyReturnsItemFirstPlansMin),
+          returningPlanners: zod
+            .number()
+            .min(
+              listAdminAccountsResponseWeeklyReturnsItemReturningPlannersMin,
+            ),
+          welcomeBackViews: zod
+            .number()
+            .min(listAdminAccountsResponseWeeklyReturnsItemWelcomeBackViewsMin),
+          welcomeBackAnswers: zod
+            .number()
+            .min(
+              listAdminAccountsResponseWeeklyReturnsItemWelcomeBackAnswersMin,
+            ),
+        })
+        .describe("Totals only. Weeks start on Monday (UTC)."),
+    )
+    .optional()
+    .describe("Anonymous weekly totals for the last eight weeks, newest first"),
 });
 
 /**
@@ -2034,6 +2068,10 @@ export const RecordFunnelEventBody = zod.object({
     "feedback_invitation_viewed",
     "feedback_survey_clicked",
     "mentor_text_link_clicked",
+    "welcome_back_viewed",
+    "welcome_back_answered",
+    "first_plan_created",
+    "plan_in_new_week",
     "first_print_opened",
   ]),
   surface: zod.enum([

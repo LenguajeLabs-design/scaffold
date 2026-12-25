@@ -24,6 +24,14 @@ interface AdminAccountSummary {
   savedLessonCount: number;
 }
 
+interface WeeklyReturn {
+  week: string;
+  firstPlans: number;
+  returningPlanners: number;
+  welcomeBackViews: number;
+  welcomeBackAnswers: number;
+}
+
 interface AdminAccountsResponse {
   summary: {
     totalAccounts: number;
@@ -31,6 +39,14 @@ interface AdminAccountsResponse {
     savedLessons: number;
   };
   accounts: AdminAccountSummary[];
+  weeklyReturns?: WeeklyReturn[];
+}
+
+function formatWeek(week: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(`${week}T00:00:00Z`));
 }
 
 function formatDate(value: string): string {
@@ -176,6 +192,50 @@ export default function AdminPage({ onLogout }: { onLogout: () => void }) {
             </CardContent>
           </Card>
         </section>
+
+        {data?.weeklyReturns && (
+          <Card className="overflow-hidden border-border/80 bg-card/90 shadow-none">
+            <CardHeader className="border-b border-border/70 px-5 py-4">
+              <CardTitle className="text-base font-semibold">Are teachers coming back?</CardTitle>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Anonymous weekly totals, counted by browser. A teacher who uses
+                two devices or clears their browser can count more than once.
+              </p>
+            </CardHeader>
+            <CardContent className="p-0">
+              {data.weeklyReturns.length === 0 ? (
+                <div className="px-5 py-8 text-center text-sm text-muted-foreground">
+                  Nothing counted yet.
+                </div>
+              ) : (
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Weekly totals">
+                  <table className="w-full min-w-[600px] text-left text-sm">
+                    <thead className="bg-muted/40 text-xs text-muted-foreground">
+                      <tr>
+                        <th scope="col" className="px-5 py-3 font-medium">Week of</th>
+                        <th scope="col" className="px-5 py-3 font-medium">Came back to plan</th>
+                        <th scope="col" className="px-5 py-3 font-medium">Made a first plan</th>
+                        <th scope="col" className="px-5 py-3 font-medium">Saw “How did it go?”</th>
+                        <th scope="col" className="px-5 py-3 font-medium">Answered it</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/70">
+                      {data.weeklyReturns.map((row) => (
+                        <tr key={row.week}>
+                          <th scope="row" className="whitespace-nowrap px-5 py-4 font-medium">{formatWeek(row.week)}</th>
+                          <td className="px-5 py-4">{row.returningPlanners}</td>
+                          <td className="px-5 py-4">{row.firstPlans}</td>
+                          <td className="px-5 py-4">{row.welcomeBackViews}</td>
+                          <td className="px-5 py-4">{row.welcomeBackAnswers}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <Card className="overflow-hidden border-border/80 bg-card/90 shadow-none">
           <CardHeader className="border-b border-border/70 px-5 py-4">

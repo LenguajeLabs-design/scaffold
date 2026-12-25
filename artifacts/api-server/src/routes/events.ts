@@ -5,6 +5,7 @@ import {
   sanitizeCampaign,
   type FunnelSurface,
 } from "../lib/funnel-logger";
+import { countWeeklyEvent } from "../lib/weekly-counts";
 
 const router: IRouter = Router();
 const surfaces = new Set<FunnelSurface>([
@@ -51,6 +52,7 @@ router.post("/events", (req, res) => {
     undefined,
     sanitizeCampaign(req.body?.campaign),
   );
+  void countWeeklyEvent(event as (typeof FUNNEL_EVENTS)[number]);
   res.status(204).end();
 });
 

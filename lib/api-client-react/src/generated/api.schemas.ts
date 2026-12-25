@@ -524,9 +524,26 @@ export type AdminAccountsResponseSummary = {
   savedLessons: number;
 };
 
+/**
+ * Totals only. Weeks start on Monday (UTC).
+ */
+export interface WeeklyReturn {
+  week: string;
+  /** @minimum 0 */
+  firstPlans: number;
+  /** @minimum 0 */
+  returningPlanners: number;
+  /** @minimum 0 */
+  welcomeBackViews: number;
+  /** @minimum 0 */
+  welcomeBackAnswers: number;
+}
+
 export interface AdminAccountsResponse {
   summary: AdminAccountsResponseSummary;
   accounts: AdminAccountSummary[];
+  /** Anonymous weekly totals for the last eight weeks, newest first */
+  weeklyReturns?: WeeklyReturn[];
 }
 
 export type GenerateLessonPlanBodyGradeLevel =
@@ -744,6 +761,10 @@ export const RecordFunnelEventBodyEvent = {
   feedback_invitation_viewed: "feedback_invitation_viewed",
   feedback_survey_clicked: "feedback_survey_clicked",
   mentor_text_link_clicked: "mentor_text_link_clicked",
+  welcome_back_viewed: "welcome_back_viewed",
+  welcome_back_answered: "welcome_back_answered",
+  first_plan_created: "first_plan_created",
+  plan_in_new_week: "plan_in_new_week",
   first_print_opened: "first_print_opened",
 } as const;
 
