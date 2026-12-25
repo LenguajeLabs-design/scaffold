@@ -1,3 +1,4 @@
+import { LegalNote } from "@/components/LegalNote";
 import { generationErrorMessage } from "../lib/generation-error";
 import { PersonalDetailsReview } from "@/components/PersonalDetailsReview";
 import { useEffect, useState, useRef } from "react";
@@ -505,6 +506,7 @@ export default function ClassroomCopilot({
                         "Build quick support"
                       )}
                     </Button>
+                    {!isDemo && <LegalNote />}
                     {isDemo && cooldownSecs === 0 && !isGenerating && (
                       <p className="text-center text-xs text-muted-foreground">
                         Shows a prepared example without using AI.

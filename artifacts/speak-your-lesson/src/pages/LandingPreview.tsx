@@ -408,7 +408,7 @@ export default function LandingPreview({
                   </div>
                   <div className="mt-5 flex items-start gap-2 text-xs leading-5 text-muted-foreground">
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-blue-strong)]" aria-hidden="true" />
-                    <p>Paste only the relevant lesson text. It is temporary planning context. Please leave out student records and identifiable work.</p>
+                    <p>Paste only the relevant lesson text. Scaffold sends it to OpenAI to create your plan. Please leave out student records and identifiable work.</p>
                   </div>
                 </div>
               </div>
@@ -537,6 +537,19 @@ export default function LandingPreview({
             >
               Help us improve Scaffold
             </FeedbackSurveyLink>
+            {[
+              ["terms", "Terms"],
+              ["privacy", "Privacy"],
+              ["disclaimer", "Disclaimer"],
+            ].map(([section, label]) => (
+              <a
+                key={section}
+                href={`${import.meta.env.BASE_URL}about/#${section}`}
+                className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {label}
+              </a>
+            ))}
             <a
               href="mailto:hello@federicoorozco.co"
               className="inline-flex min-h-11 max-w-full items-center break-all text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

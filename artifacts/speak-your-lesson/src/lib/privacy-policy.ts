@@ -1,8 +1,8 @@
 // Shared by the About section and the standalone policy emitted at build time.
-export const PRIVACY_UPDATED = "December 25, 2026";
+export const PRIVACY_UPDATED = "December 26, 2026";
 export const PRIVACY_SECTIONS = [
   { title: "Before you submit", paragraphs: [
-    "Scaffold is an educator planning tool. Please leave out student names, confidential records and identifying student work. We look for names and personal details, but please check. Suggestions run in your browser and let you remove or keep each item. They can miss details or flag a book character or author; they are not a privacy guarantee and do not block creation.",
+    "Scaffold is a planning tool for educators aged 18 or over. It is not for students to use directly. Please leave out student names, confidential records and identifying student work. We look for names and personal details, but please check. Suggestions run in your browser and let you remove or keep each item. They can miss details or flag a book character or author; they are not a privacy guarantee and do not block creation.",
     "When you create support, your submitted lesson focus, notes, pasted lesson, separate speaking/reading/writing context, grade, support choice and output-language choices go to Scaffold’s API and OpenAI for generation. Any personal details you keep in that text are included. Scaffold does not add your account email or saved check-in/timing settings to the generation prompt. Prepared sample mode does not send your entered lesson for generation.",
     "When you add home-language support, the lesson goal, grade, key vocabulary and chosen languages go to Scaffold’s API and OpenAI to generate the bridge.",
   ] },
