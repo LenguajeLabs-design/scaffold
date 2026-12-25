@@ -45,6 +45,7 @@ pnpm run test:print-view
 pnpm run test:sharing
 pnpm run test:home-language
 pnpm run test:welcome-back
+pnpm run test:survey-invitation
 ```
 
 The browser regression command serves the built files with directory redirects and genuine missing-page statuses, and intercepts all API traffic with fictional responses. It checks restoration, draft recovery, full objectives, submission metadata, legacy guidance and shared links, evidence guidance, print visibility, mobile layout, enlarged text, About access, and page metadata. It also runs axe-core, failing on serious/critical findings, and checks headings, validation focus, keyboard navigation, dialog focus return and reflow. It makes no live generation calls. Screenshots and `accessibility.json` are written to the ignored `test-results/feedback/` directory. See `docs/accessibility-audit.md` for scope, fixes and manual verification limits.

@@ -1,0 +1,69 @@
+/* Sits inside the plan actions so it stays in view when they dock on phones. */
+.lesson-result-actions:has(> .survey-prompt) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.survey-prompt {
+  flex: 1 0 100%;
+  margin-top: 0.35rem;
+  padding: 0.9rem 1rem;
+  text-align: left;
+  line-height: 1.45;
+  color: var(--scaffold-ink);
+  background: var(--scaffold-goal);
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.survey-prompt h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.survey-prompt h2 svg {
+  color: var(--scaffold-accent);
+  flex-shrink: 0;
+}
+.survey-prompt p {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+.survey-prompt__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+.lesson-result-actions .survey-prompt__choices > :is(a, button) {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 0;
+  border-radius: 0.6rem;
+}
+.lesson-result-actions .survey-prompt__choices > button {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.survey-prompt__go {
+  color: #0f2d4a;
+  background: #ffd166;
+}
+.survey-prompt__choices > :is(a, button):focus-visible {
+  outline: 3px solid var(--scaffold-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .lesson-result-actions:has(> .survey-prompt) > button {
+    flex: 1 1 4rem;
+  }
+}

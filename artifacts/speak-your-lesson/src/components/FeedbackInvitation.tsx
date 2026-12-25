@@ -12,10 +12,12 @@ type FeedbackSurveyLinkProps = Omit<
   "href" | "target" | "rel" | "onClick"
 > & {
   surface: "lesson_plan_card" | "footer";
+  onOpen?: () => void;
 };
 
 export function FeedbackSurveyLink({
   surface,
+  onOpen,
   children,
   ...props
 }: FeedbackSurveyLinkProps) {
@@ -25,7 +27,10 @@ export function FeedbackSurveyLink({
       href={FEEDBACK_SURVEY_URL}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => trackFunnelEvent("feedback_survey_clicked", surface)}
+      onClick={() => {
+        trackFunnelEvent("feedback_survey_clicked", surface);
+        onOpen?.();
+      }}
     >
       {children}
       <span className="sr-only"> (opens in a new tab)</span>
@@ -33,7 +38,7 @@ export function FeedbackSurveyLink({
   );
 }
 
-export function FeedbackInvitation() {
+export function FeedbackInvitation({ onOpen }: { onOpen: () => void }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const viewedRef = useRef(false);
 
@@ -97,7 +102,7 @@ export function FeedbackInvitation() {
               </p>
             </div>
             <Button asChild variant="outline" className="mt-5 w-full sm:w-auto">
-              <FeedbackSurveyLink surface="lesson_plan_card">
+              <FeedbackSurveyLink surface="lesson_plan_card" onOpen={onOpen}>
                 Share Your Feedback
                 <ExternalLink aria-hidden="true" />
               </FeedbackSurveyLink>
