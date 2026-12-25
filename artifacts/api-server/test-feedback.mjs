@@ -75,6 +75,7 @@ try {
   );
 
   globalThis.feedbackLogs = [];
+  globalThis.weeklyEvents = [];
   await build({
     entryPoints: ["src/routes/events.ts"],
     outfile: serverFile,
@@ -89,6 +90,11 @@ try {
           builder.onLoad({ filter: /[/\\]lib[/\\]logger\.ts$/ }, () => ({
             contents:
               "export const logger = { info(value) { globalThis.feedbackLogs.push(value); } };",
+            loader: "ts",
+          }));
+          builder.onLoad({ filter: /[/\\]lib[/\\]weekly-counts\.ts$/ }, () => ({
+            contents:
+              "export const countWeeklyEvent = async (event) => { globalThis.weeklyEvents.push(event); };",
             loader: "ts",
           }));
         },
@@ -142,6 +148,11 @@ try {
     400,
   );
   assert.equal(send({ event: "plan_saved", surface: "planner" }), 204);
+  for (const event of ["welcome_back_viewed", "welcome_back_answered", "first_plan_created", "plan_in_new_week"]) {
+    assert.equal(send({ event, surface: "planner", week: "2026-12-21", observation: "with_frame" }), 204);
+    assert.deepEqual(feedbackLogs.at(-1), { type: "funnel", event, surface: "planner" }, "no week or class answer is logged");
+    assert.equal(weeklyEvents.at(-1), event);
+  }
   assert.equal(
     send({
       event: "feedback_survey_clicked",

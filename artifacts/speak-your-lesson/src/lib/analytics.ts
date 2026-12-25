@@ -15,6 +15,10 @@ export const FUNNEL_EVENTS = [
   "feedback_invitation_viewed",
   "feedback_survey_clicked",
   "mentor_text_link_clicked",
+  "welcome_back_viewed",
+  "welcome_back_answered",
+  "first_plan_created",
+  "plan_in_new_week",
 ] as const;
 
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];

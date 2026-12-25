@@ -69,3 +69,4 @@ export * from "./saveAccountUnitBody";
 export * from "./saveAccountUnitResponse";
 export * from "./validateAccessCode200";
 export * from "./validateAccessCodeBody";
+export * from "./weeklyReturn";

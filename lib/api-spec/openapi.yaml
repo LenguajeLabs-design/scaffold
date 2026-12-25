@@ -278,6 +278,10 @@ paths:
                     - feedback_invitation_viewed
                     - feedback_survey_clicked
                     - mentor_text_link_clicked
+                    - welcome_back_viewed
+                    - welcome_back_answered
+                    - first_plan_created
+                    - plan_in_new_week
                     - first_print_opened
                 surface:
                   type: string
@@ -795,9 +799,39 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AdminAccountSummary"
+        weeklyReturns:
+          type: array
+          description: Anonymous weekly totals for the last eight weeks, newest first
+          items:
+            $ref: "#/components/schemas/WeeklyReturn"
       required:
         - summary
         - accounts
+    WeeklyReturn:
+      type: object
+      description: Totals only. Weeks start on Monday (UTC).
+      properties:
+        week:
+          type: string
+          format: date
+        firstPlans:
+          type: integer
+          minimum: 0
+        returningPlanners:
+          type: integer
+          minimum: 0
+        welcomeBackViews:
+          type: integer
+          minimum: 0
+        welcomeBackAnswers:
+          type: integer
+          minimum: 0
+      required:
+        - week
+        - firstPlans
+        - returningPlanners
+        - welcomeBackViews
+        - welcomeBackAnswers
     GenerateLessonPlanBody:
       type: object
       properties:

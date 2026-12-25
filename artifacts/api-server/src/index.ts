@@ -3,6 +3,7 @@ import { logger } from "./lib/logger";
 import { initializeUsageStore } from "./lib/usage-store";
 import { initializeAccountStore } from "./lib/account-store";
 import { initializeShareStore } from "./lib/share-store";
+import { initializeWeeklyCounts } from "./lib/weekly-counts";
 import { scheduleRetentionCleanup } from "./lib/retention";
 import { privateHash } from "./lib/auth";
 
@@ -25,6 +26,7 @@ privateHash("startup", "configuration-check");
 await initializeUsageStore();
 await initializeAccountStore();
 await initializeShareStore();
+await initializeWeeklyCounts();
 scheduleRetentionCleanup();
 
 app.listen(port, (err) => {

@@ -1,5 +1,5 @@
 // Shared by the About section and the standalone policy emitted at build time.
-export const PRIVACY_UPDATED = "December 13, 2026";
+export const PRIVACY_UPDATED = "December 25, 2026";
 export const PRIVACY_SECTIONS = [
   { title: "Before you submit", paragraphs: [
     "Scaffold is an educator planning tool. Please leave out student names, confidential records and identifying student work. We look for names and personal details, but please check. Suggestions run in your browser and let you remove or keep each item. They can miss details or flag a book character or author; they are not a privacy guarantee and do not block creation.",
@@ -20,6 +20,8 @@ export const PRIVACY_SECTIONS = [
   ] },
   { title: "Usage and analytics", paragraphs: [
     "Scaffold records controlled events such as opening a sample, creating/copying/saving support, returning to the planner and opening the feedback survey. These events can include the screen and bounded campaign tags. They do not deliberately include lesson text, learner notes, check-in choices or account identities.",
+    "To learn whether teachers come back, Scaffold keeps weekly totals of four events: a first plan, a plan made in a later week, seeing the “How did your last lesson go?” card and answering it. Your browser remembers only the week you last made a plan and compares it on your device. The totals hold no answers, plans, accounts or browser identifiers.",
+    "If you answer that card, Scaffold saves your support choice with the last plan, as the check-in does, and adds a short note about the class to your next request. You can edit or remove the note. It is sent for generation only if you create support with it there.",
     "The anonymous first_print_opened event records elapsed milliseconds from creating support to the first print-dialog opening and whether it was a teacher or student page. It omits credentials, campaign tags, account/plan identifiers and lesson content. Opening the dialog does not prove that anything was printed.",
     "To enforce allowances and protect service costs, the API stores hashed guest/account and network identifiers, hashed request fingerprints, request outcomes, timestamps and token counts. Detailed request rows are deleted after seven days; see How long data is kept. HTTP logs record request paths, status and timing rather than request bodies or full query strings. Hosting and other service providers still receive ordinary connection information. Deleting a plan does not erase these records. Scaffold does not sell planning information or build advertising profiles from it.",
   ] },

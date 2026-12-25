@@ -7,8 +7,11 @@
  */
 import type { AdminAccountsResponseSummary } from "./adminAccountsResponseSummary";
 import type { AdminAccountSummary } from "./adminAccountSummary";
+import type { WeeklyReturn } from "./weeklyReturn";
 
 export interface AdminAccountsResponse {
   summary: AdminAccountsResponseSummary;
   accounts: AdminAccountSummary[];
+  /** Anonymous weekly totals for the last eight weeks, newest first */
+  weeklyReturns?: WeeklyReturn[];
 }

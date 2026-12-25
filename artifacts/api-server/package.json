@@ -17,6 +17,7 @@
     "test:shares": "node test-shares.mjs",
     "test:shares:db": "node test-shares-db.mjs",
     "test:usage": "node test-usage.mjs",
+    "test:weekly:db": "node test-weekly-counts-db.mjs",
     "test:xray": "node test-lesson-xray.mjs"
   },
   "dependencies": {

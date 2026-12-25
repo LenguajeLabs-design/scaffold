@@ -37,6 +37,7 @@ pnpm --filter @workspace/speak-your-lesson run build
 pnpm run test:planner-feedback
 pnpm run test:print-view
 pnpm run test:home-language
+pnpm run test:welcome-back
 ```
 
 The browser regression command serves the built files with directory redirects and genuine missing-page statuses, and intercepts all API traffic with fictional responses. It checks restoration, draft recovery, full objectives, submission metadata, legacy guidance and shared links, evidence guidance, print visibility, mobile layout, enlarged text, About access, and page metadata. It also runs axe-core, failing on serious/critical findings, and checks headings, validation focus, keyboard navigation, dialog focus return and reflow. It makes no live generation calls. Screenshots and `accessibility.json` are written to the ignored `test-results/feedback/` directory. See `docs/accessibility-audit.md` for scope, fixes and manual verification limits.
@@ -54,6 +55,14 @@ Task 10 pathway-specific checks and preview build instructions are in `docs/task
 5. Confirm production Google sign-in and cross-device retrieval. Local mocked checks do not establish production account availability.
 
 Automatic duplicate management and broader library redesign are later enhancements. Human curriculum approval remains a separate requirement before enabling any curriculum-grounded pilot.
+
+## Welcome back card
+
+Requested by the owner on December 25, 2026, because teachers used Scaffold once or twice and didn't return. When a teacher opens the planner and their newest plan is from an earlier day, "How did your last lesson go?" replaces the three-step introduction. One tap saves the support choice and date on that plan, exactly as the check-in does, and fills in the next request: grade, support, lesson focus (only if empty) and an editable class-level note. The observation itself is not stored. Nothing is sent for generation until the teacher creates support. "I haven't taught it yet" opens the plan, and "Plan something else" hides the card for that visit.
+
+The owner also approved anonymous return counts. `scaffold_weekly_counts` holds one total per week and event: `first_plan_created`, `plan_in_new_week`, `welcome_back_viewed` and `welcome_back_answered`. The browser remembers only the week it last made a plan and compares it locally. Totals appear on `/admin` as "Are teachers coming back?". They count browsers, not people, and the public event endpoint could be called by anyone, so read them as a trend.
+
+`pnpm run test:welcome-back` needs a frontend build first. `pnpm --filter @workspace/api-server run test:weekly:db` needs an isolated local PostgreSQL.
 
 ## Task 9 home-language bridge (local)
 
