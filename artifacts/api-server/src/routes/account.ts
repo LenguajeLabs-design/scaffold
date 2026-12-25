@@ -6,6 +6,7 @@ import {
   saveAccountLesson,
   upsertAccount,
   deleteAccountLessons,
+  deleteAccount,
 } from "../lib/account-store";
 import { logUsage } from "../lib/usage-logger";
 import { parsePlanSettings } from "../lib/plan-settings";
@@ -133,5 +134,16 @@ for (const path of ["/account/lessons", "/account/lessons/:id"]) {
     }
   });
 }
+
+router.delete("/account", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const actor = await authenticate(req, { requireAccount: true });
+    await deleteAccount(actor);
+    res.status(204).end();
+  } catch (error) {
+    sendAccountError(res, error);
+  }
+});
 
 export default router;

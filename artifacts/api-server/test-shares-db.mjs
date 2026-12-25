@@ -32,7 +32,7 @@ try {
   process.env.DATABASE_URL = url.href;
   await build({
     stdin: {
-      contents: `export * from './src/lib/share-store.ts'; export {runRetentionCleanup, RETENTION} from './src/lib/retention.ts'; export {initializeUsageStore} from './src/lib/usage-store.ts'; export {pool} from '@workspace/db'; export {DEMO_LESSON_PLAN as sample} from '../speak-your-lesson/src/data/demo-lesson.ts';`,
+      contents: `export * from './src/lib/share-store.ts'; export {runRetentionCleanup, RETENTION} from './src/lib/retention.ts'; export {initializeUsageStore} from './src/lib/usage-store.ts'; export {initializeAccountStore, upsertAccount, saveAccountLesson, listAccountLessons, deleteAccount} from './src/lib/account-store.ts'; export {pool} from '@workspace/db'; export {DEMO_LESSON_PLAN as sample} from '../speak-your-lesson/src/data/demo-lesson.ts';`,
       resolveDir: process.cwd(),
     },
     outfile: path.join(temporary, "store.mjs"),
@@ -110,6 +110,32 @@ try {
   assert.deepEqual(await api.runRetentionCleanup(), { generationRequests: 0, sharedLinks: 0 });
   console.log("PASS: real PostgreSQL daily retention clean-up removes only 7-day-old usage rows and expired links.");
   console.log("PASS: real PostgreSQL share links: repeated startup, random ids, 30-day expiry, owner-only turn-off deletes the copy, expired links stop and are pruned, concurrent per-owner limit, delete-all isolation.");
+  // Deleting an account removes everything it owns, together, and nothing else.
+  await api.initializeAccountStore();
+  const colleague = { id: "fictional-colleague", kind: "google", email: "colleague@example.com", admin: false };
+  const lessonInput = { ...snapshot, id: randomUUID(), title: "Fictional plan" };
+  for (const actor of [teacher, colleague]) {
+    await api.upsertAccount(actor);
+    await api.saveAccountLesson(actor, lessonInput);
+    await api.createShare(actor, "Shared", snapshot);
+    await api.pool.query("INSERT INTO scaffold_units(account_id, client_id, title, grade_level, pathway) VALUES ($1,'u','Unit','Grade 4','{}')", [actor.id]);
+  }
+  const owned = async (actor) => (await api.pool.query(`SELECT
+    (SELECT count(*) FROM scaffold_accounts WHERE id=$1)::int AS accounts,
+    (SELECT count(*) FROM scaffold_saved_lessons WHERE account_id=$1)::int AS lessons,
+    (SELECT count(*) FROM scaffold_units WHERE account_id=$1)::int AS units,
+    (SELECT count(*) FROM scaffold_shared_plans WHERE owner=$1)::int AS shares`, [actor.id])).rows[0];
+  const full = { accounts: 1, lessons: 1, units: 1, shares: 1 };
+  assert.deepEqual(await owned(teacher), full);
+  await api.pool.query("ALTER TABLE scaffold_units RENAME TO scaffold_units_away");
+  await assert.rejects(api.deleteAccount(teacher), "a failure part-way is reported");
+  await api.pool.query("ALTER TABLE scaffold_units_away RENAME TO scaffold_units");
+  assert.deepEqual(await owned(teacher), full, "a failed deletion removes nothing");
+  await api.deleteAccount(teacher);
+  await api.deleteAccount(teacher);
+  assert.deepEqual(await owned(teacher), { accounts: 0, lessons: 0, units: 0, shares: 0 });
+  assert.deepEqual(await owned(colleague), full);
+  console.log("PASS: real PostgreSQL account deletion: profile, plans, pathways and shared links go together or not at all; other teachers are untouched; repeating it is safe.");
 } finally {
   await api?.pool.end();
   await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`).catch(() => {});
