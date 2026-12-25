@@ -35,6 +35,14 @@ export function renderPublicPage(path: string): string {
       </main>,
     );
   }
+  if (path === "/shared") {
+    return renderToStaticMarkup(
+      <main className="mx-auto max-w-4xl px-5 py-16">
+        <h1 className="text-4xl font-semibold text-primary">Opening the shared plan…</h1>
+        <noscript><p className="mt-4">Enable JavaScript to open this plan.</p></noscript>
+      </main>,
+    );
+  }
   if (path === "/404") return renderToStaticMarkup(<NotFound />);
   return "";
 }

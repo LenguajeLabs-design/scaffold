@@ -43,7 +43,6 @@ import {
   Pencil,
   MoreHorizontal,
   Files,
-  Share2,
   UserRoundPlus,
   FileText,
   ClipboardPaste,
@@ -118,7 +117,8 @@ import {
 } from "@/data/language-preview/copy";
 import { getPreviewLessonPlan } from "@/data/language-preview/demo-plan";
 import { decodeSharedPlan } from "@/lib/shared-plan";
-import { createShareLink, formatShareExpiry, listShareLinks, openShareLink, shareIdFromUrl, shareLinkUrl, SHARE_LINK_PARAM, turnOffShareLink, type ShareLink } from "@/lib/shared-links";
+import { hasShareParam, openShareLink, SHARED_PLAN_PATH, shareIdFromUrl, SHARE_LINK_PARAM } from "@/lib/shared-links";
+import { SharePlanDialog } from "@/components/SharePlanDialog";
 import {
   SCAFFOLD_ALTERNATIVES,
   type PlanningDiagnosis,
@@ -138,11 +138,6 @@ const MAX_NOTES_CHARS = 2000;
 const MAX_SOURCE_MATERIAL_CHARS = 8000;
 // The experimental language preview must not change the planner's defaults.
 const LANGUAGE_PREFERENCES_KEY = "scaffold-planner-languages-v1";
-
-function hasShareParam() {
-  const params = new URL(window.location.href).searchParams;
-  return params.has("share") || params.has(SHARE_LINK_PARAM);
-}
 
 function readLanguagePreferences() {
   try {
@@ -441,13 +436,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   const deletedPlanIds = useRef(new Set<string>());
   const [isSharedPlan, setIsSharedPlan] = useState(false);
   const [shareError, setShareError] = useState(false);
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
-  const [shareWarning, setShareWarning] = useState<string | null>(null);
-  const [currentShare, setCurrentShare] = useState<ShareLink | null>(null);
-  const [otherShares, setOtherShares] = useState<ShareLink[]>([]);
-  const [shareNotice, setShareNotice] = useState<string | null>(null);
-  const [isSharing, setIsSharing] = useState(false);
-  const [turningOffShare, setTurningOffShare] = useState<string | null>(null);
+  const [isOpeningShare, setIsOpeningShare] = useState(hasShareParam);
+  const [showShare, setShowShare] = useState(false);
   const [copiedSection, setCopiedSection] = useState<string | null>(null);
   const [showPlanningContext, setShowPlanningContext] = useState(false);
   const [isEditingDiagnosis, setIsEditingDiagnosis] = useState(false);
@@ -543,12 +533,14 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
       : decodeSharedPlan(encoded!);
     loading.then((shared) => {
       if (cancelled) return;
+      setIsOpeningShare(false);
       if (!shared) {
         setShareError(true);
         return;
       }
       setDisplayed(shared);
       matchFormToPlan(shared);
+      setPlanningNotice(null);
       setSavedId(null);
       setIsEditing(false);
       setIsSharedPlan(true);
@@ -633,6 +625,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     url.searchParams.delete("share");
     url.searchParams.delete(SHARE_LINK_PARAM);
     if (clearHash) url.hash = "";
+    // The plan is now the teacher's own work, so leave the shared address.
+    url.pathname = url.pathname.replace(new RegExp(`${SHARED_PLAN_PATH}/?$`), "/planner/");
     window.history.replaceState(
       null,
       "",
@@ -647,7 +641,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     if (document.querySelector('[role="dialog"], [role="alertdialog"]') ||
       (active instanceof HTMLElement && active.closest(".lesson-results") &&
         active.matches('button, input, textarea, select, summary, a[href], [role="button"]'))) return;
-    const target = document.querySelector('[data-testid="request-summary"]') || document.querySelector('[data-testid="section-results"]');
+    const target = document.querySelector('[data-testid="request-summary"], [data-testid="shared-plan-intro"]') || document.querySelector('[data-testid="section-results"]');
     target?.scrollIntoView({ behavior: "smooth", block: "start" });
     document.querySelector<HTMLHeadingElement>('[data-testid="section-results"] h1')?.focus({ preventScroll: true });
   }
@@ -937,52 +931,6 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     }
   }
 
-  function closeShareDialog() {
-    setShareUrl(null);
-    setShareWarning(null);
-    setCurrentShare(null);
-    setOtherShares([]);
-    setShareNotice(null);
-  }
-
-  async function shareCurrentPlan() {
-    if (!displayed || isSharing) return;
-    closeShareDialog();
-    setIsSharing(true);
-    try {
-      const share = await createShareLink(displayed);
-      setCurrentShare(share);
-      setShareUrl(shareLinkUrl(share.id));
-      listShareLinks()
-        .then((shares) => setOtherShares(shares.filter((item) => item.id !== share.id)))
-        .catch(() => setOtherShares([]));
-    } catch (error) {
-      setShareWarning(error instanceof Error ? error.message : "We couldn’t create a share link. Copy the plan or print it to share it instead.");
-    } finally {
-      setIsSharing(false);
-    }
-  }
-
-  async function turnOffShare(share: ShareLink) {
-    setTurningOffShare(share.id);
-    setShareNotice(null);
-    try {
-      await turnOffShareLink(share.id);
-      if (currentShare?.id === share.id) {
-        setCurrentShare(null);
-        setShareUrl(null);
-        setShareNotice("Link turned off. Anyone who opens it now sees that it no longer works.");
-      } else {
-        setOtherShares((shares) => shares.filter((item) => item.id !== share.id));
-        setShareNotice(`Turned off the link for “${share.title}”.`);
-      }
-    } catch (error) {
-      setShareNotice(error instanceof Error ? error.message : "We couldn’t turn off that link. Try again.");
-    } finally {
-      setTurningOffShare(null);
-    }
-  }
-
   function saveSharedCopy() {
     if (!displayed) return;
     const id = save(displayed.lesson, {
@@ -1130,7 +1078,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
         setIsEditing(false);
         setPrintRequest(null);
         setSettingsStatus(null);
-        setShareUrl(null);
+        setShowShare(false);
         setCaptureNotice(null);
         clearSharedPlanFromUrl(true);
       }
@@ -1222,7 +1170,17 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
               </Button>
             )}
           </div>
-          {displayed ? (
+          {isOpeningShare ? (
+            <h1 className="planner-title" role="status">Opening the shared plan…</h1>
+          ) : displayed && isSharedPlan ? (
+            <div className="lesson-request-bar" data-testid="shared-plan-intro">
+              <div>
+                <strong>Another teacher shared this plan with you</strong>
+                <p>It was made with Scaffold, a planning tool for teachers of multilingual learners.</p>
+              </div>
+              <Button type="button" onClick={startNewPlan}>Make one for my class</Button>
+            </div>
+          ) : displayed ? (
             <div className="lesson-request-bar" data-testid="request-summary">
               <div><strong>Your request</strong><p>{displayed.gradeLevel} · {displayed.topic || displayed.lesson.title}</p></div>
               <Button ref={requestButton} type="button" variant="outline" aria-label={isEditingRequest ? "Close your request" : "Edit your request"}
@@ -1264,7 +1222,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
           </div>
         )}
 
-        <div className="mx-auto w-full max-w-4xl" hidden={Boolean(displayed && !isEditingRequest)}>
+        <div className="mx-auto w-full max-w-4xl" hidden={isOpeningShare || Boolean(displayed && !isEditingRequest)}>
           <Card className="planner-surface overflow-hidden">
             <CardContent className="p-6 sm:p-8 lg:p-10">
               <Form {...form}>
@@ -1713,7 +1671,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
               onCopyPlan={() => copySection("full-plan", formatLessonForCopy(displayed))}
               onUpdateLesson={updateLesson}
               onToggleEditing={toggleEditing}
-              onShare={shareCurrentPlan}
+              onShare={() => setShowShare(true)}
               onPrint={(trigger) => { printTrigger.current = trigger; setShowPrintOptions(true); }}
               onPrintStudent={() => setPrintRequest({ target: "student" })}
               onNewPlan={startNewPlan}
@@ -1918,101 +1876,12 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
           </section>
         )}
 
-        <Dialog
-          open={Boolean(shareUrl || shareWarning || shareNotice)}
-          onOpenChange={(open) => {
-            if (!open) closeShareDialog();
-          }}
-        >
-          <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-border/80 bg-card sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Share2
-                  className="h-5 w-5 text-[var(--brand-teal-strong)]"
-                  aria-hidden="true"
-                />
-                Share this plan
-              </DialogTitle>
-              <DialogDescription className="leading-relaxed">
-                {shareWarning
-                  ? "You can share this plan by copying it or printing it."
-                  : "Your coworker opens this link in Scaffold and can save their own copy. You can turn the link off at any time."}
-              </DialogDescription>
-            </DialogHeader>
-            {shareWarning && <p role="alert">{shareWarning}</p>}
-            {shareNotice && <p role="status" className="text-sm leading-relaxed">{shareNotice}</p>}
-            {shareUrl && currentShare && <div className="space-y-2">
-              <Input
-                value={shareUrl}
-                readOnly
-                aria-label="Share link"
-                className="h-12 bg-muted/40 text-xs"
-                onFocus={(event) => event.currentTarget.select()}
-              />
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Anyone with this link can view the plan until{" "}
-                {formatShareExpiry(currentShare.expiresAt)}, when it stops
-                working. Don’t include student names or private details.
-              </p>
-            </div>}
-            {otherShares.length > 0 && <details className="text-sm">
-              <summary className="cursor-pointer rounded-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-                Your other working links ({otherShares.length})
-              </summary>
-              <ul className="mt-2 space-y-2">
-                {otherShares.map((share) => (
-                  <li key={share.id} className="flex items-center justify-between gap-3">
-                    <span className="min-w-0">
-                      <span className="block truncate">{share.title}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        Works until {formatShareExpiry(share.expiresAt)}
-                      </span>
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={turningOffShare === share.id}
-                      onClick={() => turnOffShare(share)}
-                      aria-label={`Turn off the link for ${share.title}`}
-                    >
-                      Turn off
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </details>}
-            <DialogFooter className="gap-2 sm:space-x-0">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={closeShareDialog}
-              >
-                {shareUrl ? "Cancel" : "Close"}
-              </Button>
-              {shareUrl && currentShare && <Button
-                type="button"
-                variant="outline"
-                disabled={turningOffShare === currentShare.id}
-                onClick={() => turnOffShare(currentShare)}
-              >
-                Turn off link
-              </Button>}
-              {shareUrl && <Button
-                type="button"
-                className="gap-2"
-                onClick={() => copySection("share-link", shareUrl ?? "")}
-              >
-                {copiedSection === "share-link" ? (
-                  <Check className="h-4 w-4" />
-                ) : (
-                  <Copy className="h-4 w-4" />
-                )}
-                {copiedSection === "share-link" ? "Link copied" : "Copy link"}
-              </Button>}
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        {showShare && displayed && (
+          <SharePlanDialog
+            plan={{ ...displayed, planningDiagnosis: displayedDiagnosis }}
+            onClose={() => setShowShare(false)}
+          />
+        )}
 
         <Dialog
           open={Boolean(renamingLesson)}

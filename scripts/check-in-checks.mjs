@@ -340,7 +340,16 @@ export async function runCheckInChecks(browser, { origin, sample }) {
       .getByRole("button", { name: "Share", exact: true })
       .press("Enter");
     const shareDialog = page.getByRole("dialog");
+    const privateUrl = await shareDialog.getByRole("textbox").inputValue();
+    assert.equal(
+      shareApi.shares.get(new URL(privateUrl).searchParams.get("s")).plan.planSettings.checkIn,
+      undefined,
+      "a check-in stays private unless the teacher adds class notes",
+    );
+    await shareDialog.getByRole("checkbox", { name: "Include my class notes" }).press("Space");
+    await shareDialog.getByText(/This link shows your classroom observations/).waitFor();
     const sharedUrl = await shareDialog.getByRole("textbox").inputValue();
+    assert.notEqual(sharedUrl, privateUrl);
     await page.keyboard.press("Escape");
     const shared = await context.newPage();
     await shared.goto(sharedUrl);

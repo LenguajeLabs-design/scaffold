@@ -64,7 +64,7 @@ try {
 }
 const oversized = {
   ...largest,
-  lesson: { ...largest.lesson, teacherNotes: boundaryText(300000) },
+  lesson: { ...largest.lesson, mainActivity: boundaryText(300000) },
 };
 await assert.rejects(
   () => lib.encodeSharedPlan(oversized),

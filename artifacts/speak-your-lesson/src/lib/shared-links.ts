@@ -3,6 +3,8 @@ import { prepareSharedPlan, readSharedPlan, SharedPlanTooLargeError, type Shared
 
 /** Query parameter for stored, expiring share links. Old links use `share`. */
 export const SHARE_LINK_PARAM = "s";
+/** Its own page, so a posted link gets its own preview and keeps its code. */
+export const SHARED_PLAN_PATH = "/shared";
 const SHARE_ID = /^[A-Za-z0-9_-]{22}$/;
 /** Matches the server's limit on a stored plan. */
 export const MAX_SHARE_BYTES = 60_000;
@@ -25,11 +27,15 @@ function messageFrom(error: unknown, fallback: string): string {
 }
 
 export function shareLinkUrl(id: string): string {
-  const url = new URL(window.location.href);
-  url.search = "";
-  url.hash = "";
+  const url = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, "")}${SHARED_PLAN_PATH}/`, window.location.origin);
   url.searchParams.set(SHARE_LINK_PARAM, id);
   return url.toString();
+}
+
+/** True for both stored links and older links that carry the plan. */
+export function hasShareParam(): boolean {
+  const params = new URL(window.location.href).searchParams;
+  return params.has("share") || params.has(SHARE_LINK_PARAM);
 }
 
 export function shareIdFromUrl(): string | null {
@@ -87,4 +93,17 @@ export function formatShareExpiry(expiresAt: string): string {
   return Number.isNaN(date.getTime())
     ? "in 30 days"
     : date.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+}
+
+/** Ordinary links only: no social media scripts or trackers load in Scaffold. */
+export function socialShareLinks(url: string, text: string): { name: string; href: string }[] {
+  const link = encodeURIComponent(url);
+  const message = encodeURIComponent(text);
+  return [
+    { name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${link}` },
+    { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${link}` },
+    { name: "X", href: `https://twitter.com/intent/tweet?text=${message}&url=${link}` },
+    { name: "WhatsApp", href: `https://wa.me/?text=${message}%20${link}` },
+    { name: "Email", href: `mailto:?subject=${message}&body=${message}%0A${link}` },
+  ];
 }

@@ -1,5 +1,5 @@
 // Shared by the About section and the standalone policy emitted at build time.
-export const PRIVACY_UPDATED = "December 13, 2026";
+export const PRIVACY_UPDATED = "December 25, 2026";
 export const PRIVACY_SECTIONS = [
   { title: "Before you submit", paragraphs: [
     "Scaffold is an educator planning tool. Please leave out student names, confidential records and identifying student work. We look for names and personal details, but please check. Suggestions run in your browser and let you remove or keep each item. They can miss details or flag a book character or author; they are not a privacy guarantee and do not block creation.",
@@ -15,7 +15,7 @@ export const PRIVACY_SECTIONS = [
     "You can delete one saved plan or all saved plans with confirmation. While signed in, this deletes the plans, including their generated home-language bridges and check-ins/timings, from your account and this browser. Account copies in another browser are reconciled when it next signs in or refreshes its account data. Browser-only plans are deleted locally. This does not delete your Google account, Scaffold account profile, operational records, separate Copilot sessions or independent copies already kept elsewhere. If deletion fails, Scaffold shows an error and lets you retry.",
   ] },
   { title: "Shared links and copies", paragraphs: [
-    "When you share a plan, Scaffold stores a copy of it on its server: lesson content, any generated home-language bridge, planning evidence and any check-in/timings. The link holds only a random code, not the plan. Anyone with the link can open the plan and save their own copy, so review a plan before sharing it. Links stop working after 30 days, and the stored copy is then deleted. You can turn a link off sooner from the Share window in the same browser or account that made it; turning it off deletes the stored copy.",
+    "When you share a plan, Scaffold stores a copy of it on its server: lesson content, any generated home-language bridge, support notes and any lesson timings. Your classroom observations, teacher notes and check-in are left out unless you choose to include them. Other parts of the plan can still reflect what you wrote about your class. The link holds only a random code, not the plan. Anyone with the link can open the plan and save their own copy, so review a plan before sharing it. If you post a link on social media, anyone who sees the post can open the plan, and that site handles the post under its own policy. Scaffold loads nothing from social media sites; their buttons are ordinary links. Links stop working after 30 days, and the stored copy is then deleted. You can turn a link off sooner from the Share window in the same browser or account that made it; turning it off deletes the stored copy.",
     "Turning off a link or deleting your saved plan does not remove a copy a recipient already saved, copied text or printed materials. Older share links, whose address contains “share=”, carry the plan inside the link itself and can’t be turned off.",
   ] },
   { title: "Usage and analytics", paragraphs: [

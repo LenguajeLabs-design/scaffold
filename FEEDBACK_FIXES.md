@@ -24,6 +24,12 @@ The frontend build emits individual public-route HTML files, metadata readable w
 
 The public homepage describes the working paste-text flow and removes the inactive upload demonstration. Private admin and development previews are excluded from the sitemap. `/landing-preview/` remains an alias with a homepage canonical and noindex.
 
+## Sharing
+
+New share links open at `/shared/?s=…`, a page with its own social preview. It has no canonical address or `og:url`, because social sites follow those and would drop the code that opens the plan. Older `/planner/?s=` and `?share=` links still open. The first-visit walkthrough never covers a shared plan.
+
+Classroom observations, the barrier drawn from them, teacher notes (except the materials list) and the check-in are left out unless the teacher ticks **Include my class notes**. Other generated text can still echo the teacher's notes, so the window asks them to read the plan first. Phones use the device's share menu; computers show plain links to social sites, with no scripts from those sites. Public posting buttons are hidden while class notes are included.
+
 ## Local checks
 
 From `app/`:
@@ -36,6 +42,7 @@ pnpm --filter @workspace/api-server run build
 pnpm --filter @workspace/speak-your-lesson run build
 pnpm run test:planner-feedback
 pnpm run test:print-view
+pnpm run test:sharing
 pnpm run test:home-language
 ```
 

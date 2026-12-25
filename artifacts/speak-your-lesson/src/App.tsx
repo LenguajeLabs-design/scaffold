@@ -448,7 +448,7 @@ function Router() {
       )}
       <div id="main-content" tabIndex={-1} className="relative z-10 flex-1">
         <Switch>
-          <Route path={/^\/planner\/?$/}>
+          <Route path={/^\/(?:planner|shared)\/?$/}>
             <Home accessCode={activeAccessCode} isDemo={isSampleMode} />
           </Route>
           <Route path={/^\/classroom-copilot\/?$/}>
