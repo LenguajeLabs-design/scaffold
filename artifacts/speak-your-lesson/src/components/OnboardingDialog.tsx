@@ -1,3 +1,4 @@
+import { hasShareParam } from "@/lib/shared-links";
 import {
   BookCheck,
   CheckCircle2,
@@ -60,6 +61,8 @@ export function useFirstVisitOnboarding() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    // A colleague's plan comes first. The walkthrough waits for a later visit.
+    if (hasShareParam()) return;
     try {
       if (localStorage.getItem(ONBOARDING_STORAGE_KEY) !== "true") {
         setOpen(true);

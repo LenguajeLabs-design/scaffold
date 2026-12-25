@@ -24,6 +24,12 @@ export const PUBLIC_PAGES = [
   },
 ] as const;
 
+/** Holds plans opened from a share link. Unlisted, and never names the plan. */
+const SHARED_PLAN_PAGE = {
+  title: "A lesson plan shared with you | Scaffold",
+  description: "Open this support plan for multilingual learners, save your own copy, or make one for your class.",
+};
+
 export function normalizePagePath(path: string): string {
   return path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
 }
@@ -31,6 +37,11 @@ export function normalizePagePath(path: string): string {
 export function metadataForPath(path: string) {
   const normalized = normalizePagePath(path);
   const alias = normalized === "/landing-preview";
+  if (normalized === "/shared") {
+    // No canonical address: social sites would send readers there and drop the
+    // code that opens the plan.
+    return { ...SHARED_PLAN_PAGE, canonical: null, image: `${SITE_URL}${SOCIAL_IMAGE_PATH}`, robots: "noindex, follow" };
+  }
   const page = PUBLIC_PAGES.find((item) => item.path === (alias ? "/" : normalized));
   const preview = normalized === "/pathway-preview";
   const canonicalPath = page?.path ?? (preview ? "/pathway-preview" : "/");
@@ -65,7 +76,7 @@ export function updatePageMetadata(path: string) {
     ["property", "og:site_name", "Scaffold"],
     ["property", "og:title", metadata.title],
     ["property", "og:description", metadata.description],
-    ["property", "og:url", metadata.canonical],
+    ...(metadata.canonical ? [["property", "og:url", metadata.canonical]] : []),
     ["property", "og:image", metadata.image],
     ["property", "og:image:width", "1200"],
     ["property", "og:image:height", "630"],
@@ -83,6 +94,10 @@ export function updatePageMetadata(path: string) {
       document.head.append(tag);
     }
     tag.content = content;
+  }
+  if (!metadata.canonical) {
+    document.head.querySelectorAll('link[rel="canonical"], meta[property="og:url"]').forEach((tag) => tag.remove());
+    return;
   }
   let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (!canonical) {

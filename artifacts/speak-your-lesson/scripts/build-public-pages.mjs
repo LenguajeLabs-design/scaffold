@@ -25,10 +25,10 @@ try {
     const tags = [
       `<meta name="description" content="${escape(meta.description)}" />`,
       `<meta name="robots" content="${meta.robots}" />`,
-      `<link rel="canonical" href="${meta.canonical}" />`,
+      ...(meta.canonical ? [`<link rel="canonical" href="${meta.canonical}" />`] : []),
       ...Object.entries({
         "og:type": "website", "og:site_name": "Scaffold", "og:title": meta.title,
-        "og:description": meta.description, "og:url": meta.canonical, "og:image": meta.image,
+        "og:description": meta.description, ...(meta.canonical ? { "og:url": meta.canonical } : {}), "og:image": meta.image,
         "og:image:width": "1200", "og:image:height": "630",
         "og:image:alt": "Scaffold — thoughtful lesson support for multilingual learners",
       }).map(([name, content]) => `<meta property="${name}" content="${escape(content)}" />`),
@@ -45,7 +45,7 @@ try {
       .replace("</head>", `    ${tags}\n  </head>`)
       .replace('<div id="root"></div>', `<div id="root">${renderPublicPage(route)}</div>`);
   }
-  for (const route of [...PUBLIC_PAGES.map((page) => page.path), "/landing-preview"]) {
+  for (const route of [...PUBLIC_PAGES.map((page) => page.path), "/landing-preview", "/shared"]) {
     const directory = route === "/" ? output : path.join(output, route.slice(1));
     await mkdir(directory, { recursive: true });
     await writeFile(path.join(directory, "index.html"), htmlFor(route));

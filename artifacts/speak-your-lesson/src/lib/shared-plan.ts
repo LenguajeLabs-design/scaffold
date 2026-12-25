@@ -1,4 +1,5 @@
 import { settingsForPlan, readPlanSettings, type PlanSettings } from "./plan-settings";
+import { printMaterials } from "./lesson-print-presentation";
 import { cleanLessonXray } from "./lesson-xray";
 import type { LessonPlan } from "@workspace/api-client-react";
 import { readLessonTiming, type LessonTiming } from "./lesson-timing";
@@ -171,6 +172,44 @@ function isSharedPlanSnapshot(value: unknown): value is SharedPlanSnapshot {
     (plan.unitProfile === undefined || typeof plan.unitProfile === "string") &&
     (plan.planningDiagnosis === undefined ||
       isPlanningDiagnosis(plan.planningDiagnosis))
+  );
+}
+
+/**
+ * Leaves out what the teacher recorded about their class: observations, the
+ * barrier drawn from them, teacher notes and the check-in. The materials list
+ * stays, because a colleague needs it to teach the lesson. Other generated
+ * text can still echo the teacher's notes, so the share window says to check.
+ */
+export function withoutClassNotes(plan: SharedPlanSnapshot): SharedPlanSnapshot {
+  // instructionalReasoning repeats the observations. The planning diagnosis
+  // carries the parts of it that a colleague can use.
+  const { instructionalReasoning, ...lesson } = plan.lesson;
+  const { materials } = printMaterials(lesson.teacherNotes);
+  const diagnosis = plan.planningDiagnosis;
+  const { checkIn: _checkIn, ...planSettings } = settingsForPlan(plan);
+  return {
+    ...plan,
+    lesson: {
+      ...lesson,
+      teacherNotes: materials ? `Materials:${/^[•*-]/.test(materials) ? "\n" : " "}${materials}` : "",
+    },
+    planningDiagnosis: diagnosis && {
+      ...diagnosis,
+      likelyBarrier: "",
+      classroomEvidence: undefined,
+      judgmentStatus: undefined,
+    },
+    planSettings,
+  };
+}
+
+export function hasClassNotes(plan: SharedPlanSnapshot): boolean {
+  return Boolean(
+    printMaterials(plan.lesson.teacherNotes).notes.trim() ||
+      plan.planningDiagnosis?.classroomEvidence?.trim() ||
+      plan.planningDiagnosis?.likelyBarrier.trim() ||
+      settingsForPlan(plan).checkIn,
   );
 }
 
