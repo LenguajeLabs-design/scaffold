@@ -1,0 +1,146 @@
+/* Scaffold's indigo-to-purple, shared by the share window and the card that
+   greets someone who opens a link. White text stays above 4.5:1 throughout. */
+.share-dialog__header,
+.shared-plan-card {
+  background: linear-gradient(120deg, #4d60ca 0%, #5a4fbf 50%, #6e3a8c 100%);
+  color: #ffffff;
+  border-bottom: 5px solid var(--scaffold-highlight);
+}
+.share-dialog__header {
+  margin: -16px -16px 0;
+  padding: 1.25rem 3.25rem 1.1rem 16px;
+  text-align: left;
+}
+@media (min-width: 640px) {
+  .share-dialog__header {
+    margin: -1.5rem -1.5rem 0;
+    padding: 1.5rem 3.25rem 1.25rem 1.5rem;
+  }
+}
+.share-dialog__header p {
+  color: #ffffff;
+}
+.share-dialog > button:last-child {
+  color: #ffffff;
+  opacity: 1;
+}
+.share-dialog > button:last-child:hover {
+  background: rgb(255 255 255 / 0.2);
+  color: #ffffff;
+}
+.share-dialog > button:last-child:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: -3px;
+}
+.share-dialog__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 0.9rem;
+  background: #ffffff;
+}
+.share-dialog__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border-radius: 0.9rem;
+  padding: 0.85rem;
+}
+.share-dialog__note--private {
+  background: var(--scaffold-language);
+  color: var(--scaffold-ink);
+}
+.share-dialog__note--check {
+  background: var(--scaffold-warning);
+  color: var(--scaffold-ink);
+}
+.share-dialog__note > svg {
+  flex: none;
+  margin-top: 0.1rem;
+}
+.share-dialog__note--private > svg {
+  color: var(--scaffold-language-ink);
+}
+.share-dialog__note--check > svg {
+  color: var(--scaffold-warning-ink);
+}
+.share-dialog__main-action {
+  background: var(--scaffold-highlight);
+  color: var(--scaffold-ink);
+  font-weight: 700;
+}
+.share-dialog__main-action:hover {
+  background: #ffe09a;
+}
+.share-dialog__social {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr));
+  gap: 0.5rem;
+}
+.share-dialog__social a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.9rem;
+  background: var(--share-color);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.share-dialog__social a:hover {
+  filter: brightness(0.88);
+}
+.share-dialog__social a:focus-visible {
+  outline: 3px solid var(--scaffold-accent);
+  outline-offset: 3px;
+}
+.share-dialog__social [data-site="Facebook"] { --share-color: #0866ff; }
+.share-dialog__social [data-site="LinkedIn"] { --share-color: #0a66c2; }
+.share-dialog__social [data-site="WhatsApp"] { --share-color: #075e54; }
+.share-dialog__social [data-site="X"] { --share-color: #000000; }
+.share-dialog__social [data-site="Email"] { --share-color: #9a4a17; }
+
+.shared-plan-card {
+  scroll-margin-top: 6rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  border-radius: 1.25rem;
+  padding: 1.1rem 1.25rem;
+  box-shadow: 0 10px 28px rgb(77 96 202 / 0.28);
+}
+.shared-plan-card__text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.shared-plan-card__text strong {
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+.shared-plan-card__text p {
+  margin-top: 0.25rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.shared-plan-card button {
+  min-height: 46px;
+  background: var(--scaffold-highlight);
+  color: var(--scaffold-ink);
+  font-weight: 700;
+}
+.shared-plan-card button:hover {
+  background: #ffe09a;
+}
+.shared-plan-card button:focus-visible {
+  outline: 3px solid #ffffff !important;
+  outline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .shared-plan-card button { width: 100%; }
+}

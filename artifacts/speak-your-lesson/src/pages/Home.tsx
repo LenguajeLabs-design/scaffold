@@ -1173,8 +1173,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
           {isOpeningShare ? (
             <h1 className="planner-title" role="status">Opening the shared plan…</h1>
           ) : displayed && isSharedPlan ? (
-            <div className="lesson-request-bar" data-testid="shared-plan-intro">
-              <div>
+            <div className="shared-plan-card" data-testid="shared-plan-intro">
+              <span className="share-dialog__mark" aria-hidden="true"><span className="scaffold-mark w-6"><span /><span /><span /></span></span>
+              <div className="shared-plan-card__text">
                 <strong>Another teacher shared this plan with you</strong>
                 <p>It was made with Scaffold, a planning tool for teachers of multilingual learners.</p>
               </div>

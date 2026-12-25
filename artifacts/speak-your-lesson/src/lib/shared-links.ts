@@ -96,14 +96,14 @@ export function formatShareExpiry(expiresAt: string): string {
 }
 
 /** Ordinary links only: no social media scripts or trackers load in Scaffold. */
-export function socialShareLinks(url: string, text: string): { name: string; href: string }[] {
+export function socialShareLinks(url: string, text: string) {
   const link = encodeURIComponent(url);
   const message = encodeURIComponent(text);
   return [
-    { name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${link}` },
     { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${link}` },
+    { name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${link}` },
     { name: "X", href: `https://twitter.com/intent/tweet?text=${message}&url=${link}` },
     { name: "WhatsApp", href: `https://wa.me/?text=${message}%20${link}` },
     { name: "Email", href: `mailto:?subject=${message}&body=${message}%0A${link}` },
-  ];
+  ] as const;
 }

@@ -74,6 +74,8 @@ async function open(options = {}, phoneMenu = false) {
 }
 const planFor = (url) => api.shares.get(new URL(url).searchParams.get("s"))?.plan;
 const audit = async (page, name) => {
+  // Colors read halfway through the window's fade-in aren't what a teacher sees.
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
   await page.evaluate(axe.source);
   const result = await page.evaluate(() => window.axe.run());
   assert.deepEqual(result.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.map((n) => n.target + " " + n.any[0]?.message).join("; ")}`), [], `${name} accessibility`);
@@ -106,8 +108,8 @@ try {
   assert.equal(stored.planSettings.checkIn, undefined);
   assert.equal(stored.lesson.teacherNotes, "Materials:\n• Chart paper\n• Short story", "materials stay");
   assert.equal(stored.planningDiagnosis.fadeWhen, reasoning.fadeWhen, "teaching guidance stays");
-  const social = Object.fromEntries(await page.getByRole("list", { name: "Post or send it" }).getByRole("link").evaluateAll((links) => links.map((a) => [a.childNodes[0].textContent, a.href])));
-  assert.deepEqual(Object.keys(social), ["LinkedIn", "Facebook", "X", "WhatsApp", "Email"]);
+  const social = Object.fromEntries(await page.getByRole("list", { name: "Post or send it" }).getByRole("link").evaluateAll((links) => links.map((a) => [a.dataset.site, a.href])));
+  assert.deepEqual(Object.keys(social), ["Facebook", "LinkedIn", "X", "WhatsApp", "Email"]);
   for (const [name, href] of Object.entries(social)) {
     assert.ok(decodeURIComponent(href).includes(privateUrl), `${name} carries the link`);
     assert.ok(!decodeURIComponent(href).includes(plan.lesson.title), `${name} does not name the plan`);
@@ -141,9 +143,13 @@ try {
   await phone.page.waitForTimeout(400);
   await audit(phone.page, "shared plan");
   await phone.page.screenshot({ path: path.join(output, "opened-phone.png") });
+  // A plan that still holds class notes shows the private-by-default choice.
+  await phone.page.goto(`${origin}/planner/?share=${old}`);
   await phone.page.getByRole("button", { name: "Share", exact: true }).click();
+  await phone.page.getByRole("checkbox", { name: "Include my class notes" }).waitFor();
   await phone.page.getByRole("button", { name: "Send or post" }).waitFor();
   await audit(phone.page, "phone share window");
+  assert.ok(await phone.page.getByRole("dialog").evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth), "the phone share window doesn't scroll sideways");
   await phone.page.screenshot({ path: path.join(output, "share-phone.png") });
   const phoneUrl = await phone.page.getByRole("textbox", { name: "Share link", exact: true }).inputValue();
   await phone.page.getByRole("button", { name: "Send or post" }).click();

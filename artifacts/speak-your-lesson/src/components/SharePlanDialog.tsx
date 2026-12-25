@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Share2 } from "lucide-react";
+import { Check, Copy, Eye, Lock, Mail, Share2, Users } from "lucide-react";
+import {
+  FaFacebookF,
+  FaLinkedinIn,
+  FaWhatsapp,
+  FaXTwitter,
+} from "react-icons/fa6";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -26,8 +32,18 @@ import {
   withoutClassNotes,
   type SharedPlanSnapshot,
 } from "@/lib/shared-plan";
+import "./share-plan.css";
 
-const SHARE_TEXT = "A lesson support plan for multilingual learners, made with Scaffold";
+const SITE_ICONS = {
+  Facebook: FaFacebookF,
+  LinkedIn: FaLinkedinIn,
+  WhatsApp: FaWhatsapp,
+  X: FaXTwitter,
+  Email: Mail,
+};
+
+const SHARE_TEXT =
+  "A lesson support plan for multilingual learners, made with Scaffold";
 
 /** Phones and tablets have a share menu that reaches the teacher's own apps. */
 function hasPhoneShareMenu() {
@@ -68,7 +84,9 @@ export function SharePlanDialog({
     setNotice(null);
     try {
       if (replaced) await turnOffShareLink(replaced.id).catch(() => undefined);
-      const created = await createShareLink(withNotes ? plan : withoutClassNotes(plan));
+      const created = await createShareLink(
+        withNotes ? plan : withoutClassNotes(plan),
+      );
       if (id !== request.current) {
         void turnOffShareLink(created.id).catch(() => undefined);
         return;
@@ -79,7 +97,11 @@ export function SharePlanDialog({
         setOtherShares(shares.filter((item) => item.id !== created.id));
     } catch (error) {
       if (id === request.current)
-        setWarning(error instanceof Error ? error.message : "We couldn’t create a share link. Copy the plan or print it to share it instead.");
+        setWarning(
+          error instanceof Error
+            ? error.message
+            : "We couldn’t create a share link. Copy the plan or print it to share it instead.",
+        );
     }
   }
 
@@ -99,13 +121,21 @@ export function SharePlanDialog({
       await turnOffShareLink(target.id);
       if (share?.id === target.id) {
         setShare(null);
-        setNotice("Link turned off. Anyone who opens it now sees that it no longer works.");
+        setNotice(
+          "Link turned off. Anyone who opens it now sees that it no longer works.",
+        );
       } else {
-        setOtherShares((shares) => shares.filter((item) => item.id !== target.id));
+        setOtherShares((shares) =>
+          shares.filter((item) => item.id !== target.id),
+        );
         setNotice(`Turned off the link for “${target.title}”.`);
       }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "We couldn’t turn off that link. Try again.");
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "We couldn’t turn off that link. Try again.",
+      );
     } finally {
       setTurningOff(null);
     }
@@ -118,7 +148,9 @@ export function SharePlanDialog({
       trackFunnelEvent("support_copied", "planner");
       setCopied(true);
     } catch {
-      setNotice("We couldn’t copy the link. Select it above and copy it yourself.");
+      setNotice(
+        "We couldn’t copy the link. Select it above and copy it yourself.",
+      );
     }
   }
 
@@ -129,16 +161,29 @@ export function SharePlanDialog({
     } catch (error) {
       // Closing the menu without choosing an app is not a problem to report.
       if (!(error instanceof DOMException && error.name === "AbortError"))
-        setNotice("Your phone’s share menu didn’t open. Copy the link instead.");
+        setNotice(
+          "Your phone’s share menu didn’t open. Copy the link instead.",
+        );
     }
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-border/80 bg-card sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Share2 className="h-5 w-5 text-[var(--brand-teal-strong)]" aria-hidden="true" />
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="share-dialog max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-border/80 bg-card sm:max-w-lg">
+        <DialogHeader className="share-dialog__header">
+          <DialogTitle className="flex items-center gap-3">
+            <span className="share-dialog__mark" aria-hidden="true">
+              <span className="scaffold-mark w-6">
+                <span />
+                <span />
+                <span />
+              </span>
+            </span>
             Share this plan
           </DialogTitle>
           <DialogDescription className="leading-relaxed">
@@ -148,9 +193,15 @@ export function SharePlanDialog({
           </DialogDescription>
         </DialogHeader>
         {warning && <p role="alert">{warning}</p>}
-        {notice && <p role="status" className="text-sm leading-relaxed">{notice}</p>}
+        {notice && (
+          <p role="status" className="text-sm leading-relaxed">
+            {notice}
+          </p>
+        )}
         {!share && !warning && !notice && (
-          <p role="status" className="text-sm text-muted-foreground">Making your link…</p>
+          <p role="status" className="text-sm text-muted-foreground">
+            Making your link…
+          </p>
         )}
         {share && (
           <>
@@ -161,7 +212,9 @@ export function SharePlanDialog({
                 aria-label="Share link"
                 className="h-12 bg-muted/40 text-xs"
                 onFocus={(event) => event.currentTarget.select()}
-                onCopy={() => { linkUsed.current = true; }}
+                onCopy={() => {
+                  linkUsed.current = true;
+                }}
               />
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Anyone with this link can view the plan until{" "}
@@ -169,10 +222,17 @@ export function SharePlanDialog({
               </p>
             </div>
             {hasClassNotes(plan) && (
-              <div className="flex items-start gap-3 rounded-xl border border-border p-3">
+              <div
+                className={`share-dialog__note share-dialog__note--${includeNotes ? "check" : "private"}`}
+              >
+                {includeNotes ? (
+                  <Users size={20} aria-hidden="true" />
+                ) : (
+                  <Lock size={20} aria-hidden="true" />
+                )}
                 <Checkbox
                   id="share-class-notes"
-                  className="mt-0.5 h-6 w-6 rounded-[6px]"
+                  className="order-last ml-auto mt-0.5 h-6 w-6 rounded-[6px] bg-white"
                   checked={includeNotes}
                   aria-describedby="share-class-notes-help"
                   onCheckedChange={(checked) => {
@@ -184,7 +244,10 @@ export function SharePlanDialog({
                   <label htmlFor="share-class-notes" className="font-medium">
                     Include my class notes
                   </label>
-                  <p id="share-class-notes-help" className="text-xs leading-relaxed text-muted-foreground">
+                  <p
+                    id="share-class-notes-help"
+                    className="text-xs leading-relaxed"
+                  >
                     {includeNotes
                       ? "This link shows your classroom observations, teacher notes and check-in. Send it only to colleagues who should see them."
                       : "Your classroom observations, teacher notes and check-in are left out."}
@@ -192,30 +255,43 @@ export function SharePlanDialog({
                 </div>
               </div>
             )}
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Read the plan through before you share it. Other parts can still
-              reflect what you wrote about your class, so check for student
-              names and private details.
-            </p>
+            <div className="share-dialog__note share-dialog__note--check">
+              <Eye size={20} aria-hidden="true" />
+              <p className="text-xs leading-relaxed">
+                Read the plan through before you share it. Other parts can still
+                reflect what you wrote about your class, so check for student
+                names and private details.
+              </p>
+            </div>
             {!phoneMenu && !includeNotes && (
               <div>
-                <h3 id="share-social-heading" className="text-sm font-medium">Post or send it</h3>
-                <ul aria-labelledby="share-social-heading" className="mt-2 flex flex-wrap gap-2">
-                  {socialShareLinks(url, SHARE_TEXT).map(({ name, href }) => (
-                    <li key={name}>
-                      <Button asChild variant="outline" className="min-h-11">
+                <h3 id="share-social-heading" className="text-sm font-medium">
+                  Post or send it
+                </h3>
+                <ul
+                  aria-labelledby="share-social-heading"
+                  className="share-dialog__social mt-2"
+                >
+                  {socialShareLinks(url, SHARE_TEXT).map(({ name, href }) => {
+                    const Icon = SITE_ICONS[name];
+                    return (
+                      <li key={name}>
                         <a
+                          data-site={name}
                           href={href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={() => { linkUsed.current = true; }}
+                          onClick={() => {
+                            linkUsed.current = true;
+                          }}
                         >
+                          <Icon size={18} aria-hidden="true" />
                           {name}
                           <span className="sr-only"> (opens in a new tab)</span>
                         </a>
-                      </Button>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             )}
@@ -228,7 +304,10 @@ export function SharePlanDialog({
             </summary>
             <ul className="mt-2 space-y-2">
               {otherShares.map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3">
+                <li
+                  key={item.id}
+                  className="flex items-center justify-between gap-3"
+                >
                   <span className="min-w-0">
                     <span className="block truncate">{item.title}</span>
                     <span className="block text-xs text-muted-foreground">
@@ -265,13 +344,22 @@ export function SharePlanDialog({
             </Button>
           )}
           {share && (
-            <Button type="button" variant={phoneMenu ? "outline" : "default"} className="gap-2" onClick={copyLink}>
-              {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+            <Button
+              type="button"
+              variant={phoneMenu ? "outline" : "default"}
+              className={`gap-2 ${phoneMenu ? "" : "share-dialog__main-action"}`}
+              onClick={copyLink}
+            >
+              {copied ? (
+                <Check className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Copy className="h-4 w-4" aria-hidden="true" />
+              )}
               {copied ? "Link copied" : "Copy link"}
             </Button>
           )}
           {share && phoneMenu && (
-            <Button type="button" className="gap-2" onClick={openPhoneMenu}>
+            <Button type="button" className="share-dialog__main-action gap-2" onClick={openPhoneMenu}>
               <Share2 className="h-4 w-4" aria-hidden="true" /> Send or post
             </Button>
           )}

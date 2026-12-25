@@ -864,6 +864,3 @@
   .lesson-result-linguaflow { transition: none; }
   .lesson-result-linguaflow:hover { transform: none; }
 }
-[data-testid="shared-plan-intro"] button {
-  color: hsl(var(--primary-foreground));
-}
