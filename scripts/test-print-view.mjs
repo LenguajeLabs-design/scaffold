@@ -9,6 +9,7 @@ import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
 import { runLessonXrayPrintChecks } from "./lesson-xray-print-checks.mjs";
 import { createFakeShareApi } from "./fake-share-api.mjs";
+import { checkStudentChecklists } from "./student-checklist-checks.mjs";
 
 const shareApi = createFakeShareApi();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -67,12 +68,7 @@ const { DEMO_LESSON_PLAN: sample } = await import(
   `data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`
 );
 const helperBundle = await build({
-  entryPoints: [
-    path.join(
-      root,
-      "artifacts/speak-your-lesson/src/lib/lesson-print-presentation.ts",
-    ),
-  ],
+  stdin: { contents: 'export * from "./artifacts/speak-your-lesson/src/lib/lesson-print-presentation.ts"; export { nextStudentMaterials } from "./artifacts/speak-your-lesson/src/lib/lesson-check-in.ts";', resolveDir: root },
   bundle: true,
   platform: "node",
   format: "esm",
@@ -81,6 +77,7 @@ const helperBundle = await build({
 const helpers = await import(
   `data:text/javascript;base64,${Buffer.from(helperBundle.outputFiles[0].text).toString("base64")}`
 );
+const checklistFixtures = checkStudentChecklists(helpers, sample);
 const separated = helpers.splitPrintReasoning(
   "Teacher move: Rehearse first.\n\nWhy: Keep the meaning with students.\nThis continues the supplied reason.",
 );
@@ -327,12 +324,12 @@ async function pdf(name) {
   pages.push({ name, pages: count });
   return count;
 }
-async function openFixture(lesson, target = page) {
+async function openFixture(lesson, target = page, gradeLevel = lesson === writing ? "Grade 5" : "Grade 4") {
   const value = {
     version: 1,
     plan: {
       lesson,
-      gradeLevel: lesson === writing ? "Grade 5" : "Grade 4",
+      gradeLevel,
       languageSupportLevel: "4",
       topic: "Fictional print verification",
     },
@@ -781,6 +778,22 @@ try {
     );
     await reset();
   }
+  for (const { id, gradeLevel, lesson, oral } of checklistFixtures) {
+    await openFixture(lesson, page, gradeLevel);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Print student page", exact: true }).click();
+    await page.waitForFunction(() => window.__prints.at(-1) === "student");
+    await page.emulateMedia({ media: "print" });
+    const student = page.locator(".planner-page > .student-print");
+    const checklist = await student.locator(".student-print-checklist").innerText();
+    if (oral) {
+      assert.doesNotMatch(checklist, /read my sentence|\bwrit(?:e|ing|ten)\b/i);
+      assert.doesNotMatch(await student.locator(".student-print-hint").innerText(), /sentence on the line|write/i);
+    } else assert.doesNotMatch(checklist, /measurement/i);
+    assert.equal(await pdf(id + "-student"), 1, `${id}: one printed student page`);
+    await reset();
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
   await openFixture(sample);
   const mentorLink = page.getByTestId("mentor-text-link").getByRole("link", { name: /Write a model text in LinguaFlow/ });
   assert.ok(await mentorLink.isVisible(), "model text link shows on screen");
