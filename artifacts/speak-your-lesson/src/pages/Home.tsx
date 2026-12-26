@@ -906,16 +906,17 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     settingsQueues.current.set(id, pending);
   }
 
-  function updatePlanSettings(patch: PlanSettings) {
+  function updatePlanSettings(patch: PlanSettings, lessonChanges?: Partial<LessonPlan>) {
     if (!displayed) return;
-    const planSettings = readPlanSettings({ ...settingsForPlan(displayed), ...patch }, displayed.lesson);
-    const next = { ...displayed, planSettings, lessonTiming: undefined };
+    const lesson = lessonChanges ? { ...displayed.lesson, ...lessonChanges } : displayed.lesson;
+    const planSettings = readPlanSettings({ ...settingsForPlan(displayed), ...patch }, lesson);
+    const next = { ...displayed, lesson, planSettings, lessonTiming: undefined };
     setDisplayed(next);
-    const id = savedId ?? save(displayed.lesson, {
+    const id = savedId ?? save(lesson, {
       gradeLevel: displayed.gradeLevel, languageSupportLevel: displayed.languageSupportLevel,
       topic: displayed.topic, unitProfile: displayed.unitProfile, planningDiagnosis: displayed.planningDiagnosis, planSettings,
     });
-    update(id, { planSettings, lessonTiming: undefined, settingsPending: true });
+    update(id, { lesson, planSettings, lessonTiming: undefined, settingsPending: true });
     if (!savedId) { setSavedId(id); displayedId.current = id; }
     if (isSharedPlan) { setIsSharedPlan(false); clearSharedPlanFromUrl(true); }
     const revision = (settingsRevisions.current.get(id) ?? 0) + 1;
@@ -1007,6 +1008,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     const lesson = { ...previous, ...changes };
     if (changes.scaffoldPlan !== undefined && changes.scaffoldPlan !== previous.scaffoldPlan && changes.scaffoldSummary === undefined) {
       lesson.scaffoldSummary = undefined;
+      lesson.teachingMoveFrame = undefined;
     }
     const oldDiagnosis = displayed.planningDiagnosis ?? createPlanningDiagnosis(previous);
     const planningDiagnosis = {
@@ -1766,7 +1768,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
             {savedId && !isSharedPlan && !isDemo && <LessonCheckIn
               key={savedId} lesson={displayed.lesson}
               checkIn={settingsForPlan(displayed).checkIn ?? undefined}
-              onSave={(checkIn: PlanCheckIn) => updatePlanSettings({ checkIn })}
+              onSave={(checkIn: PlanCheckIn, frame?: string) => updatePlanSettings({ checkIn }, frame ? { teachingMoveFrame: frame } : undefined)}
               onPrint={(nextLessonChoice) => setPrintRequest({ target: "student", nextLessonChoice })}
             />}
 

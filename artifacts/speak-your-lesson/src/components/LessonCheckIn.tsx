@@ -15,6 +15,7 @@ import {
   supportChoices,
   supportChoice,
   nextStudentMaterials,
+  teachingMoveFrame,
 } from "@/lib/lesson-check-in";
 import {
   localPlanningDate,
@@ -31,7 +32,7 @@ export function LessonCheckIn({
 }: {
   lesson: LessonPlan;
   checkIn?: PlanCheckIn;
-  onSave: (checkIn: PlanCheckIn) => void;
+  onSave: (checkIn: PlanCheckIn, frame?: string) => void;
   onPrint: (choice: SupportChoice) => void;
 }) {
   const [observation, setObservation] = useState<
@@ -41,11 +42,17 @@ export function LessonCheckIn({
     checkIn?.choice,
   );
   const [preview, setPreview] = useState(false);
+  const linkedFrame = teachingMoveFrame(lesson);
+  const [selectedFrame, setSelectedFrame] = useState(linkedFrame);
+  useEffect(() => { setSelectedFrame(linkedFrame); }, [linkedFrame, lesson.scaffoldPlan, lesson.sentenceFrames]);
+  const frameOptions = [...new Set(lesson.sentenceFrames.filter(frame => frame.trim()))];
+  const validFrame = selectedFrame && frameOptions.includes(selectedFrame) ? selectedFrame : undefined;
+  const previewLesson = validFrame ? { ...lesson, teachingMoveFrame: validFrame } : lesson;
   useEffect(() => {
     if (!observation) setChoice(checkIn?.choice);
   }, [checkIn?.choice, observation]);
   const selected = choice && supportChoice(choice);
-  const materials = choice && nextStudentMaterials(lesson, choice);
+  const materials = choice && nextStudentMaterials(previewLesson, choice);
   return (
     <details
       className="lesson-result-detail lesson-check-in"
@@ -121,19 +128,30 @@ export function LessonCheckIn({
                 </p>
               </div>
             )}
+            {choice === "increase" && frameOptions.length > 0 && <fieldset className="lesson-check-in-observations">
+              <legend>Which frame supports this teaching move?</legend>
+              <p>{lesson.contentObjective}</p>
+              <p>{lesson.scaffoldPlan}</p>
+              {!validFrame && <p>Choose the frame that helps students meet this goal before previewing.</p>}
+              {frameOptions.map(frame => <label key={frame}>
+                <input type="radio" name="teaching-move-frame" checked={validFrame === frame} onChange={() => setSelectedFrame(frame)} />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{frame}</span>
+              </label>)}
+            </fieldset>}
             <Button
               type="button"
+              disabled={Boolean(materials && materials.needsFrameChoice)}
               onClick={() => {
-                if (!choice) return;
-                onSave({ choice, date: localPlanningDate() });
+                if (!choice || (materials && materials.needsFrameChoice)) return;
+                onSave({ choice, date: localPlanningDate() }, choice === "increase" ? validFrame : undefined);
                 setPreview(true);
               }}
             >
               Save choice and preview student page
             </Button>
             <p className="lesson-check-in-note">
-              Only your final support choice and date are saved. Your original
-              plan and student page stay available.
+              Your support choice, date and selected frame are saved. Your original
+              student page stays available.
             </p>
           </>
         )}
@@ -158,7 +176,7 @@ export function LessonCheckIn({
               </p>
               <div className="check-in-preview">
                 <StudentPage
-                  lesson={lesson}
+                  lesson={previewLesson}
                   nextLessonChoice={choice}
                   preview
                 />

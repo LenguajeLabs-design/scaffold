@@ -16,16 +16,25 @@ export function matchingSentenceFrame(
   frames: string[],
 ): string | undefined {
   const move = ` ${normalizedFrameText(teachingMove)} `;
-  const matches = new Map<string, string>();
+  const matches = new Set<string>();
   for (const frame of frames) {
     const normalized = normalizedFrameText(frame);
     // A short connector or blank alone cannot establish a clear match.
     const words = normalized.split(" ").filter((word) => /\p{L}/u.test(word));
     if (words.length >= 3 && move.includes(` ${normalized} `)) {
-      matches.set(normalized, frame);
+      matches.add(frame);
     }
   }
   return matches.size === 1 ? matches.values().next().value : undefined;
+}
+
+/** An explicit link, or exactly one quoted legacy frame, identifies the move. */
+export function teachingMoveFrame(lesson: LessonPlan): string | undefined {
+  if (lesson.teachingMoveFrame !== undefined) {
+    return lesson.sentenceFrames.includes(lesson.teachingMoveFrame) && lesson.teachingMoveFrame.trim()
+      ? lesson.teachingMoveFrame : undefined;
+  }
+  return matchingSentenceFrame(lesson.scaffoldPlan, lesson.sentenceFrames);
 }
 
 export const lessonSupportLabels: Record<string, string> = {
@@ -99,7 +108,7 @@ export function lessonQuickGuide(
     goal: lesson.contentObjective || diagnosis.learningGoal,
     fullMove,
     move,
-    frame: matchingSentenceFrame(fullMove, lesson.sentenceFrames),
+    frame: fullMove === lesson.scaffoldPlan ? teachingMoveFrame(lesson) : matchingSentenceFrame(fullMove, lesson.sentenceFrames),
     watch:
       diagnosis.evidenceToGather?.trim() ||
       lesson.formativeAssessment?.trim() ||
