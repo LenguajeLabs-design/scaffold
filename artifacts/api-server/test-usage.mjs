@@ -197,6 +197,11 @@ try {
   await new Promise(resolve => server.once("listening",resolve));
   const httpBase = `http://127.0.0.1:${server.address().port}`;
   const config = await fetch(`${httpBase}/api/access/config`, {headers:{Origin:"https://scaffolded.app"}});
+  assert.equal((await config.clone().json()).generationEnabled, true);
+  process.env.GENERATION_ENABLED = "false";
+  const pausedConfig = await fetch(`${httpBase}/api/access/config`);
+  assert.equal((await pausedConfig.json()).generationEnabled, false);
+  process.env.GENERATION_ENABLED = "true";
   const accessConfig = await config.json();
   assert.equal(accessConfig.dailyLimit,4); assert.equal(accessConfig.accountDailyLimit,6);
   assert.equal(config.headers.get("access-control-allow-credentials"),"true");

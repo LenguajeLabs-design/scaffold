@@ -34,6 +34,7 @@ export interface AccessConfig {
   dailyLimit: number;
   accountDailyLimit?: number;
   requireAccessCode: boolean;
+  generationEnabled?: boolean;
 }
 
 let configPromise: Promise<AccessConfig> | undefined;

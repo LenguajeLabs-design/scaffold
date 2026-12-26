@@ -10,6 +10,7 @@ import { runLessonXrayChecks } from "./lesson-xray-checks.mjs";
 import { runCheckInChecks } from "./check-in-checks.mjs";
 import { runPrivacyChecks } from "./privacy-checks.mjs";
 import { runGradeRangeChecks } from "./grade-range-checks.mjs";
+import { runSampleExitChecks } from "./sample-exit-checks.mjs";
 
 const workspace = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(workspace, "artifacts/speak-your-lesson/dist/public");
@@ -131,6 +132,7 @@ try {
   assert.equal(social.readUInt32BE(20), 630);
 
   browser = await chromium.launch({ headless: true });
+  await runSampleExitChecks({ browser, origin, sample: DEMO_LESSON_PLAN });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
   await context.addInitScript((saved) => {
     if (!localStorage.getItem("scaffold-lesson-library")) localStorage.setItem("scaffold-lesson-library", JSON.stringify(saved));
@@ -189,22 +191,8 @@ try {
   assert.ok(!/\blevel\s*[1-6]|planning diagnosis|evidence judgment|canonical/i.test(await samplePage.getByRole("main").innerText()));
   await checkBrandContrast(samplePage, true);
   await samplePage.screenshot({ path: path.join(screenshots, "plan-page-top-desktop.png") });
-  await samplePage.getByRole("button", { name: "Edit your request", exact: true }).press("Enter");
-  await samplePage.waitForFunction(() => document.activeElement?.getAttribute("data-testid") === "input-topic");
-  assert.match(await samplePage.getByTestId("select-grade-level").first().innerText(), /Grade 4/, "sample request retains its grade");
-  assert.match(await samplePage.getByTestId("select-language-support-level").first().innerText(), /Targeted language support/, "sample request retains its support setting");
-  await samplePage.getByTestId("select-grade-level").first().press("ArrowDown");
-  await samplePage.getByRole("option", { name: "Grade 4", exact: true }).press("Escape");
-  assert.equal(await samplePage.getByTestId("input-notes").first().isVisible(), true, "Escape in a select closes the select, not the request editor");
-  assert.equal(await samplePage.locator("h1:visible").count(), 1, "editing the request keeps the plan title as the only H1");
-  const sampleNotes = samplePage.getByTestId("input-notes").first();
-  await sampleNotes.fill("A fictional request edit kept while reviewing the sample.");
-  await sampleNotes.press("Escape");
-  assert.equal(await sampleNotes.isVisible(), false);
-  assert.equal(await samplePage.getByRole("button", { name: "Edit your request", exact: true }).evaluate((node) => node === document.activeElement), true);
-  await samplePage.getByRole("button", { name: "Edit your request", exact: true }).click();
-  assert.equal(await sampleNotes.inputValue(), "A fictional request edit kept while reviewing the sample.");
-  await samplePage.getByRole("button", { name: "Close your request", exact: true }).click();
+  assert.equal(await samplePage.getByRole("button", { name: "Edit your request", exact: true }).count(), 0, "sample does not accept a real request before exit");
+  assert.ok(await samplePage.getByRole("button", { name: "Plan my own lesson", exact: true }).first().isVisible());
   await sampleResults.getByRole("button", { name: "Print student page", exact: true }).press("Enter");
   await samplePage.waitForFunction(() => window.__printTargets.at(-1) === "student");
   await samplePage.emulateMedia({ media: "print" });
