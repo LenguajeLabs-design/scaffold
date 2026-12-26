@@ -561,6 +561,7 @@ try {
       .first();
     await open.click();
     await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm topic and create link", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("alert").waitFor();
     assert.match(
