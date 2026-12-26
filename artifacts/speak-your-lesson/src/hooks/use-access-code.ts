@@ -52,6 +52,7 @@ export interface UseAccessCode {
   isAdmin: boolean;
   unlock: (code: string, admin?: boolean) => void;
   enterDemo: () => void;
+  exitDemo: () => void;
   logout: () => void;
 }
 
@@ -80,6 +81,12 @@ export function useAccessCode(): UseAccessCode {
     setAccessCode(DEMO_CODE);
   }, []);
 
+  const exitDemo = useCallback(() => {
+    if (accessCode !== DEMO_CODE) return;
+    writeStored(null);
+    setAccessCode(null);
+  }, [accessCode]);
+
   const logout = useCallback(() => {
     setAdmin(false);
     clearCredential();
@@ -87,5 +94,5 @@ export function useAccessCode(): UseAccessCode {
     setAccessCode(null);
   }, []);
 
-  return { accessCode, isAdmin, isDemo, isUnlocked, unlock, logout, enterDemo };
+  return { accessCode, isAdmin, isDemo, isUnlocked, unlock, logout, enterDemo, exitDemo };
 }

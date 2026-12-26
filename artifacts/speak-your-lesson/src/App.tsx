@@ -332,7 +332,7 @@ function Footer() {
 }
 
 function Router() {
-  const { accessCode, isAdmin, isDemo, isUnlocked, unlock, enterDemo, logout } =
+  const { accessCode, isAdmin, isDemo, isUnlocked, unlock, enterDemo, exitDemo, logout } =
     useAccessCode();
   const [, navigate] = useLocation();
   const { open: onboardingOpen, setOnboardingOpen } = useFirstVisitOnboarding();
@@ -348,6 +348,7 @@ function Router() {
     location === "/landing-preview" ||
     location.endsWith("/landing-preview");
   const [requireAccessCode, setRequireAccessCode] = useState(false);
+  const [planningAvailability, setPlanningAvailability] = useState<"checking" | "ready" | "unavailable">(ACCESS_GATE_ENABLED ? "checking" : "unavailable");
 
   useEffect(() => {
     if (!ACCESS_GATE_ENABLED || adminOnly || isLanding || isInformationalPage)
@@ -355,13 +356,16 @@ function Router() {
     let cancelled = false;
     void loadAccessConfig()
       .then((config) => {
-        if (!cancelled)
+        if (!cancelled) {
           setRequireAccessCode(Boolean(config?.requireAccessCode));
+          setPlanningAvailability(config.generationEnabled === false ? "unavailable" : "ready");
+        }
       })
       .catch(() => {
-        // If the config endpoint is unavailable, keep the public path open.
-        // The API remains authoritative for private-beta enforcement.
-        if (!cancelled) setRequireAccessCode(false);
+        if (!cancelled) {
+          setRequireAccessCode(false);
+          setPlanningAvailability("unavailable");
+        }
       });
     return () => {
       cancelled = true;
@@ -377,8 +381,8 @@ function Router() {
           setOnboardingOpen(false);
           navigate("/planner");
         }}
-        onStartPlanning={() => navigate("/planner")}
-        onStartFromMaterials={() => navigate("/planner?start=materials")}
+        onStartPlanning={() => { exitDemo(); navigate("/planner"); }}
+        onStartFromMaterials={() => { exitDemo(); navigate("/planner?start=materials"); }}
       />
     );
   }
@@ -419,7 +423,7 @@ function Router() {
   }
 
   const activeAccessCode = accessCode ?? (isDemo ? DEMO_CODE : "public");
-  const isSampleMode = !ACCESS_GATE_ENABLED || isDemo;
+  const isSampleMode = isDemo;
 
   return (
     <div className="relative min-h-screen flex flex-col overflow-hidden bg-background/40">
@@ -449,7 +453,7 @@ function Router() {
       <div id="main-content" tabIndex={-1} className="relative z-10 flex-1">
         <Switch>
           <Route path={/^\/(?:planner|shared)\/?$/}>
-            <Home accessCode={activeAccessCode} isDemo={isSampleMode} />
+            <Home accessCode={activeAccessCode} isDemo={isSampleMode} onExitSample={exitDemo} planningAvailability={planningAvailability} />
           </Route>
           <Route path={/^\/classroom-copilot\/?$/}>
             <ClassroomCopilot

@@ -795,7 +795,7 @@ export function LessonPlanResults({
         onClick={onNewPlan}
         className="lesson-result-new-plan"
       >
-        <Plus size={16} aria-hidden="true" /> New plan
+        <Plus size={16} aria-hidden="true" /> {isDemo ? "Plan my own lesson" : "New plan"}
       </Button>
     </>
   );
