@@ -56,7 +56,7 @@ async function send(method, path, { body, id } = {}) {
 }
 
 const plan = {
-  lesson: sample,
+  lesson: { ...sample, teachingMoveFrame: sample.sentenceFrames[1] },
   gradeLevel: "Grade 4",
   languageSupportLevel: "4",
   topic: "Character actions",
@@ -75,7 +75,7 @@ assert.equal(stored.title, sample.title);
 for (const key of ["accountOwner", "email", "notes"]) assert.equal(stored.snapshot[key], undefined);
 assert.deepEqual(stored.snapshot.planSettings, plan.planSettings);
 assert.deepEqual(stored.snapshot.lessonTiming, plan.lessonTiming);
-assert.deepEqual(stored.snapshot.lesson, sample);
+assert.deepEqual(stored.snapshot.lesson, plan.lesson);
 
 // Opening needs no sign-in, and leaks no referrer.
 globalThis.__shareActor = null;
@@ -83,6 +83,7 @@ const opened = await send("GET", "/shares/:id", { id: created.body.share.id });
 assert.equal(opened.code, 200);
 assert.equal(opened.headers["Referrer-Policy"], "no-referrer");
 assert.deepEqual(opened.body.plan, stored.snapshot);
+assert.equal(opened.body.plan.lesson.teachingMoveFrame, sample.sentenceFrames[1], "shared links preserve the explicit teaching-move frame");
 for (const id of ["bad", "A".repeat(23), "../../etc", "B".repeat(22)])
   assert.equal((await send("GET", "/shares/:id", { id })).code, 404);
 for (const [method, path] of [["POST", "/shares"], ["GET", "/shares"], ["DELETE", "/shares/:id"], ["DELETE", "/shares"]])
