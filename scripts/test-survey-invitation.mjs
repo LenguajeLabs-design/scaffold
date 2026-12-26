@@ -158,11 +158,13 @@ async function sharing() {
   await s.makePlan();
   const share = page.getByRole("button", { name: "Share", exact: true });
   await share.click();
+  await page.getByRole("button", { name: "Confirm topic and create link", exact: true }).click();
   await page.getByRole("button", { name: "Copy link" }).waitFor();
   await page.keyboard.press("Escape");
   await page.waitForTimeout(200);
   assert.equal(await prompt.count(), 0, "closing without sharing isn't sharing");
   await share.click();
+  await page.getByRole("button", { name: "Confirm topic and create link", exact: true }).click();
   await page.getByRole("button", { name: "Copy link" }).click();
   await page.waitForTimeout(100);
   assert.equal(await prompt.count(), 0, "waits until the share window closes");

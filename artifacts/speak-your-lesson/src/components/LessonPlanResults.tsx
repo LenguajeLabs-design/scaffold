@@ -22,6 +22,7 @@ import { printStages } from "@/lib/lesson-print-presentation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { RichText } from "@/components/RichText";
 import type { SharedPlanSnapshot } from "@/lib/shared-plan";
 import type { PlanningDiagnosis } from "@/lib/planning-diagnosis";
@@ -124,6 +125,7 @@ export function LessonPlanResults({
   const lessonHeading = useRef<HTMLHeadingElement>(null);
   const objectiveEditor = useRef<HTMLTextAreaElement>(null);
   const focusObjectiveAfterEditing = useRef(false);
+  const [linguaflowTopic, setLinguaflowTopic] = useState<string | null>(null);
   const [actionsDocked, setActionsDocked] = useState(false);
   useEffect(() => {
     const heading = lessonHeading.current;
@@ -506,16 +508,10 @@ export function LessonPlanResults({
             className="lesson-result-field print:hidden"
             data-testid="mentor-text-link"
           >
-            <a
-              className="lesson-result-linguaflow"
-              href={linguaflowCreateUrl({
-                gradeLevel: displayed.gradeLevel,
-                topic: displayed.topic,
-                keyVocabulary: lesson.keyVocabulary,
-              })}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackFunnelEvent("mentor_text_link_clicked", "planner")}
+            <button
+              type="button"
+              className="lesson-result-linguaflow text-left"
+              onClick={() => setLinguaflowTopic((displayed.topic.trim() || "Lesson support").slice(0, 160))}
             >
               <span className="lesson-result-linguaflow__mark" aria-hidden="true">
                 <img src={linguaflowMark} alt="" width={40} height={40} />
@@ -532,7 +528,22 @@ export function LessonPlanResults({
                 <ArrowRight size={22} />
               </span>
               <span className="sr-only"> (opens in a new tab)</span>
-            </a>
+            </button>
+            <Dialog open={linguaflowTopic !== null} onOpenChange={open => { if (!open) setLinguaflowTopic(null); }}>
+              <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Check the topic for LinguaFlow</DialogTitle>
+                  <DialogDescription>Confirm or replace this topic. Older plans may have filled it from class notes. Only the grade, this topic and the key words go in the link.</DialogDescription>
+                </DialogHeader>
+                <label htmlFor="linguaflow-topic">Topic for LinguaFlow</label>
+                <Input id="linguaflow-topic" maxLength={160} value={linguaflowTopic ?? ""} onChange={event => setLinguaflowTopic(event.target.value)} />
+                <p className="text-sm">Topic in the link: {linguaflowTopic?.trim() || "Lesson support"}</p>
+                <DialogFooter>
+                  <Button type="button" variant="ghost" onClick={() => setLinguaflowTopic(null)}>Cancel</Button>
+                  <Button asChild><a href={linguaflowCreateUrl({ gradeLevel: displayed.gradeLevel, topic: linguaflowTopic?.trim() || "Lesson support", keyVocabulary: lesson.keyVocabulary })} target="_blank" rel="noopener noreferrer" onClick={() => { trackFunnelEvent("mentor_text_link_clicked", "planner"); setLinguaflowTopic(null); }}>Open LinguaFlow</a></Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
         )}
         <HomeLanguageBridge

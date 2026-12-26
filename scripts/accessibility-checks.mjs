@@ -511,8 +511,8 @@ export async function runAccessibilityChecks(
       .waitFor();
     assert.equal(
       generationRequests.at(-1).topic,
-      "Fictional lesson: students choose a character action and explain it with evidence",
-      "blank optional focus is derived from the notes without changing the API shape",
+      "Lesson support",
+      "blank optional focus uses a neutral topic without copying notes",
     );
     await tabTo(
       page.getByRole("button", { name: "Edit plan", exact: true }),

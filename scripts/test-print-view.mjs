@@ -696,6 +696,7 @@ try {
       });
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.getByRole("button", { name: "Share", exact: true }).click();
+      await page.getByRole("button", { name: "Confirm topic and create link", exact: true }).click();
       const shareUrl = await page
         .getByRole("textbox", { name: "Share link", exact: true })
         .inputValue();
@@ -782,7 +783,9 @@ try {
     await reset();
   }
   await openFixture(sample);
-  const mentorLink = page.getByTestId("mentor-text-link").getByRole("link", { name: /Write a model text in LinguaFlow/ });
+  const mentorButton = page.getByTestId("mentor-text-link").getByRole("button", { name: /Write a model text in LinguaFlow/ });
+  await mentorButton.click();
+  const mentorLink = page.getByRole("dialog").getByRole("link", { name: "Open LinguaFlow", exact: true });
   assert.ok(await mentorLink.isVisible(), "model text link shows on screen");
   const mentorUrl = new URL(await mentorLink.getAttribute("href"));
   assert.equal(mentorUrl.origin + mentorUrl.pathname, "https://readlinguaflow.com/teachers/create");
@@ -794,6 +797,7 @@ try {
   assert.equal(mentorUrl.searchParams.get("grade"), "Grade 4");
   assert.equal(mentorUrl.searchParams.get("topic"), "Fictional print verification");
   assert.equal(await mentorLink.getAttribute("rel"), "noopener noreferrer");
+  await page.keyboard.press("Escape");
   await page.emulateMedia({ media: "print" });
   assert.equal(await page.getByTestId("mentor-text-link").isVisible(), false, "model text link is hidden in print");
   await page.emulateMedia({ media: "screen" });
