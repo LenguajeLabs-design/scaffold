@@ -27,6 +27,12 @@ PostgreSQL usage/settings/pathways/shares/weekly checks; every browser package
 suite, flagged pathways, practical print and Chromium/WebKit lesson-result checks.
 No live model calls or production writes.
 
+Follow-up: GitHub CI timed out waiting for the new mobile fixture's print action
+after a viewport resize and pointer click. The fixture now sets its phone viewport
+before loading and uses the keyboard print action already used by the surrounding
+fixtures, avoiding the resize/result-reveal race. Product behavior and the PDF
+content/page-count assertions are unchanged.
+
 Phone review: open an oral lesson and preview/print its student page, including an
 Increase check-in. Check that all student directions can be said, pointed to or
 shown. For drawing-only evaporation, confirm the checklist asks for a detail and

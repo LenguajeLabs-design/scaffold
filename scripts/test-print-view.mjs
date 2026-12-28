@@ -779,9 +779,12 @@ try {
     await reset();
   }
   for (const { id, gradeLevel, lesson, oral } of checklistFixtures) {
-    await openFixture(lesson, page, gradeLevel);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole("button", { name: "Print student page", exact: true }).click();
+    await openFixture(lesson, page, gradeLevel);
+    // Set the phone layout before loading, then use the same keyboard print
+    // action as the other fixtures. Resizing immediately before a pointer click
+    // can race the result's scheduled reveal/docked-toolbar measurement in CI.
+    await page.getByRole("button", { name: "Print student page", exact: true }).press("Enter");
     await page.waitForFunction(() => window.__prints.at(-1) === "student");
     await page.emulateMedia({ media: "print" });
     const student = page.locator(".planner-page > .student-print");
