@@ -28,10 +28,20 @@ suite, flagged pathways, practical print and Chromium/WebKit lesson-result check
 No live model calls or production writes.
 
 Follow-up: GitHub CI timed out waiting for the new mobile fixture's print action
-after a viewport resize and pointer click. The fixture now sets its phone viewport
-before loading and uses the keyboard print action already used by the surrounding
-fixtures, avoiding the resize/result-reveal race. Product behavior and the PDF
-content/page-count assertions are unchanged.
+after a viewport resize and pointer click. An initial keyboard-only follow-up
+passed CI, but did not establish touch behavior. The PDF fixtures now use actual
+touch taps. Additional tests cover phone entry, resize after load, 24 repetitions
+of the original resize/mouse-click sequence, and a held interaction spanning the
+100 ms result reveal. Chromium uses trusted touch input for the held interaction;
+WebKit uses a held pointer because CDP touch start/end is Chromium-specific.
+Normal entry/resize cases use actual touch taps in both engines. Each requires
+exactly one student print call, without a keyboard fallback or added settling
+sleep. Pointer targets, focus and scroll positions are retained in local test
+results and printed on failure. Product behavior and PDF assertions are unchanged.
+
+The original timeout has not been reproduced locally; the old CI log has no event
+trace. It is therefore not established whether that failure was only test timing
+or a product race. Do not describe the keyboard change as a proven button fix.
 
 Phone review: open an oral lesson and preview/print its student page, including an
 Increase check-in. Check that all student directions can be said, pointed to or

@@ -10,6 +10,7 @@ import { chromium } from "playwright";
 import { runLessonXrayPrintChecks } from "./lesson-xray-print-checks.mjs";
 import { createFakeShareApi } from "./fake-share-api.mjs";
 import { checkStudentChecklists } from "./student-checklist-checks.mjs";
+import { runPhonePrintChecks } from "./phone-print-checks.mjs";
 
 const shareApi = createFakeShareApi();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -289,6 +290,7 @@ const legacy = {
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({
   viewport: { width: 1280, height: 900 },
+  hasTouch: true,
 });
 await context.addInitScript(() => {
   localStorage.setItem("scaffold-onboarding-seen-v1", "true");
@@ -442,6 +444,7 @@ async function reset() {
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
 }
 try {
+  await runPhonePrintChecks({ browser, origin, fixtures: checklistFixtures, output });
   await verifyDelayedResultFocus();
   await page.setContent(
     await readFile(path.join(root, "docs/mockups/print-view.html"), "utf8"),
@@ -781,10 +784,9 @@ try {
   for (const { id, gradeLevel, lesson, oral } of checklistFixtures) {
     await page.setViewportSize({ width: 390, height: 844 });
     await openFixture(lesson, page, gradeLevel);
-    // Set the phone layout before loading, then use the same keyboard print
-    // action as the other fixtures. Resizing immediately before a pointer click
-    // can race the result's scheduled reveal/docked-toolbar measurement in CI.
-    await page.getByRole("button", { name: "Print student page", exact: true }).press("Enter");
+    // Exercise the touch action teachers use on phones, without a keyboard
+    // fallback. The separate pointer checks retain the original CI sequence.
+    await page.getByRole("button", { name: "Print student page", exact: true }).tap();
     await page.waitForFunction(() => window.__prints.at(-1) === "student");
     await page.emulateMedia({ media: "print" });
     const student = page.locator(".planner-page > .student-print");
