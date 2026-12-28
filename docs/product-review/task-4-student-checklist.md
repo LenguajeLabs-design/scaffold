@@ -27,21 +27,37 @@ PostgreSQL usage/settings/pathways/shares/weekly checks; every browser package
 suite, flagged pathways, practical print and Chromium/WebKit lesson-result checks.
 No live model calls or production writes.
 
-Follow-up: GitHub CI timed out waiting for the new mobile fixture's print action
-after a viewport resize and pointer click. An initial keyboard-only follow-up
-passed CI, but did not establish touch behavior. The PDF fixtures now use actual
-touch taps. Additional tests cover phone entry, resize after load, 24 repetitions
-of the original resize/mouse-click sequence, and a held interaction spanning the
-100 ms result reveal. Chromium uses trusted touch input for the held interaction;
-WebKit uses a held pointer because CDP touch start/end is Chromium-specific.
-Normal entry/resize cases use actual touch taps in both engines. Each requires
-exactly one student print call, without a keyboard fallback or added settling
-sleep. Pointer targets, focus and scroll positions are retained in local test
-results and printed on failure. Product behavior and PDF assertions are unchanged.
+Phone print follow-up: this exposed a real interaction race. The shared-plan
+loader schedules a result reveal after 100 ms. Its focus guard does not protect a
+finger held on a button: touch focus comes at release. The reveal's smooth scroll
+can move the button away before release, leaving the click on the surrounding
+page. A scroll already started before pointer-down can cause the same problem.
+The keyboard-only workaround did not exercise this behavior.
 
-The original timeout has not been reproduced locally; the old CI log has no event
-trace. It is therefore not established whether that failure was only test timing
-or a product race. Do not describe the keyboard change as a proven button fix.
+A local Chromium reproduction held a trusted touch through the timer and let the
+native scroll animation run for 350 ms. Before the fix, the button moved from
+about y=378 to y=935, the click targeted a DIV, and no print call occurred. The
+same reproduction passes after the fix. The original CI log proves that click()
+returned and the subsequent print-call wait timed out; it has no event trace, so
+it cannot establish the exact event sequence of that historical failure.
+
+The result section now records pointer-down and keyboard interaction, stops any
+reveal scroll already moving the page, and suppresses later automatic reveals
+for the open results. Normal button handlers remain unchanged. A new result after
+clearing the old plan starts with the usual automatic reveal again.
+
+The full print suite retains the original load/resize/click/PDF sequence with
+pointer, focus, scroll, geometry and print-call evidence. Separate tests use
+trusted touch taps at 390×844 on entry and after resize, and hold input across
+a pending reveal. Chromium additionally tests a trusted touch during an already-
+started scroll. WebKit uses a held pointer for the pending-reveal case because
+separate CDP touch-start/end is specific to Chromium. Normal WebKit entry/resize
+cases use trusted touch taps. The deterministic suite contains 12 Chromium and
+9 WebKit phone cases, plus the three original full-sequence PDF fixtures. Every case
+requires exactly one student window.print() invocation; there is no keyboard
+fallback. Headless checks intercept window.print(), so native OS print dialogs
+remain a manual device check. Both engines run in CI, with JSON event evidence
+and failure screenshots uploaded even if the job fails.
 
 Phone review: open an oral lesson and preview/print its student page, including an
 Increase check-in. Check that all student directions can be said, pointed to or

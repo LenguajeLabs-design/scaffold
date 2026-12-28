@@ -6,11 +6,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { gzipSync } from "node:zlib";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { runLessonXrayPrintChecks } from "./lesson-xray-print-checks.mjs";
 import { createFakeShareApi } from "./fake-share-api.mjs";
 import { checkStudentChecklists } from "./student-checklist-checks.mjs";
-import { runPhonePrintChecks } from "./phone-print-checks.mjs";
+import { installPrintEventProbe, runPhonePrintChecks } from "./phone-print-checks.mjs";
 
 const shareApi = createFakeShareApi();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -290,8 +290,8 @@ const legacy = {
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({
   viewport: { width: 1280, height: 900 },
-  hasTouch: true,
 });
+await installPrintEventProbe(context);
 await context.addInitScript(() => {
   localStorage.setItem("scaffold-onboarding-seen-v1", "true");
   window.__prints = [];
@@ -445,6 +445,12 @@ async function reset() {
 }
 try {
   await runPhonePrintChecks({ browser, origin, fixtures: checklistFixtures, output });
+  const safari = await webkit.launch({ headless: true });
+  try {
+    await runPhonePrintChecks({ browser: safari, origin, fixtures: checklistFixtures, output });
+  } finally {
+    await safari.close();
+  }
   await verifyDelayedResultFocus();
   await page.setContent(
     await readFile(path.join(root, "docs/mockups/print-view.html"), "utf8"),
@@ -781,13 +787,19 @@ try {
     );
     await reset();
   }
+  const originalSequence = [];
   for (const { id, gradeLevel, lesson, oral } of checklistFixtures) {
-    await page.setViewportSize({ width: 390, height: 844 });
     await openFixture(lesson, page, gradeLevel);
-    // Exercise the touch action teachers use on phones, without a keyboard
-    // fallback. The separate pointer checks retain the original CI sequence.
-    await page.getByRole("button", { name: "Print student page", exact: true }).tap();
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Preserve the exact original CI load/resize/click sequence in the full
+    // print suite. Separate fresh-context tests above exercise real touch taps.
+    await page.getByRole("button", { name: "Print student page", exact: true }).click();
     await page.waitForFunction(() => window.__prints.at(-1) === "student");
+    originalSequence.push({ fixture: id, ...await page.evaluate(() => ({
+      prints: window.__prints, events: window.__touchTrace,
+    })) });
+    await writeFile(path.join(output, "phone-print-original-sequence.json"),
+      JSON.stringify(originalSequence, null, 2));
     await page.emulateMedia({ media: "print" });
     const student = page.locator(".planner-page > .student-print");
     const checklist = await student.locator(".student-print-checklist").innerText();
@@ -918,6 +930,14 @@ try {
   });
 } catch (error) {
   console.error("Print failure at", new URL(page.url()).pathname);
+  const evidence = await page.evaluate(() => ({
+    prints: window.__prints, events: window.__touchTrace,
+    printTarget: document.querySelector(".planner-page")?.dataset.printTarget,
+    focused: document.activeElement?.outerHTML?.slice(0, 800),
+    viewport: { width: innerWidth, height: innerHeight }, scrollY,
+  }));
+  console.error("PRINT FAILURE EVIDENCE", JSON.stringify(evidence));
+  await writeFile(path.join(output, "phone-print-full-suite-failure.json"), JSON.stringify(evidence, null, 2));
   await page.screenshot({ path: path.join(output, "print-failure.png") });
   throw error;
 } finally {
