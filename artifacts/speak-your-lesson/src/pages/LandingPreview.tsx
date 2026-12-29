@@ -529,7 +529,16 @@ export default function LandingPreview({
             <ScaffoldMark className="w-5" />
             Scaffold
           </div>
-          <p>Created by Federico Orozco · EAL educator and multilingual learning designer</p>
+          <p>
+            Created by{" "}
+            <a
+              href="https://federicoorozco.co/"
+              className="underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Federico Orozco
+            </a>{" "}
+            · EAL educator and multilingual learning designer
+          </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:justify-end">
             <FeedbackSurveyLink
               surface="footer"
