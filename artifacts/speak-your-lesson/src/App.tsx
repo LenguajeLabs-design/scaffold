@@ -348,7 +348,6 @@ function Router() {
   const { accessCode, isAdmin, isDemo, isUnlocked, unlock, enterDemo, exitDemo, logout } =
     useAccessCode();
   const [, navigate] = useLocation();
-  const { open: onboardingOpen, setOnboardingOpen } = useFirstVisitOnboarding();
   const { account } = useAccountSession();
   const [rawLocation] = useLocation();
   const location = normalizePagePath(rawLocation);
@@ -357,6 +356,9 @@ function Router() {
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const adminOnly = location === "/admin" || location.endsWith("/admin");
   const isInformationalPage = location === "/about";
+  // Someone opening the terms or privacy policy gets to read them first.
+  const { open: onboardingOpen, setOnboardingOpen } =
+    useFirstVisitOnboarding(isInformationalPage);
   const isLanding =
     location === "/" ||
     location === "/landing-preview" ||

@@ -171,6 +171,15 @@ try {
   assert.equal(new URL(phone.page.url()).pathname, "/planner/");
   assert.ok(await phone.page.getByRole("heading", { name: plan.lesson.title, exact: true }).isVisible(), "the saved copy stays open");
 
+  // It doesn't cover the terms or privacy policy either, and isn't used up there.
+  await phone.page.goto(`${origin}/about/#privacy`);
+  await phone.page.getByRole("heading", { name: "Privacy policy", exact: true }).waitFor();
+  await phone.page.waitForTimeout(300);
+  assert.equal(await phone.page.getByRole("dialog").count(), 0, "no walkthrough covers the privacy policy");
+  await phone.page.getByRole("button", { name: /First time here/ }).click();
+  await phone.page.getByRole("dialog").getByText("Welcome to Scaffold").waitFor();
+  await phone.page.evaluate(() => localStorage.removeItem("scaffold-onboarding-seen-v1"));
+
   // The walkthrough still greets someone who later visits on their own.
   await phone.page.goto(`${origin}/planner/`);
   await phone.page.getByRole("dialog").getByText("Welcome to Scaffold").waitFor();
