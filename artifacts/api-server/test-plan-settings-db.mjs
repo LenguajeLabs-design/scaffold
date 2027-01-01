@@ -163,6 +163,7 @@ try {
       ...input.lesson,
       homeLanguageBridge: bridge,
       studentMaterialsLanguage: "es",
+      teachingMoveFrame: input.lesson.sentenceFrames[1],
     },
   });
   assert.deepEqual(
@@ -170,6 +171,7 @@ try {
     bridge,
     "bridge survives PostgreSQL save/reload without a new column",
   );
+  assert.equal((await api.listAccountLessons(actor))[0].lesson.teachingMoveFrame, input.lesson.sentenceFrames[1], "target frame survives account save/reload");
   assert.equal(
     (await api.listAccountLessons(actor))[0].lesson.studentMaterialsLanguage,
     "es",

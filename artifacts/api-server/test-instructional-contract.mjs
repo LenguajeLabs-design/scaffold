@@ -9,12 +9,12 @@ try {
   const outfile = path.join(temporary, "contract.mjs");
   await build({
     stdin: {
-      contents: 'export { buildLessonPlanPrompt, buildClassroomSupportPrompt } from "./src/services/prompts.ts"; export { GenerateLessonPlanResponse, GenerateLessonPlanBody, GenerateClassroomSupportBody, GenerateHomeLanguageBridgeBody } from "@workspace/api-zod";',
+      contents: 'export { buildLessonPlanPrompt, buildClassroomSupportPrompt } from "./src/services/prompts.ts"; export { GenerateLessonPlanResponse, GenerateLessonPlanBody, GenerateClassroomSupportBody, GenerateHomeLanguageBridgeBody } from "@workspace/api-zod"; export { validateLessonPlanOutput } from "./src/lib/lesson-xray.ts";',
       resolveDir: process.cwd(),
     },
     outfile, bundle: true, platform: "node", format: "esm",
   });
-  const { buildLessonPlanPrompt, buildClassroomSupportPrompt, GenerateLessonPlanResponse, GenerateLessonPlanBody, GenerateClassroomSupportBody, GenerateHomeLanguageBridgeBody } = await import(pathToFileURL(outfile));
+  const { buildLessonPlanPrompt, buildClassroomSupportPrompt, validateLessonPlanOutput, GenerateLessonPlanResponse, GenerateLessonPlanBody, GenerateClassroomSupportBody, GenerateHomeLanguageBridgeBody } = await import(pathToFileURL(outfile));
   const requests = [
     [GenerateLessonPlanBody, { notes: "Fictional planning request.", languageSupportLevel: "3", topic: "Science" }],
     [GenerateClassroomSupportBody, { need: "Explain a scientific claim.", languageSupportLevel: "3" }],
@@ -70,7 +70,12 @@ try {
       instructionalReasoning: { ...shape.instructionalReasoning, judgmentStatus: scenario.expectedJudgment },
     };
     assert.ok(GenerateLessonPlanResponse.safeParse({ ...complete, lessonXray: undefined }).success);
+    const target = complete.sentenceFrames[1];
+    assert.equal(validateLessonPlanOutput({ ...complete, teachingMoveFrame: target }).teachingMoveFrame, target, "exact target-frame link survives validation");
+    assert.equal(validateLessonPlanOutput({ ...complete, teachingMoveFrame: "An unlisted frame ____." }).teachingMoveFrame, undefined, "unlisted link is discarded so the teacher can choose");
+    assert.match(prompt.userPrompt, /never choose by list order or length/);
     const legacy = { ...complete };
+    delete legacy.teachingMoveFrame;
     delete legacy.instructionalReasoning;
     delete legacy.scaffoldSummary;
     delete legacy.lessonXray;

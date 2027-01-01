@@ -1007,6 +1007,9 @@ components:
           type: array
           items:
             type: string
+        teachingMoveFrame:
+          type: string
+          description: Optional exact sentenceFrames entry linked to the target teaching move. Older plans may omit it.
         warmUp:
           type: string
         mainActivity:

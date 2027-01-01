@@ -575,6 +575,12 @@ export async function runCheckInChecks(browser, { origin, sample }) {
               exact: true,
             })
             .check();
+          if (choice === "increase") {
+            const picker = panel.getByRole("group", { name: "Which frame supports this teaching move?", exact: true });
+            if (await picker.count() && !(await picker.getByRole("radio").evaluateAll(nodes => nodes.some(node => node.checked)))) {
+              await picker.getByRole("radio", { name: "My idea is ____ because ____.", exact: true }).check();
+            }
+          }
           await panel
             .getByRole("button", {
               name: "Save choice and preview student page",
@@ -613,14 +619,10 @@ export async function runCheckInChecks(browser, { origin, sample }) {
           );
           await longPage.emulateMedia({ media: "screen" });
         }
-        assert.deepEqual(
-          await longPage.evaluate(
-            () =>
-              JSON.parse(localStorage.getItem("scaffold-lesson-library"))[0]
-                .lesson,
-          ),
-          lesson,
-        );
+        const savedLesson = await longPage.evaluate(() => JSON.parse(localStorage.getItem("scaffold-lesson-library"))[0].lesson);
+        const { teachingMoveFrame: savedFrame, ...originalMaterials } = savedLesson;
+        assert.deepEqual(originalMaterials, lesson, "choosing a target frame preserves every original material");
+        if (savedFrame) assert.ok(lesson.sentenceFrames.includes(savedFrame), "the saved link names a complete original frame");
       } finally {
         await extra.close();
       }

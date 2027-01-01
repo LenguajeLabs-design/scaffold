@@ -10,6 +10,7 @@ import { runLessonXrayChecks } from "./lesson-xray-checks.mjs";
 import { runCheckInChecks } from "./check-in-checks.mjs";
 import { runPrivacyChecks } from "./privacy-checks.mjs";
 import { runGradeRangeChecks } from "./grade-range-checks.mjs";
+import { runTeachingFrameChecks } from "./teaching-frame-checks.mjs";
 
 const workspace = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(workspace, "artifacts/speak-your-lesson/dist/public");
@@ -131,6 +132,7 @@ try {
   assert.equal(social.readUInt32BE(20), 630);
 
   browser = await chromium.launch({ headless: true });
+  await runTeachingFrameChecks({ browser, origin, sample: DEMO_LESSON_PLAN });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
   await context.addInitScript((saved) => {
     if (!localStorage.getItem("scaffold-lesson-library")) localStorage.setItem("scaffold-lesson-library", JSON.stringify(saved));
