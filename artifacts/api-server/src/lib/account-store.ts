@@ -207,6 +207,27 @@ export async function deleteAccountLessons(actor: Actor, id?: string): Promise<v
   );
 }
 
+/**
+ * Removes the profile, saved plans, pathways and shared links together, or none
+ * of them. Hashed usage rows stay for their own seven-day retention.
+ */
+export async function deleteAccount(actor: Actor): Promise<void> {
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    await db.query("DELETE FROM scaffold_shared_plans WHERE owner = $1", [actor.id]);
+    await db.query("DELETE FROM scaffold_saved_lessons WHERE account_id = $1", [actor.id]);
+    await db.query("DELETE FROM scaffold_units WHERE account_id = $1", [actor.id]);
+    await db.query("DELETE FROM scaffold_accounts WHERE id = $1", [actor.id]);
+    await db.query("COMMIT");
+  } catch (error) {
+    await db.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    db.release();
+  }
+}
+
 export interface SavedAccountUnit {
   id: string;
   title: string;

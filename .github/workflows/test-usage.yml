@@ -39,6 +39,9 @@ jobs:
       - run: pnpm --filter @workspace/api-server run test:settings:db
         env:
           TEST_DATABASE_URL: postgresql://scaffold_test:test-only-password@127.0.0.1:5432/scaffold_usage_test
+      - run: pnpm --filter @workspace/api-server run test:shares:db
+        env:
+          TEST_DATABASE_URL: postgresql://scaffold_test:test-only-password@127.0.0.1:5432/scaffold_usage_test
       - run: pnpm --filter @workspace/api-server run test:pathways
       - run: pnpm --filter @workspace/api-server run test:pathways:db
         env:

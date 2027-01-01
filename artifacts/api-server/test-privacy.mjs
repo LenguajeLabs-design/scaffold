@@ -47,7 +47,7 @@ const { default: router } = await load("export {default} from './src/routes/acco
     b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: "export const Router=()=>({routes:[],get(){},post(){},delete(path,handler){this.routes.push({path,handler})}})" }));
     b.onLoad({ filter: /[/\\]lib[/\\]auth\.ts$/ }, () => ({ contents: `export class AccessError extends Error{}; export const authenticate=async(req,options)=>{if(!options.requireAccount)throw Error('account auth required'); if(globalThis.__privacyAuth===null)throw new AccessError('Sign in'); return {id:globalThis.__privacyAuth};}` }));
     b.onLoad({ filter: /[/\\]lib[/\\]usage-logger\.ts$/ }, () => ({ contents: "export const logUsage=()=>{}" }));
-    b.onLoad({ filter: /[/\\]lib[/\\]account-store\.ts$/ }, () => ({ contents: "export const upsertAccount=()=>{};export const listAccountLessons=()=>{};export const saveAccountLesson=()=>{};export const deleteAccountLessons=async(actor,id)=>{globalThis.__privacyDeletes.push({actor:actor.id,id});if(globalThis.__privacyFail)throw Error('offline')};" }));
+    b.onLoad({ filter: /[/\\]lib[/\\]account-store\.ts$/ }, () => ({ contents: "export const upsertAccount=()=>{};export const listAccountLessons=()=>{};export const saveAccountLesson=()=>{};export const deleteAccountLessons=async(actor,id)=>{globalThis.__privacyDeletes.push({actor:actor.id,id});if(globalThis.__privacyFail)throw Error('offline')};export const deleteAccount=async(actor)=>{if(globalThis.__privacyFail)throw Error('offline');globalThis.__privacyDeletes.push({actor:actor.id,account:true})};" }));
   },
 }]);
 async function send(path, id) {
@@ -60,9 +60,13 @@ assert.equal((await send("/account/lessons/:id", id)).code, 204);
 assert.deepEqual(globalThis.__privacyDeletes.at(-1), { actor: "teacher-a", id });
 assert.equal((await send("/account/lessons")).code, 204);
 assert.deepEqual(globalThis.__privacyDeletes.at(-1), { actor: "teacher-a", id: undefined });
+assert.equal((await send("/account")).code, 204);
+assert.deepEqual(globalThis.__privacyDeletes.at(-1), { actor: "teacher-a", account: true }, "whole-account deletion uses the verified session, never the request");
 for (const invalid of ["bad", [id], "' OR 1=1"]) assert.equal((await send("/account/lessons/:id", invalid)).code, 400);
 globalThis.__privacyAuth = null;
 assert.equal((await send("/account/lessons")).code, 401);
+assert.equal((await send("/account")).code, 401);
 globalThis.__privacyAuth = "teacher-a"; globalThis.__privacyFail = true;
 assert.equal((await send("/account/lessons/:id", id)).code, 503);
-console.log("PASS: local identifier suggestions, literary false-positive guards, exact removal; verified-account-only one/all deletion, validation and retryable failures.");
+assert.equal((await send("/account")).code, 503);
+console.log("PASS: local identifier suggestions, literary false-positive guards, exact removal; verified-account-only one/all/whole-account deletion, validation and retryable failures.");

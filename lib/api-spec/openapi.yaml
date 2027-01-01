@@ -122,6 +122,20 @@ paths:
           description: Sign-in required
         "503":
           description: Account unavailable
+  /account:
+    delete:
+      operationId: deleteAccount
+      tags: [account]
+      summary: Delete the verified account's profile, plans, pathways and shared links
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Account deleted, or already absent
+        "401":
+          description: Sign-in required
+        "503":
+          description: Nothing deleted; retry
   /account/lessons:
     get:
       operationId: listAccountLessons
