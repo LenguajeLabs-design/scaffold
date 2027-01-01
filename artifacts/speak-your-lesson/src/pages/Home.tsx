@@ -466,8 +466,10 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     setShowPrintOptions(false);
   }, [displayed?.lesson]);
   const hasDisplayedPlan = Boolean(displayed);
+  const resultsInteracted = useRef(false);
   useEffect(() => {
     if (hasDisplayedPlan) scrollToResults();
+    else resultsInteracted.current = false;
   }, [hasDisplayedPlan]);
   useEffect(() => {
     if (isEditingRequest) requestForm.current?.querySelector<HTMLInputElement>("input")?.focus();
@@ -648,11 +650,18 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     );
   }
 
+  function keepResultsStill() {
+    // Touch does not focus a button until release. Record the interaction at
+    // pointer-down and stop any reveal animation already moving the target.
+    resultsInteracted.current = true;
+    window.scrollTo({ top: window.scrollY, left: window.scrollX, behavior: "instant" });
+  }
+
   function scrollToResults() {
     const active = document.activeElement;
     // Result loading can schedule a later reveal. Respect a teacher who has
     // already focused an action or opened a dialog before that callback runs.
-    if (document.querySelector('[role="dialog"], [role="alertdialog"]') ||
+    if (resultsInteracted.current || document.querySelector('[role="dialog"], [role="alertdialog"]') ||
       (active instanceof HTMLElement && active.closest(".lesson-results") &&
         active.matches('button, input, textarea, select, summary, a[href], [role="button"]'))) return;
     const target = document.querySelector('[data-testid="request-summary"], [data-testid="shared-plan-intro"]') || document.querySelector('[data-testid="section-results"]');
@@ -1738,6 +1747,8 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
           <section
             data-testid="section-results"
             className="lesson-results"
+            onPointerDownCapture={keepResultsStill}
+            onKeyDownCapture={keepResultsStill}
           >
             <LessonPlanResults
               displayed={displayed}

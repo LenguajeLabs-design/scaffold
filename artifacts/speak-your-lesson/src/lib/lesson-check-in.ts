@@ -2,7 +2,7 @@ import { teachingMoveFrame } from "./lesson-presentation";
 export { teachingMoveFrame } from "./lesson-presentation";
 import type { LessonPlan } from "@workspace/api-client-react";
 import type { SupportChoice } from "./plan-settings";
-import { studentPrintPrompts } from "./lesson-print-presentation";
+import { isOralStudentTask, studentPrintPrompts } from "./lesson-print-presentation";
 
 export const observations = [
   {
@@ -93,6 +93,6 @@ export function nextStudentMaterials(
       : item,
   );
   if (choice === "increase")
-    checklist.unshift("Say my idea to a partner before writing.");
+    checklist.unshift(isOralStudentTask(lesson) ? "Say, point to or show my idea to a partner." : "Say my idea to a partner before writing.");
   return { frames, words, title: prompts.title, checklist, needsFrameChoice };
 }

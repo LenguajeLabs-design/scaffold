@@ -105,6 +105,24 @@ export function printMaterials(notes: string) {
     : { materials: "", notes };
 }
 
+/** Only explicit task wording chooses oral prompts; titles never set the mode. */
+export function isOralStudentTask(lesson: LessonPlan): boolean {
+  const oral = /\b(?:oral(?:ly)?|retell(?:ing)?|speak(?:ing)?|spoken|discuss(?:ion)?|talk(?:ing)?|tell|say)\b/i;
+  const written = /\b(?:write|writing|written|draft|drafting|compose)\b/i;
+  if (written.test(lesson.contentObjective)) return false;
+  if (oral.test(lesson.contentObjective)) return true;
+  const task = `${lesson.languageObjective} ${lesson.mainActivity} ${lesson.exitTicket}`;
+  return oral.test(task) && !written.test(task);
+}
+
+function hasSuppliedMeasurements(lesson: LessonPlan): boolean {
+  // A numeric quantity in the task can support this prompt. A keyword, task
+  // duration, materials list or a container's capacity cannot establish data.
+  const task = `${lesson.contentObjective}\n${lesson.mainActivity}\n${lesson.exitTicket}`;
+  const quantities = task.matchAll(/\b\d+(?:[.,]\d+)?\s*(?:ml|litres?|liters?|l|mm|cm|mg|kg|g|°\s*[cf])\b/gi);
+  return [...quantities].some(match => !/^[-\s]*(?:capacity[-\s]*)?(?:beakers?|bottles?|containers?|cylinders?|cups?)\b/i.test(task.slice(match.index! + match[0].length)));
+}
+
 export function studentPrintPrompts(lesson: LessonPlan) {
   const goal = lesson.contentObjective.trim();
   // Narrow, explicit matches to the goal; titles/book names never establish a task.
@@ -170,7 +188,7 @@ export function studentPrintPrompts(lesson: LessonPlan) {
       checklist: [
         "Describe what I observed.",
         "Explain where the water went.",
-        "Use a measurement as evidence.",
+        hasSuppliedMeasurements(lesson) ? "Use a measurement as evidence." : "Use a detail as evidence.",
       ],
     };
   }
@@ -183,7 +201,11 @@ export function studentPrintPrompts(lesson: LessonPlan) {
       task && task.length <= 90
         ? task.charAt(0).toLocaleUpperCase() + task.slice(1).replace(/\.$/, "")
         : "My ideas, in my own words",
-    checklist: [
+    checklist: isOralStudentTask(lesson) ? [
+      "Use a frame if it helps.",
+      "Say, point to or show my idea.",
+      "Check that my idea makes sense.",
+    ] : [
       "Use a frame if it helps.",
       "Choose words that express my idea.",
       "Read my sentence and check the meaning.",
