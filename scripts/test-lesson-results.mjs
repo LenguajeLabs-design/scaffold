@@ -419,11 +419,12 @@ try {
     .getByRole("heading", { name: updatedTitle, exact: true })
     .waitFor();
   await results.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm topic and create link", exact: true }).click();
   const shareDialog = page.getByRole("dialog");
   // The full print check below expects the teacher's notes to travel too.
   await shareDialog.getByRole("checkbox", { name: "Include my class notes" }).click();
   await shareDialog.getByText(/This link shows your classroom observations/).waitFor();
-  const shareUrl = await shareDialog.getByRole("textbox").inputValue();
+  const shareUrl = await shareDialog.getByRole("textbox", { name: "Share link", exact: true }).inputValue();
   assert.ok(shareUrl.includes("?s="));
   assert.ok(!shareUrl.includes(encodeURIComponent(updatedTitle)) && !shareUrl.includes("share="), "new links carry only a code, not the plan");
   await shareDialog

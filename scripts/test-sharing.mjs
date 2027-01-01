@@ -100,6 +100,7 @@ try {
   await page.getByRole("heading", { name: plan.lesson.title, exact: true }).waitFor();
   assert.equal(await page.getByRole("dialog").count(), 0, "no walkthrough covers a shared plan");
   await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm topic and create link", exact: true }).click();
   const box = page.getByRole("textbox", { name: "Share link", exact: true });
   const privateUrl = await box.inputValue();
   assert.equal(new URL(privateUrl).pathname, "/shared/");
@@ -146,6 +147,7 @@ try {
   // A plan that still holds class notes shows the private-by-default choice.
   await phone.page.goto(`${origin}/planner/?share=${old}`);
   await phone.page.getByRole("button", { name: "Share", exact: true }).click();
+  await phone.page.getByRole("button", { name: "Confirm topic and create link", exact: true }).click();
   await phone.page.getByRole("checkbox", { name: "Include my class notes" }).waitFor();
   await phone.page.getByRole("button", { name: "Send or post" }).waitFor();
   await audit(phone.page, "phone share window");
