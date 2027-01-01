@@ -94,7 +94,7 @@ const router = await load(
         }));
         b.onLoad({ filter: /[/\\]lib[/\\]account-store\.ts$/ }, () => ({
           contents:
-            'export const deleteAccountLessons=async()=>{};export const upsertAccount=async()=>({email:"teacher@example.com"});export const listAccountLessons=async()=>[];export const saveAccountLesson=async(_actor,input)=>{globalThis.__settingsSaved=input;return input;};',
+            'export const deleteAccount=()=>{}; export const deleteAccountLessons=async()=>{};export const upsertAccount=async()=>({email:"teacher@example.com"});export const listAccountLessons=async()=>[];export const saveAccountLesson=async(_actor,input)=>{globalThis.__settingsSaved=input;return input;};',
         }));
       },
     },

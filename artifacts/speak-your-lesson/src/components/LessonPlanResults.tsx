@@ -164,13 +164,18 @@ export function LessonPlanResults({
         focusedResult.top < window.innerHeight;
       const fitsDockedActions = window.innerWidth - 24 >=
         16 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-      setActionsDocked(
+      const dock =
         fitsDockedActions &&
-          slot.getBoundingClientRect().bottom < 0 &&
-          results.getBoundingClientRect().bottom > 160 &&
-          !wouldCoverFocus &&
-          (!footer || footer.getBoundingClientRect().top >= window.innerHeight),
-      );
+        slot.getBoundingClientRect().bottom < 0 &&
+        results.getBoundingClientRect().bottom > 160 &&
+        !wouldCoverFocus &&
+        (!footer || footer.getBoundingClientRect().top >= window.innerHeight);
+      // Hold the toolbar's full height while it is docked, so the page doesn't
+      // jump and move a button between press and release.
+      const isDocked = slot.firstElementChild?.getAttribute("data-docked") === "true";
+      if (!dock) slot.style.minHeight = "";
+      else if (!isDocked) slot.style.minHeight = `${slot.getBoundingClientRect().height}px`;
+      setActionsDocked(dock);
     };
     const schedule = () => {
       if (!scheduled) scheduled = window.requestAnimationFrame(measure);

@@ -1,0 +1,296 @@
+/* Hero: scaffolding that goes up, then comes down as the student needs less. */
+.support-fade {
+  --gutter: 3.25rem;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: 4.25rem var(--gutter) 2.75rem;
+  overflow-wrap: break-word;
+}
+.scaffolding,
+.scaffolding > span { position: absolute; }
+.scaffolding {
+  inset: 0;
+  z-index: -1;
+}
+.scaffolding > span {
+  border-radius: 99px;
+  transition:
+    transform 0.7s cubic-bezier(0.5, 0, 0.2, 1),
+    opacity 0.5s ease;
+  transition-delay: calc(var(--order, 0) * 60ms);
+}
+.scaffolding .pole {
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--brand-indigo);
+  transform-origin: bottom;
+  animation: support-fade-raise 0.8s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+.scaffolding .pole--start { left: calc(var(--gutter) / 2); }
+.scaffolding .pole--inner-start { left: calc(100% / 3 + var(--gutter) / 6); }
+.scaffolding .pole--inner-end { left: calc(200% / 3 - var(--gutter) / 6); }
+.scaffolding .pole--end { left: calc(100% - var(--gutter) / 2); }
+.scaffolding .plank {
+  inset-inline: 0;
+  height: 12px;
+  transform-origin: left;
+  animation: support-fade-lay 0.7s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+.scaffolding .plank--top { top: 1.75rem; background: var(--brand-blue); }
+.scaffolding .plank--middle { top: 40%; background: var(--brand-teal); }
+.scaffolding .plank--low { top: 72%; background: var(--brand-sun); }
+.scaffolding :is(.pole, .plank) {
+  animation-delay: calc(0.35s + var(--order) * 90ms - var(--page-elapsed, 0ms));
+}
+.scaffolding .ground {
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--brand-indigo);
+}
+.scaffolding [data-standing="false"] { opacity: 0; }
+.scaffolding .pole[data-standing="false"] { transform: scaleY(0); }
+.scaffolding .plank[data-standing="false"] { transform: scaleX(0); }
+
+.support-fade__card {
+  padding: 1.75rem;
+  border-radius: 1.25rem;
+  background: var(--scaffold-white);
+  box-shadow:
+    0 0 0 1px rgb(15 45 74 / 0.08),
+    0 30px 60px -18px rgb(15 45 74 / 0.28);
+}
+.support-fade__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.support-fade__sample {
+  color: var(--scaffold-muted);
+  font-size: 0.8125rem;
+}
+.support-fade h2 {
+  margin-top: 0.25rem;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.support-fade button {
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 0.7rem;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.support-fade button:focus-visible {
+  outline: 3px solid var(--scaffold-accent);
+  outline-offset: 3px;
+}
+.support-fade__play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  margin-right: -0.6rem;
+  padding-inline: 0.6rem;
+  color: var(--scaffold-muted);
+}
+.support-fade__play:hover { color: var(--scaffold-ink); }
+
+.support-fade__stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 1.1rem;
+  padding: 0.25rem;
+  border-radius: 0.95rem;
+  background: var(--scaffold-hover);
+}
+/* Labels stay whole at large text sizes; a button moves to its own row instead. */
+.support-fade .support-fade__stages button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  padding: 0.4rem;
+  color: var(--scaffold-muted);
+}
+.support-fade__stages button:hover { color: var(--scaffold-ink); }
+.support-fade__stages button[aria-pressed="true"] {
+  background: var(--scaffold-primary);
+  color: var(--scaffold-white);
+}
+
+.support-fade__examples {
+  display: grid;
+  margin-top: 1.4rem;
+}
+.support-fade__examples > div {
+  display: flex;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.support-fade__examples > [data-on="true"] { visibility: visible; }
+.support-fade__sentence {
+  font-size: 1.4rem;
+  font-weight: 550;
+  letter-spacing: -0.015em;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+.support-fade__examples > [data-on="true"] .word {
+  animation: support-fade-appear 0.35s ease backwards;
+  animation-delay: calc(0.15s + var(--word) * 55ms);
+}
+/* The scaffold's words sit on a plank; the student's are underlined. */
+.support-fade__sentence .by-scaffold,
+.support-fade__key .key-scaffold {
+  padding: 0.14em 0.4em 0.18em;
+  border-radius: 0.35em;
+  background: var(--scaffold-materials);
+  color: var(--scaffold-materials-ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.support-fade__sentence .by-student,
+.support-fade__key .key-student {
+  text-decoration: underline;
+  text-decoration-color: var(--scaffold-highlight);
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.24em;
+  text-decoration-skip-ink: none;
+}
+.support-fade__note {
+  margin-top: 0.8rem;
+  color: var(--scaffold-muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.support-fade__key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.1rem;
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.support-fade__plan {
+  margin-top: 1.4rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--scaffold-line);
+}
+.support-fade__plan h3 {
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+.support-fade__plan ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  gap: 0.7rem 1rem;
+  margin-top: 0.8rem;
+}
+.support-fade__plan li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+.support-fade__plan .icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+}
+.support-fade__plan .icon--goal { background: var(--scaffold-goal); color: var(--scaffold-goal-ink); }
+.support-fade__plan .icon--language { background: var(--scaffold-language); color: var(--scaffold-language-ink); }
+.support-fade__plan .icon--materials { background: var(--scaffold-materials); color: var(--scaffold-materials-ink); }
+.support-fade__plan .icon--flow { background: var(--scaffold-flow); color: var(--scaffold-flow-ink); }
+
+/* Tight display type needs its word gaps opened back up. */
+.landing-page :is(h1, h2) { word-spacing: 0.06em; }
+
+/* Headline: each line is set in place, then the highlight is drawn under the last. */
+.hero-line {
+  display: block;
+  animation: hero-line-set 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--line) * 160ms - var(--page-elapsed, 0ms));
+}
+.hero-line--key {
+  width: fit-content;
+  color: var(--brand-blue-strong);
+  background: linear-gradient(var(--brand-sun), var(--brand-sun)) 0 100% / 100% 0.09em no-repeat;
+  padding-bottom: 0.1em;
+  animation:
+    hero-line-set 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
+    hero-line-draw 0.7s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+  animation-delay:
+    calc(var(--line) * 160ms - var(--page-elapsed, 0ms)),
+    calc(0.85s - var(--page-elapsed, 0ms));
+}
+
+@keyframes hero-line-set {
+  from { opacity: 0; transform: translateY(0.35em); }
+}
+@keyframes hero-line-draw {
+  from { background-size: 0% 0.09em; }
+}
+@keyframes support-fade-raise {
+  from { transform: scaleY(0); }
+}
+@keyframes support-fade-lay {
+  from { transform: scaleX(0); opacity: 0; }
+}
+@keyframes support-fade-appear {
+  from { opacity: 0; }
+}
+
+/* Phones: two poles frame the card, and nothing shows between them. */
+@media (max-width: 639px) {
+  .support-fade {
+    --gutter: 1.1rem;
+    padding: 2.75rem var(--gutter) 1.5rem;
+  }
+  .scaffolding :is(.pole--inner-start, .pole--inner-end) { display: none; }
+  .scaffolding .plank { height: 9px; }
+  .scaffolding .plank--top { top: 1rem; }
+  .support-fade__card { padding: 1.25rem; }
+  .support-fade h2 { font-size: 1.2rem; }
+  .support-fade__sentence { font-size: 1.15rem; }
+  .support-fade__play {
+    justify-content: center;
+    width: 2.75rem;
+    margin-right: 0;
+    padding: 0;
+    background: var(--scaffold-hover);
+  }
+  .support-fade__play-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .support-fade .support-fade__stages button { padding-inline: 0.2rem; font-size: 0.8125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-line,
+  .scaffolding > span,
+  .support-fade__examples > [data-on="true"] .word {
+    animation: none;
+    transition: none;
+  }
+}

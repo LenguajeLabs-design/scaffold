@@ -6,9 +6,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { gzipSync } from "node:zlib";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { runLessonXrayPrintChecks } from "./lesson-xray-print-checks.mjs";
 import { createFakeShareApi } from "./fake-share-api.mjs";
+import { checkStudentChecklists } from "./student-checklist-checks.mjs";
+import { installPrintEventProbe, runPhonePrintChecks } from "./phone-print-checks.mjs";
 
 const shareApi = createFakeShareApi();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -67,12 +69,7 @@ const { DEMO_LESSON_PLAN: sample } = await import(
   `data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`
 );
 const helperBundle = await build({
-  entryPoints: [
-    path.join(
-      root,
-      "artifacts/speak-your-lesson/src/lib/lesson-print-presentation.ts",
-    ),
-  ],
+  stdin: { contents: 'export * from "./artifacts/speak-your-lesson/src/lib/lesson-print-presentation.ts"; export { nextStudentMaterials } from "./artifacts/speak-your-lesson/src/lib/lesson-check-in.ts";', resolveDir: root },
   bundle: true,
   platform: "node",
   format: "esm",
@@ -81,6 +78,7 @@ const helperBundle = await build({
 const helpers = await import(
   `data:text/javascript;base64,${Buffer.from(helperBundle.outputFiles[0].text).toString("base64")}`
 );
+const checklistFixtures = checkStudentChecklists(helpers, sample);
 const separated = helpers.splitPrintReasoning(
   "Teacher move: Rehearse first.\n\nWhy: Keep the meaning with students.\nThis continues the supplied reason.",
 );
@@ -293,6 +291,7 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({
   viewport: { width: 1280, height: 900 },
 });
+await installPrintEventProbe(context);
 await context.addInitScript(() => {
   localStorage.setItem("scaffold-onboarding-seen-v1", "true");
   window.__prints = [];
@@ -327,12 +326,12 @@ async function pdf(name) {
   pages.push({ name, pages: count });
   return count;
 }
-async function openFixture(lesson, target = page) {
+async function openFixture(lesson, target = page, gradeLevel = lesson === writing ? "Grade 5" : "Grade 4") {
   const value = {
     version: 1,
     plan: {
       lesson,
-      gradeLevel: lesson === writing ? "Grade 5" : "Grade 4",
+      gradeLevel,
       languageSupportLevel: "4",
       topic: "Fictional print verification",
     },
@@ -445,6 +444,13 @@ async function reset() {
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
 }
 try {
+  await runPhonePrintChecks({ browser, origin, fixtures: checklistFixtures, output });
+  const safari = await webkit.launch({ headless: true });
+  try {
+    await runPhonePrintChecks({ browser: safari, origin, fixtures: checklistFixtures, output });
+  } finally {
+    await safari.close();
+  }
   await verifyDelayedResultFocus();
   await page.setContent(
     await readFile(path.join(root, "docs/mockups/print-view.html"), "utf8"),
@@ -781,6 +787,52 @@ try {
     );
     await reset();
   }
+  // Docking the phone toolbar must not move a button between press and release.
+  await openFixture(sample);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const moved = await page.evaluate(async () => {
+      const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const button = [...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "Print student page");
+      const bar = document.querySelector(".lesson-result-actions");
+      document.activeElement?.blur();
+      scrollTo({ top: 0, behavior: "instant" });
+      await frames();
+      const start = bar.dataset.docked;
+      scrollTo({ top: button.getBoundingClientRect().top + scrollY, behavior: "instant" });
+      const before = button.getBoundingClientRect().top;
+      button.focus({ preventScroll: true });
+      await frames();
+      return { start, end: bar.dataset.docked, pixels: Math.abs(button.getBoundingClientRect().top - before) };
+    });
+    assert.deepEqual([moved.start, moved.end], ["false", "true"], `${width}px: the toolbar docks`);
+    assert.ok(moved.pixels < 1, `${width}px: page jumped ${moved.pixels}px when the toolbar docked`);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const originalSequence = [];
+  for (const { id, gradeLevel, lesson, oral } of checklistFixtures) {
+    await openFixture(lesson, page, gradeLevel);
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Preserve the exact original CI load/resize/click sequence in the full
+    // print suite. Separate fresh-context tests above exercise real touch taps.
+    await page.getByRole("button", { name: "Print student page", exact: true }).click();
+    await page.waitForFunction(() => window.__prints.at(-1) === "student");
+    originalSequence.push({ fixture: id, ...await page.evaluate(() => ({
+      prints: window.__prints, events: window.__touchTrace,
+    })) });
+    await writeFile(path.join(output, "phone-print-original-sequence.json"),
+      JSON.stringify(originalSequence, null, 2));
+    await page.emulateMedia({ media: "print" });
+    const student = page.locator(".planner-page > .student-print");
+    const checklist = await student.locator(".student-print-checklist").innerText();
+    if (oral) {
+      assert.doesNotMatch(checklist, /read my sentence|\bwrit(?:e|ing|ten)\b/i);
+      assert.doesNotMatch(await student.locator(".student-print-hint").innerText(), /sentence on the line|write/i);
+    } else assert.doesNotMatch(checklist, /measurement/i);
+    assert.equal(await pdf(id + "-student"), 1, `${id}: one printed student page`);
+    await reset();
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
   await openFixture(sample);
   const mentorLink = page.getByTestId("mentor-text-link").getByRole("link", { name: /Write a model text in LinguaFlow/ });
   assert.ok(await mentorLink.isVisible(), "model text link shows on screen");
@@ -900,6 +952,14 @@ try {
   });
 } catch (error) {
   console.error("Print failure at", new URL(page.url()).pathname);
+  const evidence = await page.evaluate(() => ({
+    prints: window.__prints, events: window.__touchTrace,
+    printTarget: document.querySelector(".planner-page")?.dataset.printTarget,
+    focused: document.activeElement?.outerHTML?.slice(0, 800),
+    viewport: { width: innerWidth, height: innerHeight }, scrollY,
+  }));
+  console.error("PRINT FAILURE EVIDENCE", JSON.stringify(evidence));
+  await writeFile(path.join(output, "phone-print-full-suite-failure.json"), JSON.stringify(evidence, null, 2));
   await page.screenshot({ path: path.join(output, "print-failure.png") });
   throw error;
 } finally {

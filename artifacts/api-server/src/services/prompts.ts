@@ -88,6 +88,7 @@ const LESSON_PLAN_JSON_SCHEMA = String.raw`{
   "languageFeatureObjective": "students will use a specific language feature such as cause-and-effect connectors, expanded noun groups, or evidence phrases to...",
   "keyVocabulary": ["word1", "word2", "word3", "word4", "word5"],
   "sentenceFrames": ["frame1 ____.", "frame2 ____.", "frame3 ____."],
+  "teachingMoveFrame": "Copy exactly the one sentenceFrames entry that supports the target teaching move in scaffoldPlan; omit when there is no single confident match.",
   "warmUp": "A brief entry task tied to the learning goal. If observations are missing, collect a short original response before modeling an answer and state what evidence the teacher should notice.",
   "mainActivity": "Practical teacher and student actions. When readiness or the barrier is uncertain, begin with a diagnostic and give explicit if/then support paths. If no observations establish writing readiness, keep this lesson at diagnosis and supported practice; reserve independent drafting for a later teacher decision. When observations already support the move, give concise directions tied to them.",
   "speakingActivity": "Overview sentence.\n\nSetup:\n• What students do.\n• Partner structure.\n\nSample prompts:\n• Example one.\n• Example two.\n\nDebrief: Closing move.",
@@ -183,7 +184,7 @@ export function buildLessonPlanPrompt(args: LessonPlanPromptArgs): PromptPair {
     "- Do not lower the intellectual goal or restrict the curriculum content merely because intensive language support was selected.\n" +
     "- In teacherNotes, include actionable bullets that help the teacher differentiate and watch for likely student needs.\n" +
     "- Write teacher-facing explanations and directions in the selected teacher guidance language.\n" +
-    "- Write keyVocabulary and sentenceFrames in the selected student materials language. Keep vocabulary choices and sentence frames aligned to the lesson's actual content and language demand.\n" +
+    "- Write keyVocabulary and sentenceFrames in the selected student materials language. Keep vocabulary choices and sentence frames aligned to the lesson's actual content and language demand. Link scaffoldPlan to its target frame with teachingMoveFrame, copying that sentenceFrames entry exactly. For explaining evidence in an argument, link the evidence-to-claim frame rather than a claim-only frame. If no single frame fits confidently, omit teachingMoveFrame so the teacher can choose; never choose by list order or length.\n" +
     "- In teacher-facing fields, any quoted sample prompt intended for students should use the selected student materials language; keep the surrounding teacher explanation in the teacher guidance language.\n" +
     "- Preserve the meaning and rigor of the curriculum context. Do not translate, rename, or invent canonical source titles in sourcesUsed.\n" +
     "- Acknowledge missing evidence briefly. Give a practical evidence-gathering move and a conditional suggested next step within the plan, rather than inventing facts or requiring a chat reply.\n" +

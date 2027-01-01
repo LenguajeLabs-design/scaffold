@@ -1,3 +1,4 @@
+import { LegalNote } from "@/components/LegalNote";
 import { useSavedPathways, clearSavedPathways } from "@/hooks/use-saved-pathways";
 import { LessonCheckIn } from "@/components/LessonCheckIn";
 import { WelcomeBack, type CarriedLesson } from "@/components/WelcomeBack";
@@ -468,8 +469,10 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
     setShowPrintOptions(false);
   }, [displayed?.lesson]);
   const hasDisplayedPlan = Boolean(displayed);
+  const resultsInteracted = useRef(false);
   useEffect(() => {
     if (hasDisplayedPlan) scrollToResults();
+    else resultsInteracted.current = false;
   }, [hasDisplayedPlan]);
   useEffect(() => {
     if (isEditingRequest) requestForm.current?.querySelector<HTMLInputElement>("input")?.focus();
@@ -650,11 +653,18 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
     );
   }
 
+  function keepResultsStill() {
+    // Touch does not focus a button until release. Record the interaction at
+    // pointer-down and stop any reveal animation already moving the target.
+    resultsInteracted.current = true;
+    window.scrollTo({ top: window.scrollY, left: window.scrollX, behavior: "instant" });
+  }
+
   function scrollToResults() {
     const active = document.activeElement;
     // Result loading can schedule a later reveal. Respect a teacher who has
     // already focused an action or opened a dialog before that callback runs.
-    if (document.querySelector('[role="dialog"], [role="alertdialog"]') ||
+    if (resultsInteracted.current || document.querySelector('[role="dialog"], [role="alertdialog"]') ||
       (active instanceof HTMLElement && active.closest(".lesson-results") &&
         active.matches('button, input, textarea, select, summary, a[href], [role="button"]'))) return;
     const target = document.querySelector('[data-testid="request-summary"], [data-testid="shared-plan-intro"]') || document.querySelector('[data-testid="section-results"]');
@@ -888,16 +898,17 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
     settingsQueues.current.set(id, pending);
   }
 
-  function updatePlanSettings(patch: PlanSettings) {
+  function updatePlanSettings(patch: PlanSettings, lessonChanges?: Partial<LessonPlan>) {
     if (!displayed) return;
-    const planSettings = readPlanSettings({ ...settingsForPlan(displayed), ...patch }, displayed.lesson);
-    const next = { ...displayed, planSettings, lessonTiming: undefined };
+    const lesson = lessonChanges ? { ...displayed.lesson, ...lessonChanges } : displayed.lesson;
+    const planSettings = readPlanSettings({ ...settingsForPlan(displayed), ...patch }, lesson);
+    const next = { ...displayed, lesson, planSettings, lessonTiming: undefined };
     setDisplayed(next);
-    const id = savedId ?? save(displayed.lesson, {
+    const id = savedId ?? save(lesson, {
       gradeLevel: displayed.gradeLevel, languageSupportLevel: displayed.languageSupportLevel,
       topic: displayed.topic, unitProfile: displayed.unitProfile, planningDiagnosis: displayed.planningDiagnosis, planSettings,
     });
-    update(id, { planSettings, lessonTiming: undefined, settingsPending: true });
+    update(id, { lesson, planSettings, lessonTiming: undefined, settingsPending: true });
     if (!savedId) { setSavedId(id); displayedId.current = id; }
     if (isSharedPlan) { setIsSharedPlan(false); clearSharedPlanFromUrl(true); }
     const revision = (settingsRevisions.current.get(id) ?? 0) + 1;
@@ -989,6 +1000,7 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
     const lesson = { ...previous, ...changes };
     if (changes.scaffoldPlan !== undefined && changes.scaffoldPlan !== previous.scaffoldPlan && changes.scaffoldSummary === undefined) {
       lesson.scaffoldSummary = undefined;
+      lesson.teachingMoveFrame = undefined;
     }
     const oldDiagnosis = displayed.planningDiagnosis ?? createPlanningDiagnosis(previous);
     const planningDiagnosis = {
@@ -1545,6 +1557,7 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
                         {isGenerating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Building your plan...</> : cooldownSecs > 0 ? `Wait ${cooldownSecs}s` : "Create my support plan"}
                       </Button>
                     </div>
+                    {!isDemo && <LegalNote className="mt-3" />}
                   </div>
 
                   </fieldset>
@@ -1724,6 +1737,8 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
           <section
             data-testid="section-results"
             className="lesson-results"
+            onPointerDownCapture={keepResultsStill}
+            onKeyDownCapture={keepResultsStill}
           >
             <LessonPlanResults
               displayed={displayed}
@@ -1754,7 +1769,7 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
             {savedId && !isSharedPlan && !isDemo && <LessonCheckIn
               key={savedId} lesson={displayed.lesson}
               checkIn={settingsForPlan(displayed).checkIn ?? undefined}
-              onSave={(checkIn: PlanCheckIn) => updatePlanSettings({ checkIn })}
+              onSave={(checkIn: PlanCheckIn, frame?: string) => updatePlanSettings({ checkIn }, frame ? { teachingMoveFrame: frame } : undefined)}
               onPrint={(nextLessonChoice) => setPrintRequest({ target: "student", nextLessonChoice })}
             />}
 
@@ -1821,6 +1836,7 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
                     <>
                       <p className="text-sm leading-relaxed text-muted-foreground">Sign in only if you want to open this plan on another device.</p>
                       <GoogleSignInButton onCredential={handleAccountCredential} />
+                      <LegalNote />
                       <button type="button" onClick={continueWithoutSaving} className="min-h-10 text-left text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         Continue without syncing
                       </button>

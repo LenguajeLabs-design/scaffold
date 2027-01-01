@@ -12,6 +12,7 @@ export function logUsage(event: {
   edgeClientIpMatches?: boolean;
   requestId?: string;
   reason?: string;
+  detail?: string;
   model?: string;
   reservedTokens?: number;
   inputTokens?: number;
