@@ -364,7 +364,7 @@ function Router() {
     location === "/landing-preview" ||
     location.endsWith("/landing-preview");
   const [requireAccessCode, setRequireAccessCode] = useState(false);
-  const [planningAvailability, setPlanningAvailability] = useState<"checking" | "ready" | "unavailable">(ACCESS_GATE_ENABLED ? "checking" : "unavailable");
+  const [planningPaused, setPlanningPaused] = useState(!ACCESS_GATE_ENABLED);
 
   useEffect(() => {
     if (!ACCESS_GATE_ENABLED || adminOnly || isLanding || isInformationalPage)
@@ -374,14 +374,13 @@ function Router() {
       .then((config) => {
         if (!cancelled) {
           setRequireAccessCode(Boolean(config?.requireAccessCode));
-          setPlanningAvailability(config.generationEnabled === false ? "unavailable" : "ready");
+          setPlanningPaused(config.generationEnabled === false);
         }
       })
       .catch(() => {
-        if (!cancelled) {
-          setRequireAccessCode(false);
-          setPlanningAvailability("unavailable");
-        }
+        // If the config endpoint is slow or unavailable, keep planning open.
+        // The API still decides whether a request is allowed.
+        if (!cancelled) setRequireAccessCode(false);
       });
     return () => {
       cancelled = true;
@@ -469,7 +468,7 @@ function Router() {
       <div id="main-content" tabIndex={-1} className="relative z-10 flex-1">
         <Switch>
           <Route path={/^\/(?:planner|shared)\/?$/}>
-            <Home accessCode={activeAccessCode} isDemo={isSampleMode} onExitSample={exitDemo} planningAvailability={planningAvailability} />
+            <Home accessCode={activeAccessCode} isDemo={isSampleMode} onExitSample={exitDemo} planningPaused={planningPaused} />
           </Route>
           <Route path={/^\/classroom-copilot\/?$/}>
             <ClassroomCopilot

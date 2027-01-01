@@ -232,7 +232,8 @@ interface HomeProps {
   accessCode: string;
   isDemo: boolean;
   onExitSample: () => void;
-  planningAvailability: "checking" | "ready" | "unavailable";
+  /** True only when the API has said planning is paused. */
+  planningPaused: boolean;
 }
 
 // Shared plan actions and teacher-review controls.
@@ -294,7 +295,7 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
     .join("\n\n");
 }
 
-export default function Home({ accessCode, isDemo, onExitSample, planningAvailability }: HomeProps) {
+export default function Home({ accessCode, isDemo, onExitSample, planningPaused }: HomeProps) {
   const { pathways: savedPathways } = useSavedPathways();
   const firstPrint = useRef(createFirstPrintTimer());
   const { lessons, save, update, duplicate, remove, removeAll, mergeRemote } =
@@ -732,7 +733,7 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
   }
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    if (isDemo || planningAvailability !== "ready") return;
+    if (isDemo || planningPaused) return;
     const topic = values.topic.trim() || "Lesson support";
     const submittedValues = { ...values, topic, learnerContext: cleanLearnerContext(values.learnerContext) };
     if (topic !== values.topic) form.setValue("topic", topic);
@@ -1140,7 +1141,9 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
   }
 
   const isGenerating = isPending && !isDemo;
-  const canSubmit = !isDemo && planningAvailability === "ready" && !isGenerating && cooldownSecs === 0;
+  // Read on every render: the form only tracks changes once something reads this.
+  const { isDirty: hasDraft } = form.formState;
+  const canSubmit = !isDemo && !planningPaused && !isGenerating && cooldownSecs === 0;
 
   useEffect(() => {
     if (!isGenerating || displayed) return;
@@ -1300,10 +1303,10 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
                   onSubmit={form.handleSubmit(onSubmit)}
                   className="space-y-6"
                 >
-                  {!isDemo && planningAvailability !== "ready" && <p role="status" className="text-sm leading-relaxed">
-                    {planningAvailability === "checking" ? "Checking live planning…" : "Live planning is temporarily unavailable. You can still explore the sample."}
+                  {!isDemo && planningPaused && <p role="status" className="text-sm leading-relaxed">
+                    Live planning is temporarily unavailable. You can still explore the sample.
                   </p>}
-                  <fieldset disabled={isDemo || planningAvailability !== "ready"} className="min-w-0 space-y-6">
+                  <fieldset disabled={isDemo || (planningPaused && !hasDraft)} className="min-w-0 space-y-6">
                   {displayed && <p className="text-sm leading-relaxed text-muted-foreground">{isDemo
                     ? "Sample mode uses the prepared lesson. Use Edit plan to adapt its materials."
                     : "Edit this request, then choose Create support plan to make a new plan."}</p>}

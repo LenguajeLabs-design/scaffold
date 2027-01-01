@@ -4,12 +4,16 @@ import assert from "node:assert/strict";
 export async function runSampleExitChecks({ browser, origin, sample }) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   let available = true;
+  let configCheck = null;
   let fail = false;
   const requests = [];
   const science = { ...sample, title: "Cooling water: a science explanation", contentObjective: "Explain why warm water cools using the supplied temperature observations." };
   await context.addInitScript(() => localStorage.setItem("scaffold-onboarding-seen-v1", "true"));
   await context.route("**/*", async route => {
     const url = new URL(route.request().url());
+    if (url.pathname === "/api/access/config" && configCheck) {
+      if (await configCheck === "fail") return route.abort();
+    }
     if (url.pathname === "/api/access/config") return route.fulfill({ json: { requireAccessCode: false, generationEnabled: available } });
     if (url.pathname === "/api/lesson-plan/generate") {
       requests.push(route.request().postDataJSON());
@@ -62,6 +66,31 @@ export async function runSampleExitChecks({ browser, origin, sample }) {
     fail = true;
     await requestScience();
 
+    // A sleeping server can take most of a minute to answer. Teachers can
+    // type and submit meanwhile, and a failed check leaves the form open.
+    fail = false;
+    let answer;
+    for (const outcome of ["slow", "fail"]) {
+      configCheck = outcome === "fail" ? Promise.resolve("fail") : new Promise(resolve => { answer = resolve; });
+      await page.goto(`${origin}/planner/`);
+      await page.getByTestId("input-notes").waitFor();
+      assert.ok(await page.getByTestId("input-notes").isEnabled(), `form stays open when the server check is: ${outcome}`);
+      await requestScience();
+      answer("ok");
+    }
+
+    // A pause that arrives after typing starts stops submission, not editing.
+    available = false;
+    configCheck = new Promise(resolve => { answer = resolve; });
+    await page.goto(`${origin}/planner/`);
+    await page.getByTestId("input-notes").fill("A fictional draft already under way.");
+    answer("ok");
+    await page.getByText("Live planning is temporarily unavailable. You can still explore the sample.", { exact: true }).waitFor();
+    assert.ok(await page.getByTestId("input-notes").isEnabled(), "a draft already started stays editable");
+    assert.equal(await page.getByTestId("input-notes").inputValue(), "A fictional draft already under way.");
+    assert.ok(await page.getByTestId("button-generate").isDisabled());
+    configCheck = null;
+
     // A known pause is announced before the form can accept a draft.
     available = false;
     await page.reload();
@@ -73,6 +102,6 @@ export async function runSampleExitChecks({ browser, origin, sample }) {
     await page.getByRole("button", { name: "Plan my own lesson", exact: true }).first().click();
     await page.getByText("Live planning is temporarily unavailable. You can still explore the sample.", { exact: true }).waitFor();
     assert.ok(await page.getByTestId("input-notes").isDisabled());
-    console.log("PASS: sample exit, direct entry, refresh/back, own science request, failed-request draft retention and availability before typing");
+    console.log("PASS: sample exit, direct entry, refresh/back, own science request, failed-request draft retention, slow or failed server checks, and known pauses");
   } finally { await context.close(); }
 }

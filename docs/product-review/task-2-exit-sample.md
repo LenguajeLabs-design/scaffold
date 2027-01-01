@@ -11,8 +11,10 @@ cannot replay a sample. Landing-page planning actions also leave demo mode. The
 original sample materials remain editable, printable and shareable.
 
 The public access-config response now includes the existing generation pause
-status. While checking availability, after a failed check, or during a known
-pause, the form is disabled and explains its status before typing. The older
+status. During a known pause, the form is disabled and explains its status before
+typing; a draft already under way stays editable but cannot be submitted. The form
+stays open while the check is pending or if it fails, because the API can take most
+of a minute to wake. The older
 sample-only build configuration also announces unavailable live planning rather
 than silently handling a real request as a sample. The generation API remains
 authoritative if availability changes after the check; failed requests retain
