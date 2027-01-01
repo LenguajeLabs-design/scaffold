@@ -17,7 +17,10 @@ import {
   rememberLanguageChoices,
 } from "@/lib/home-language-bridge";
 import { getStoredAccessCode } from "@/hooks/use-access-code";
+import { generationErrorMessage } from "@/lib/generation-error";
 import "./home-language-bridge.css";
+
+class UncheckedTranslationError extends Error {}
 
 export function BridgeContent({ bridge }: { bridge: Bridge }) {
   return (
@@ -141,7 +144,7 @@ export function HomeLanguageBridge({
       );
       const checked = readHomeLanguageBridge(result);
       if (!checked)
-        throw new Error(
+        throw new UncheckedTranslationError(
           "The translation could not be checked. Please try again.",
         );
       await onAdd(checked);
@@ -152,9 +155,9 @@ export function HomeLanguageBridge({
     } catch (caught) {
       if (!request.signal.aborted)
         setError(
-          caught instanceof Error
+          caught instanceof UncheckedTranslationError
             ? caught.message
-            : "Home-language support could not be added. Please try again.",
+            : generationErrorMessage(caught),
         );
     } finally {
       if (!request.signal.aborted) setBusy(false);
