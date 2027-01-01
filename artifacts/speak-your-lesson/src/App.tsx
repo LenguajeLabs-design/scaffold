@@ -266,6 +266,11 @@ function Footer() {
       domain: "lenguajelabs-design.github.io",
       href: "https://lenguajelabs-design.github.io/Lingua-Strategies",
     },
+    {
+      name: "Language Support Toolkit",
+      domain: "languagesupporttoolkit.app",
+      href: "https://www.languagesupporttoolkit.app",
+    },
   ];
 
   return (
