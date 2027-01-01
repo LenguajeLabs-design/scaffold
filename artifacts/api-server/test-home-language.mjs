@@ -130,12 +130,36 @@ for (const modify of [
   (b) => b.languages[0].vocabulary.pop(),
   (b) => (b.languages[0].vocabulary[0].english = "answer"),
   (b) => b.languages[0].preview.push("Third sentence."),
-  (b) => delete b.languages[0].cognateWhy,
 ]) {
   const bad = structuredClone(bridge);
   modify(bad);
   assert.throws(() => api.validateHomeLanguageBridge(bad, input));
 }
+// Good translations must not be thrown away over ordinary wording or spacing.
+const reading = {
+  ...input,
+  lessonGoal:
+    "Students will explain what a character's actions reveal and support the explanation with evidence from the text.",
+};
+for (const [language, lessonGoal, preview] of [
+  ["Chinese (Simplified)", reading.lessonGoal, ["故事里的人物会做很多事。", "我们会从文章里找证据。"]],
+  ["Korean", reading.lessonGoal, ["이야기 속 인물은 여러 행동을 합니다.", "행동은 성격을 보여 줍니다."]],
+  ["Spanish", reading.lessonGoal, ["Un personaje de un cuento hace muchas cosas.", "Sus acciones muestran cómo es."]],
+  ["French", "Explain causes of a historical event.", ["L'histoire nous aide à comprendre le passé.", "Un événement a plusieurs causes."]],
+]) {
+  const ordinary = { ...bridge, languages: [{ ...bridge.languages[0], language, preview }] };
+  assert.doesNotThrow(
+    () => api.validateHomeLanguageBridge(ordinary, { ...input, lessonGoal, languages: [language] }),
+    `${language}: ordinary wording is kept`,
+  );
+}
+const untidy = structuredClone(bridge);
+untidy.languages[0].vocabulary[0].english = " Plant ";
+untidy.languages[0].uncertainty = null;
+delete untidy.languages[0].cognateWhy;
+const tidied = api.validateHomeLanguageBridge(untidy, input).languages[0];
+assert.equal(tidied.vocabulary[0].english, "plant", "the teacher's own spelling is used");
+assert.ok(!("uncertainty" in tidied) && !("cognateTip" in tidied), "empty or half-finished extras are left out");
 const uncertainInput = { ...input, languages: ["Uncertain language"] };
 const uncertain = {
   languages: [

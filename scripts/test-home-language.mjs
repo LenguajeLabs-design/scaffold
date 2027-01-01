@@ -309,6 +309,11 @@ try {
       .getByRole("button", { name: "Add to this plan", exact: true })
       .click();
     await page.getByRole("alert").waitFor();
+    assert.doesNotMatch(
+      await page.getByRole("alert").innerText(),
+      /HTTP|503/,
+      "teachers see a plain message, not a system code",
+    );
     assert.equal(
       await page
         .getByRole("button", { name: "Spanish", exact: true })

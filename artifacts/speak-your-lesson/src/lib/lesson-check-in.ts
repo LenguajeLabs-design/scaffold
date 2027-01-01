@@ -1,7 +1,8 @@
-import { matchingSentenceFrame } from "./lesson-presentation";
+import { teachingMoveFrame } from "./lesson-presentation";
+export { teachingMoveFrame } from "./lesson-presentation";
 import type { LessonPlan } from "@workspace/api-client-react";
 import type { SupportChoice } from "./plan-settings";
-import { studentPrintPrompts } from "./lesson-print-presentation";
+import { isOralStudentTask, studentPrintPrompts } from "./lesson-print-presentation";
 
 export const observations = [
   {
@@ -66,28 +67,17 @@ export function nextStudentMaterials(
   lesson: LessonPlan,
   choice: SupportChoice,
 ) {
+  const preferred = teachingMoveFrame(lesson);
+  const needsFrameChoice = choice === "increase" && !preferred && lesson.sentenceFrames.some(frame => frame.trim());
   let remaining = 180;
-  const preferred =
-    choice === "increase" &&
-    matchingSentenceFrame(lesson.scaffoldPlan, lesson.sentenceFrames);
-  const candidates = preferred
-    ? [
-        preferred,
-        ...lesson.sentenceFrames.filter((frame) => frame !== preferred),
-      ]
-    : lesson.sentenceFrames;
-  const frames =
-    choice === "fade"
-      ? []
-      : candidates
-          .filter((frame) => {
-            const text = frame.trim();
-            if (!text || text.length > 140 || text.length > remaining)
-              return false;
-            remaining -= text.length;
-            return true;
-          })
-          .slice(0, choice === "increase" ? 1 : 3);
+  const frames = choice === "increase"
+    ? preferred ? [preferred] : []
+    : choice === "fade" ? [] : lesson.sentenceFrames.filter(frame => {
+      const text = frame.trim();
+      if (!text || text.length > 140 || text.length > remaining) return false;
+      remaining -= text.length;
+      return true;
+    }).slice(0, 3);
   let wordBudget = 84;
   const words = lesson.keyVocabulary
     .filter((word) => {
@@ -103,6 +93,6 @@ export function nextStudentMaterials(
       : item,
   );
   if (choice === "increase")
-    checklist.unshift("Say my idea to a partner before writing.");
-  return { frames, words, title: prompts.title, checklist };
+    checklist.unshift(isOralStudentTask(lesson) ? "Say, point to or show my idea to a partner." : "Say my idea to a partner before writing.");
+  return { frames, words, title: prompts.title, checklist, needsFrameChoice };
 }

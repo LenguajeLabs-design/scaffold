@@ -8,6 +8,8 @@ export class GenerationServiceError extends Error {
   constructor(
     public readonly reason: "provider_unavailable" | "invalid_output",
     public readonly providerStatus?: number,
+    /** A fixed code for the logs. Never lesson text or model output. */
+    public readonly detail?: string,
   ) {
     super(reason);
   }
@@ -59,12 +61,20 @@ export async function callOpenAIForJSON<T>(options: OpenAICallOptions<T>): Promi
     }
     usage = completion.usage ?? undefined;
     const raw = completion.choices[0]?.message?.content;
-    if (!raw) throw new GenerationServiceError("invalid_output");
+    const cutOff = completion.choices[0]?.finish_reason === "length";
+    if (!raw)
+      throw new GenerationServiceError("invalid_output", undefined, cutOff ? "cut_off" : "empty");
     let result: T;
     try {
       result = options.validate(JSON.parse(raw));
-    } catch {
-      throw new GenerationServiceError("invalid_output");
+    } catch (error) {
+      throw new GenerationServiceError(
+        "invalid_output",
+        undefined,
+        error instanceof GenerationServiceError && error.detail
+          ? error.detail
+          : cutOff ? "cut_off" : error instanceof SyntaxError ? "not_json" : "rejected",
+      );
     }
     // Finalization is part of success. A DB outage must not turn a later failure
     // into a charge against the teacher; the durable spend reservation stays.
@@ -80,6 +90,7 @@ export async function callOpenAIForJSON<T>(options: OpenAICallOptions<T>): Promi
     logUsage({ ...event, event: outcome,
       reason: outcome === "failed" ? failure instanceof GenerationServiceError ? failure.reason : "generation_unavailable" : undefined,
       providerStatus: failure instanceof GenerationServiceError ? failure.providerStatus : undefined,
+      detail: failure instanceof GenerationServiceError ? failure.detail : undefined,
       inputTokens: usage?.prompt_tokens, outputTokens: usage?.completion_tokens, totalTokens: usage?.total_tokens });
     try { if (outcome === "failed") await finish(requestId, "failed", usage); }
     catch { logUsage({ ...event, event: "failed", reason: "usage_finalize_unavailable" }); }

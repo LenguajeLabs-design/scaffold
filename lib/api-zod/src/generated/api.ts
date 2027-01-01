@@ -816,6 +816,12 @@ export const ListAccountLessonsResponse = zod.object({
         languageFeatureObjective: zod.string(),
         keyVocabulary: zod.array(zod.string()),
         sentenceFrames: zod.array(zod.string()),
+        teachingMoveFrame: zod
+          .string()
+          .optional()
+          .describe(
+            "Optional exact sentenceFrames entry linked to the target teaching move. Older plans may omit it.",
+          ),
         warmUp: zod.string(),
         mainActivity: zod.string(),
         speakingActivity: zod.string(),
@@ -1233,6 +1239,12 @@ export const SaveAccountLessonBody = zod.object({
     languageFeatureObjective: zod.string(),
     keyVocabulary: zod.array(zod.string()),
     sentenceFrames: zod.array(zod.string()),
+    teachingMoveFrame: zod
+      .string()
+      .optional()
+      .describe(
+        "Optional exact sentenceFrames entry linked to the target teaching move. Older plans may omit it.",
+      ),
     warmUp: zod.string(),
     mainActivity: zod.string(),
     speakingActivity: zod.string(),
@@ -1631,6 +1643,12 @@ export const SaveAccountLessonResponse = zod.object({
       languageFeatureObjective: zod.string(),
       keyVocabulary: zod.array(zod.string()),
       sentenceFrames: zod.array(zod.string()),
+      teachingMoveFrame: zod
+        .string()
+        .optional()
+        .describe(
+          "Optional exact sentenceFrames entry linked to the target teaching move. Older plans may omit it.",
+        ),
       warmUp: zod.string(),
       mainActivity: zod.string(),
       speakingActivity: zod.string(),
@@ -2263,6 +2281,12 @@ export const GenerateLessonPlanResponse = zod.object({
   languageFeatureObjective: zod.string(),
   keyVocabulary: zod.array(zod.string()),
   sentenceFrames: zod.array(zod.string()),
+  teachingMoveFrame: zod
+    .string()
+    .optional()
+    .describe(
+      "Optional exact sentenceFrames entry linked to the target teaching move. Older plans may omit it.",
+    ),
   warmUp: zod.string(),
   mainActivity: zod.string(),
   speakingActivity: zod.string(),

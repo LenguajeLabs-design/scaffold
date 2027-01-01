@@ -394,6 +394,8 @@ export interface LessonPlan {
   languageFeatureObjective: string;
   keyVocabulary: string[];
   sentenceFrames: string[];
+  /** Optional exact sentenceFrames entry linked to the target teaching move. Older plans may omit it. */
+  teachingMoveFrame?: string;
   warmUp: string;
   mainActivity: string;
   speakingActivity: string;

@@ -6,6 +6,7 @@
  * "Explore a sample plan" skips to local sample data without hitting the API.
  */
 
+import { LegalNote } from "@/components/LegalNote";
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowRight,
@@ -395,6 +396,7 @@ export function AccessGate({
                     onCredential={handleGoogleCredential}
                     label="Sign in with Google to start planning"
                   />
+                  <LegalNote />
                   {credential && (
                     <p className="text-xs text-[var(--brand-teal-strong)]">
                       Verified account connected.

@@ -152,6 +152,10 @@ export function validateLessonPlanOutput(
   const { lessonXray, homeLanguageBridge: _unrequestedBridge, ...base } = raw;
   const parsed = GenerateLessonPlanResponse.safeParse(base);
   if (!parsed.success) throw new Error("Invalid lesson output");
+  if (parsed.data.teachingMoveFrame !== undefined &&
+      !parsed.data.sentenceFrames.includes(parsed.data.teachingMoveFrame)) {
+    delete parsed.data.teachingMoveFrame;
+  }
   const verified = sanitizeLessonXray(lessonXray, source);
   if (verified) {
     verified.moves = verified.moves.map((move) => ({

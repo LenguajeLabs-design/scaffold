@@ -1,5 +1,5 @@
 import type { LessonPlan } from "@workspace/api-client-react";
-import { studentPrintPrompts } from "@/lib/lesson-print-presentation";
+import { isOralStudentTask, studentPrintPrompts } from "@/lib/lesson-print-presentation";
 import "./student-page.css";
 import { nextStudentMaterials } from "@/lib/lesson-check-in";
 import type { SupportChoice } from "@/lib/plan-settings";
@@ -67,7 +67,7 @@ export function StudentPage({
         <section className="student-print-frames">
           <Heading>Try a sentence frame</Heading>
           <p className="student-print-hint">
-            Write your whole sentence on the line.
+            {isOralStudentTask(lesson) ? "Say your idea, point to a detail, or show it." : "Write your whole sentence on the line."}
           </p>
           <ol>
             {frames.map((frame, index) => (
