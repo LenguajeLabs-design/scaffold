@@ -787,6 +787,28 @@ try {
     );
     await reset();
   }
+  // Docking the phone toolbar must not move a button between press and release.
+  await openFixture(sample);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const moved = await page.evaluate(async () => {
+      const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const button = [...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "Print student page");
+      const bar = document.querySelector(".lesson-result-actions");
+      document.activeElement?.blur();
+      scrollTo({ top: 0, behavior: "instant" });
+      await frames();
+      const start = bar.dataset.docked;
+      scrollTo({ top: button.getBoundingClientRect().top + scrollY, behavior: "instant" });
+      const before = button.getBoundingClientRect().top;
+      button.focus({ preventScroll: true });
+      await frames();
+      return { start, end: bar.dataset.docked, pixels: Math.abs(button.getBoundingClientRect().top - before) };
+    });
+    assert.deepEqual([moved.start, moved.end], ["false", "true"], `${width}px: the toolbar docks`);
+    assert.ok(moved.pixels < 1, `${width}px: page jumped ${moved.pixels}px when the toolbar docked`);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
   const originalSequence = [];
   for (const { id, gradeLevel, lesson, oral } of checklistFixtures) {
     await openFixture(lesson, page, gradeLevel);

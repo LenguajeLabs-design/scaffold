@@ -31,7 +31,13 @@ const TEXT_TYPES = [
   /\b(novel|novels|novela|novelas|roman|romans|romance|romances)\b|小说|소설|رواية/iu,
 ] as const;
 
+// These goals already involve a text or the past, where words such as 故事, 文章
+// or histoire are ordinary wording, not an invented reading.
+const TEXT_OR_HISTORY_GOAL =
+  /\b(texts?|passages?|read(?:s|ing|ers?)?|books?|chapters?|paragraphs?|essays?|writ(?:e|es|ing|ten)|drafts?|sources?|characters?|plots?|themes?|authors?|narrators?|biograph(?:y|ies)|histor(?:y|ies|ical|ic)|past)\b/i;
+
 export function previewAddsTextType(preview: string[], lessonGoal: string) {
+  if (TEXT_OR_HISTORY_GOAL.test(lessonGoal)) return false;
   return TEXT_TYPES.some(
     (pattern) => pattern.test(preview.join(" ")) && !pattern.test(lessonGoal),
   );
@@ -49,27 +55,62 @@ export function buildHomeLanguagePrompt(input: BridgeInput) {
   };
 }
 
+const sameWord = (a: unknown, b: string) => {
+  const key = (word: string) =>
+    word.normalize("NFKC").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+  return typeof a === "string" && key(a) === key(b);
+};
+
+/** Fix harmless differences only: spacing, capitals and empty optional fields. */
+function tidyLanguage(item: unknown, keyVocabulary: string[]) {
+  if (!item || typeof item !== "object") return item;
+  const tidy = { ...(item as Record<string, unknown>) };
+  for (const field of ["cognateTip", "cognateWhy", "uncertainty"])
+    if (tidy[field] == null || !String(tidy[field]).trim()) delete tidy[field];
+  // A word connection without its reason is optional content, so leave it out.
+  if (!tidy.cognateTip || !tidy.cognateWhy) {
+    delete tidy.cognateTip;
+    delete tidy.cognateWhy;
+  }
+  if (Array.isArray(tidy.vocabulary))
+    tidy.vocabulary = tidy.vocabulary.map((word, i) =>
+      word && typeof word === "object" && keyVocabulary[i] !== undefined &&
+      sameWord((word as { english?: unknown }).english, keyVocabulary[i])
+        ? { ...word, english: keyVocabulary[i] }
+        : word,
+    );
+  return tidy;
+}
+
 export function validateHomeLanguageBridge(value: unknown, input: BridgeInput) {
   const record =
     value && typeof value === "object"
       ? (value as Record<string, unknown>)
       : {};
   const parsed = GenerateHomeLanguageBridgeResponse.safeParse({
-    languages: record.languages,
+    languages: Array.isArray(record.languages)
+      ? record.languages.map((item) => tidyLanguage(item, input.keyVocabulary))
+      : record.languages,
     teacherMove: BRIDGE_TEACHER_MOVE,
     teacherMoveWhy:
       "Talking through an idea first helps students explain their own thinking in English.",
     reduceWhen:
       "Once students use the English key words without checking the list, move the list to a reference card.",
   });
-  if (!parsed.success) throw new GenerationServiceError("invalid_output");
+  if (!parsed.success)
+    throw new GenerationServiceError("invalid_output", undefined, "bridge_shape");
   const bridge = parsed.data;
+  if (
+    bridge.languages.some((item) =>
+      previewAddsTextType(item.preview, input.lessonGoal),
+    )
+  )
+    throw new GenerationServiceError("invalid_output", undefined, "bridge_text_type");
   if (
     bridge.languages.length !== input.languages.length ||
     bridge.languages.some(
       (item, i) =>
         item.language !== input.languages[i] ||
-        previewAddsTextType(item.preview, input.lessonGoal) ||
         (item.uncertainty?.trim()
           ? item.vocabulary.length !== 0 ||
             item.preview.length !== 0 ||
@@ -78,10 +119,9 @@ export function validateHomeLanguageBridge(value: unknown, input: BridgeInput) {
             item.vocabulary.length !== input.keyVocabulary.length ||
             item.vocabulary.some(
               (word, j) => word.english !== input.keyVocabulary[j],
-            )) ||
-        Boolean(item.cognateTip) !== Boolean(item.cognateWhy),
+            )),
     )
   )
-    throw new GenerationServiceError("invalid_output");
+    throw new GenerationServiceError("invalid_output", undefined, "bridge_mismatch");
   return bridge;
 }
