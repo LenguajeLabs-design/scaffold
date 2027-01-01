@@ -93,6 +93,7 @@ export async function runTeachingFrameChecks({ browser, origin, sample }) {
     await page.keyboard.press("Escape");
     await page.getByTestId("section-results").getByRole("heading", { name: legacy.title, exact: true }).focus();
     await page.getByRole("button", { name: "Share", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm topic and create link", exact: true }).click();
     const url = await page.getByRole("textbox", { name: "Share link", exact: true }).inputValue();
     await page.goto(url);
     await page.getByRole("button", { name: "Save my copy", exact: true }).click();
