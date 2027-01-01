@@ -392,6 +392,7 @@ export async function runLessonXrayChecks(browser, { origin, sample }) {
     await page
       .getByRole("button", { name: "Share", exact: true })
       .press("Enter");
+    await page.getByRole("button", { name: "Confirm topic and create link", exact: true }).press("Enter");
     const share = await page
       .getByRole("textbox", { name: "Share link", exact: true })
       .inputValue();

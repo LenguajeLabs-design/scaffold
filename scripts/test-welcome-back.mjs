@@ -119,13 +119,14 @@ async function returningTeacher() {
   await page.evaluate(() => (document.documentElement.style.fontSize = ""));
   await page.setViewportSize({ width: 390, height: 844 });
 
+  await page.getByTestId("input-topic").fill("My lesson focus");
   await page.getByTestId("input-notes").fill("My own notes.");
   await card.getByRole("button", { name: "Used the frame and added their own idea" }).press("Enter");
   const result = card.getByRole("heading", { name: "Your next lesson starts from here" });
   await result.waitFor();
   assert.ok(await result.evaluate((node) => node === document.activeElement), "focus follows the answer");
   assert.match(await card.innerText(), /Suggested: Hold support/);
-  assert.equal(await page.getByTestId("input-topic").inputValue(), "My own notes", "a focus the teacher already has is kept");
+  assert.equal(await page.getByTestId("input-topic").inputValue(), "My lesson focus", "a focus the teacher already has is kept");
   assert.match(await page.getByTestId("input-notes").inputValue(), /^In my last lesson, .*own idea\..*support available\.\nMy own notes\.$/);
   const saved = (await s.stored())[0];
   assert.deepEqual(Object.keys(saved.planSettings.checkIn).sort(), ["choice", "date"], "the observation itself isn't stored");

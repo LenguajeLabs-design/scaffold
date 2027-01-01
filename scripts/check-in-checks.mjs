@@ -339,8 +339,9 @@ export async function runCheckInChecks(browser, { origin, sample }) {
     await page
       .getByRole("button", { name: "Share", exact: true })
       .press("Enter");
+    await page.getByRole("button", { name: "Confirm topic and create link", exact: true }).press("Enter");
     const shareDialog = page.getByRole("dialog");
-    const privateUrl = await shareDialog.getByRole("textbox").inputValue();
+    const privateUrl = await shareDialog.getByRole("textbox", { name: "Share link", exact: true }).inputValue();
     assert.equal(
       shareApi.shares.get(new URL(privateUrl).searchParams.get("s")).plan.planSettings.checkIn,
       undefined,
@@ -348,7 +349,7 @@ export async function runCheckInChecks(browser, { origin, sample }) {
     );
     await shareDialog.getByRole("checkbox", { name: "Include my class notes" }).press("Space");
     await shareDialog.getByText(/This link shows your classroom observations/).waitFor();
-    const sharedUrl = await shareDialog.getByRole("textbox").inputValue();
+    const sharedUrl = await shareDialog.getByRole("textbox", { name: "Share link", exact: true }).inputValue();
     assert.notEqual(sharedUrl, privateUrl);
     await page.keyboard.press("Escape");
     const shared = await context.newPage();

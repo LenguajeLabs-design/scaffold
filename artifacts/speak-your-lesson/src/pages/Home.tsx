@@ -197,14 +197,6 @@ function cleanLearnerContext(value?: GenerateLessonPlanBody["learnerContext"]) {
   return Object.fromEntries(Object.entries(value ?? {}).filter(([, entry]) => entry?.trim()).map(([key, entry]) => [key, entry!.trim()]));
 }
 
-function topicFromBrief(brief: string): string {
-  const normalized = brief.trim().replace(/\s+/g, " ");
-  if (!normalized) return "Lesson support";
-
-  const firstThought = normalized.split(/[.!?]/)[0]?.trim() ?? normalized;
-  return firstThought.slice(0, 90) || "Lesson support";
-}
-
 interface DisplayedLesson {
   lesson: LessonPlan;
   gradeLevel: string;
@@ -674,10 +666,6 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
 
   function applyQuickStart(brief: string) {
     form.setValue("notes", brief, { shouldDirty: true, shouldValidate: true });
-    form.setValue("topic", topicFromBrief(brief), {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
     window.setTimeout(() => {
       document
         .querySelector<HTMLTextAreaElement>('[data-testid="input-notes"]')
@@ -745,7 +733,7 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     if (isDemo || planningAvailability !== "ready") return;
-    const topic = values.topic.trim() ? values.topic : topicFromBrief(values.notes.trim() || values.sourceMaterial || "");
+    const topic = values.topic.trim() || "Lesson support";
     const submittedValues = { ...values, topic, learnerContext: cleanLearnerContext(values.learnerContext) };
     if (topic !== values.topic) form.setValue("topic", topic);
     setIsEditingRequest(false);
@@ -1457,15 +1445,6 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
                               maxLength={MAX_NOTES_CHARS}
                               placeholder="e.g. Students can find a detail but need help explaining the connection. Or describe the lesson task if you have no text to paste."
                               className="planner-control min-h-[190px] resize-y rounded-2xl border-black/[0.10] bg-[var(--scaffold-white)] text-base leading-relaxed shadow-none"
-                              onChange={(event) => {
-                                field.onChange(event);
-                                if (!form.getValues("topic").trim()) {
-                                  form.setValue("topic", topicFromBrief(event.target.value), {
-                                    shouldDirty: true,
-                                    shouldValidate: true,
-                                  });
-                                }
-                              }}
                             />
                           </FormControl>
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -1497,7 +1476,6 @@ export default function Home({ accessCode, isDemo, onExitSample, planningAvailab
                       { id: "sourceMaterial", label: "Pasted lesson", value: sourceMaterialValue },
                       ...(["speaking", "reading", "writing"] as const).map(mode => ({ id: `learnerContext.${mode}`, label: mode[0].toUpperCase() + mode.slice(1), value: learnerContextValue?.[mode] ?? "", personPhrasing: true })),
                     ]} onChange={(id, value) => {
-                      if (id === "notes" && form.getValues("topic") === topicFromBrief(notesValue)) form.setValue("topic", topicFromBrief(value));
                       form.setValue(id as "notes" | "sourceMaterial" | `learnerContext.${"speaking" | "reading" | "writing"}`, value, { shouldDirty: true, shouldValidate: true });
                     }} />
 

@@ -61,6 +61,8 @@ export function SharePlanDialog({
   /** `used` is true once the link was copied, sent or posted. */
   onClose: (used: boolean) => void;
 }) {
+  const [topic, setTopic] = useState(plan.topic.trim() || "Lesson support");
+  const [topicConfirmed, setTopicConfirmed] = useState(false);
   const [includeNotes, setIncludeNotes] = useState(false);
   const [share, setShare] = useState<ShareLink | null>(null);
   const [otherShares, setOtherShares] = useState<ShareLink[]>([]);
@@ -86,7 +88,7 @@ export function SharePlanDialog({
     try {
       if (replaced) await turnOffShareLink(replaced.id).catch(() => undefined);
       const created = await createShareLink(
-        withNotes ? plan : withoutClassNotes(plan),
+        withNotes ? { ...plan, topic: topic.trim() || "Lesson support" } : withoutClassNotes({ ...plan, topic: topic.trim() || "Lesson support" }),
       );
       if (id !== request.current) {
         void turnOffShareLink(created.id).catch(() => undefined);
@@ -106,14 +108,8 @@ export function SharePlanDialog({
     }
   }
 
-  // Deferred so a development double-mount doesn't make two links.
-  useEffect(() => {
-    const timer = window.setTimeout(() => void makeLink(false));
-    return () => {
-      window.clearTimeout(timer);
-      request.current++;
-    };
-  }, []);
+  // Closing while a request is pending must not leave an unseen link active.
+  useEffect(() => () => { request.current++; }, []);
 
   async function turnOff(target: ShareLink) {
     setTurningOff(target.id);
@@ -199,13 +195,24 @@ export function SharePlanDialog({
             {notice}
           </p>
         )}
-        {!share && !warning && !notice && (
+        {!topicConfirmed && <div className="space-y-2">
+          <label htmlFor="share-topic" className="text-sm font-medium">Topic to share</label>
+          <Input id="share-topic" value={topic} onChange={event => setTopic(event.target.value)} />
+          <p className="text-sm text-muted-foreground">Confirm or replace this topic before sharing. Older plans may have filled it from class notes. Leave out private details.</p>
+          <p className="text-sm">Topic in the shared plan: {topic.trim() || "Lesson support"}</p>
+          <Button type="button" onClick={() => {
+            setTopicConfirmed(true);
+            void makeLink(includeNotes);
+          }}>Confirm topic and create link</Button>
+        </div>}
+        {topicConfirmed && !share && !warning && !notice && (
           <p role="status" className="text-sm text-muted-foreground">
             Making your link…
           </p>
         )}
         {share && (
           <>
+            <p className="text-sm">Topic: {topic.trim() || "Lesson support"}</p>
             <div className="space-y-2">
               <Input
                 value={url}
