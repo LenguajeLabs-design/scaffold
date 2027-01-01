@@ -1,3 +1,4 @@
+import { LegalNote } from "@/components/LegalNote";
 import {
   Switch,
   Route,
@@ -228,6 +229,7 @@ function AccountAccessDialog({
         </DialogHeader>
         <div className="mt-6 space-y-3">
           <GoogleSignInButton onCredential={handleCredential} />
+          <LegalNote />
           {isSigningIn && (
             <p className="text-xs text-muted-foreground">
               Loading your saved lessons…
