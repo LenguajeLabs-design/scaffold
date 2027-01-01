@@ -57,10 +57,15 @@ interface OnboardingDialogProps {
   onStart: () => void;
 }
 
-export function useFirstVisitOnboarding() {
+/** `waiting` keeps the first-visit welcome back without marking it as seen. */
+export function useFirstVisitOnboarding(waiting: boolean) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (waiting) {
+      setOpen(false);
+      return;
+    }
     // A colleague's plan comes first. The walkthrough waits for a later visit.
     if (hasShareParam()) return;
     try {
@@ -70,7 +75,7 @@ export function useFirstVisitOnboarding() {
     } catch {
       // If storage is unavailable, keep onboarding manually accessible.
     }
-  }, []);
+  }, [waiting]);
 
   function setOnboardingOpen(nextOpen: boolean) {
     setOpen(nextOpen);
