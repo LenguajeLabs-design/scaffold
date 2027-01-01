@@ -1,3 +1,4 @@
+import { useState, type CSSProperties } from "react";
 import {
   ArrowRight,
   Check,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FeedbackSurveyLink } from "@/components/FeedbackInvitation";
+import { SupportFade } from "@/components/SupportFade";
 
 function ScaffoldMark({ className = "" }: { className?: string }) {
   return (
@@ -78,20 +80,28 @@ const outputSections = [
   },
 ];
 
-const preparedItems = [
-  { label: "Learning goal", icon: PencilLine, tile: "bg-[#e8eaff] text-[#5965dc]" },
-  { label: "Language objective", icon: Languages, tile: "bg-[#e5f4eb] text-[#258657]" },
-  { label: "Sentence frames", icon: ClipboardPaste, tile: "bg-[#fff1d1] text-[#b77b14]" },
-  { label: "Teacher moves", icon: Route, tile: "bg-[#eee7ff] text-[#7655ca]" },
-];
+/**
+ * The published HTML starts these entrances before the app mounts over it.
+ * Carrying the time already spent across stops them from playing twice.
+ */
+function elapsedSincePaint(): string {
+  if (typeof window === "undefined") return "0ms";
+  const [paint] = performance.getEntriesByType("paint");
+  return paint ? `${Math.round(performance.now() - paint.startTime)}ms` : "0ms";
+}
 
 export default function LandingPreview({
   onExploreSample,
   onStartPlanning,
   onStartFromMaterials,
 }: LandingPreviewProps) {
+  const [elapsed] = useState(elapsedSincePaint);
+
   return (
-    <div className="landing-page min-h-screen bg-[#fbfaf7] text-[var(--brand-indigo)]">
+    <div
+      className="landing-page min-h-screen bg-[#fbfaf7] text-[var(--brand-indigo)]"
+      style={{ "--page-elapsed": elapsed } as CSSProperties}
+    >
       <a className="skip-link" href="#top">Skip to content</a>
       <header className="sticky top-0 z-50 border-b border-[var(--brand-indigo)]/8 bg-[#fbfaf7]/92 backdrop-blur-xl">
         <div className="mx-auto flex min-h-[4.75rem] w-full max-w-[90rem] flex-wrap items-center justify-between gap-2 px-5 py-2 sm:px-8 lg:px-12">
@@ -144,16 +154,16 @@ export default function LandingPreview({
                 <span className="h-px w-8 bg-[var(--brand-teal-strong)]/55" aria-hidden="true" />
                 Practical support for multilingual learners
               </p>
-              <h1 className="text-[clamp(3.3rem,5.1vw,5rem)] font-semibold leading-[0.92] tracking-[-0.075em] text-[var(--brand-indigo)]">
-                Same lesson.
-                <span className="mt-1 block">More learners.</span>
-                <span className="relative mt-1 block w-fit text-[var(--brand-blue-strong)]">
-                  Brighter possibilities.
+              <h1 className="text-[clamp(1.8rem,8.6vw,3.3rem)] font-semibold leading-[1.04] tracking-[-0.045em] lg:text-[clamp(2.8rem,4.7vw,5rem)] text-[var(--brand-indigo)]">
+                {["Same lesson.", "More learners.", "Brighter possibilities."].map((line, i) => (
                   <span
-                    className="absolute -bottom-2 left-0 h-1.5 w-full rounded-full bg-[var(--brand-sun)]"
-                    aria-hidden="true"
-                  />
-                </span>
+                    key={line}
+                    className={`hero-line${i === 2 ? " hero-line--key" : ""}`}
+                    style={{ "--line": i } as CSSProperties}
+                  >
+                    {line}{" "}
+                  </span>
+                ))}
               </h1>
               <p className="mt-7 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
                 Turn rough lesson notes and observable classroom evidence into
@@ -199,62 +209,7 @@ export default function LandingPreview({
               </div>
             </div>
 
-            <aside
-              className="relative mx-auto w-full max-w-[44rem] lg:mx-0 lg:ml-auto"
-              aria-label="Sample lesson plan preview"
-            >
-              <div
-                className="absolute inset-2 rotate-[-2deg] overflow-hidden rounded-[2rem] bg-[var(--brand-night)] shadow-[0_35px_90px_rgba(15,45,74,0.24)] sm:inset-3"
-                aria-hidden="true"
-              >
-                <span className="absolute -right-8 -top-16 h-72 w-72 rotate-[28deg] rounded-[3rem] bg-[var(--brand-teal)]/15" />
-                <span className="absolute -bottom-28 left-8 h-72 w-72 rotate-[28deg] rounded-[3rem] bg-[var(--brand-blue)]/30" />
-              </div>
-
-              <div className="relative mx-auto my-5 w-[91%] rotate-[0.5deg] rounded-[1.6rem] border border-white/70 bg-[#f7f6f1] p-3 shadow-[0_24px_60px_rgba(15,45,74,0.20)] sm:my-7 sm:p-5 lg:rotate-[1deg]">
-                <div className="rounded-[1.2rem] bg-white px-5 py-6 shadow-[0_2px_12px_rgba(15,45,74,0.05)] sm:px-7 sm:py-8">
-                  <div className="mb-5 flex items-center justify-between gap-4 sm:mb-7">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--brand-blue-strong)]">
-                        Grade 4 reading · Sample plan
-                      </p>
-                      <h2 className="mt-2 text-lg font-semibold tracking-tight text-[var(--brand-indigo)] sm:text-xl">
-                        Your plan includes
-                      </h2>
-                    </div>
-                    <span className="hidden rounded-full bg-[var(--brand-teal)]/12 px-3 py-1.5 text-xs font-medium text-[var(--brand-teal-strong)] sm:inline-flex">
-                      Reviewable example
-                    </span>
-                  </div>
-
-                  <ul className="space-y-3 sm:space-y-4">
-                    {preparedItems.map(({ label, icon: Icon, tile }) => (
-                      <li
-                        key={label}
-                        className="flex min-h-[4.25rem] items-center gap-3 rounded-2xl border border-[var(--brand-indigo)]/7 bg-[#fbfaf8] px-3 py-2.5 sm:gap-4 sm:px-4"
-                      >
-                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tile}`}>
-                          <Icon className="h-5 w-5" aria-hidden="true" />
-                        </span>
-                        <span className="flex-1 text-sm font-medium text-[var(--brand-indigo)] sm:text-base">
-                          {label}
-                        </span>
-                        <span
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm"
-                          aria-hidden="true"
-                        >
-                          <Check className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <p className="mt-5 text-xs leading-5 text-muted-foreground sm:mt-6 sm:text-sm">
-                    Review the support, adapt it to your class, and keep the lesson’s thinking with students.
-                  </p>
-                </div>
-              </div>
-            </aside>
+            <SupportFade />
           </div>
         </section>
 
