@@ -30,7 +30,8 @@ this design; reloading clears source text, answers and the unfinished session.
   before questions are charged. Pathway prompts have a 60,000-byte envelope;
   other generators retain 40,000. Existing global cost limits remain enforced.
 - Only pathway and account-unit JSON parsers accept the bounded 192 KB transport
-  envelope. Oversized requests receive 413; other routes retain their limits.
+  envelope. Oversized pathway requests receive 413; other routes retain their
+  existing parser limits and error responses.
 - Unit titles, class descriptions, and teacher answers receive privacy/decision
   checks. Browser review covers the source, setup and free-text answers. The
   curriculum remains untrusted context, never an approved curriculum profile.

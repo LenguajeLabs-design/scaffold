@@ -93,7 +93,8 @@ app.use(
 app.use("/api", router);
 
 app.use((_err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  if (typeof _err === "object" && _err !== null && "type" in _err && _err.type === "entity.too.large") {
+  const pathwayRequest = /^\/api\/(?:pathway(?:\/|$)|account\/units(?:\/|$))/.test(_req.path);
+  if (pathwayRequest && typeof _err === "object" && _err !== null && "type" in _err && _err.type === "entity.too.large") {
     res.status(413).json({ error: "This request is too large. Shorten the unit text or pathway and try again.", code: "request_too_large" });
     return;
   }

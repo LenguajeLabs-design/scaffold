@@ -301,6 +301,11 @@ export async function runPathwayHttpChecks({
       413,
     );
     assert.equal(
+      (await post("lesson-plan/generate", { notes: "x".repeat(17000) })).status,
+      400,
+      "the existing lesson parser and error response remain unchanged",
+    );
+    assert.equal(
       globalThis.providerCalls,
       before,
       "invalid input makes no paid call",
