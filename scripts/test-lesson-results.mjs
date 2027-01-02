@@ -177,12 +177,20 @@ try {
     .filter({ hasText: "More options" })
     .first();
   async function openLanguageOptions() {
-    if (!(await page.getByTestId("input-notes").first().isVisible()))
-      await page.getByRole("button", { name: "Edit your request", exact: true }).click();
+    if (!(await page.getByTestId("input-notes").first().isVisible())) {
+      const exit = page.getByRole("button", { name: "Plan my own lesson", exact: true }).first();
+      if (await exit.count()) await exit.click();
+      else await page.getByRole("button", { name: "Edit your request", exact: true }).click();
+    }
     if (
       !(await languageOptions.evaluate((element) => element.parentElement.open))
     )
       await languageOptions.click();
+  }
+  assert.ok((await results.getByTestId("first-teaching-move").innerText()).includes(sample.scaffoldSummary));
+  async function reopenSample() {
+    await page.goto(origin);
+    await page.getByRole("button", { name: "Explore sample", exact: true }).click();
   }
   await openLanguageOptions();
   const teacherLanguage = page.getByRole("combobox", {
@@ -203,13 +211,9 @@ try {
     "en",
     "student materials default to English",
   );
-  assert.ok(
-    (await results.getByTestId("first-teaching-move").innerText()).includes(
-      sample.scaffoldSummary,
-    ),
-  );
   await teacherLanguage.selectOption("es");
   await studentLanguage.selectOption("es");
+  await reopenSample();
   await results
     .getByRole("heading", {
       name: "Explicar lo que revelan las acciones de los personajes",
@@ -235,6 +239,7 @@ try {
   );
   await teacherLanguage.selectOption("en");
   await studentLanguage.selectOption("en");
+  await reopenSample();
   await results
     .getByRole("heading", { name: sample.title, exact: true })
     .waitFor();

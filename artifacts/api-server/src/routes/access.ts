@@ -13,6 +13,7 @@ router.get("/access/config", (req, res) => {
     dailyLimit: beta.dailyLimit,
     accountDailyLimit: beta.accountDailyLimit,
     requireAccessCode: beta.requireAccessCode,
+    generationEnabled: process.env.GENERATION_ENABLED === "true",
   });
 });
 router.post("/access/validate", async (req, res) => {

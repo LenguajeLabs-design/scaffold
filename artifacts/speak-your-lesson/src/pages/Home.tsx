@@ -231,6 +231,9 @@ function createPlanningDiagnosis(
 interface HomeProps {
   accessCode: string;
   isDemo: boolean;
+  onExitSample: () => void;
+  /** True only when the API has said planning is paused. */
+  planningPaused: boolean;
 }
 
 // Shared plan actions and teacher-review controls.
@@ -292,7 +295,7 @@ function formatLessonForCopy(displayed: DisplayedLesson): string {
     .join("\n\n");
 }
 
-export default function Home({ accessCode, isDemo }: HomeProps) {
+export default function Home({ accessCode, isDemo, onExitSample, planningPaused }: HomeProps) {
   const { pathways: savedPathways } = useSavedPathways();
   const firstPrint = useRef(createFirstPrintTimer());
   const { lessons, save, update, duplicate, remove, removeAll, mergeRemote } =
@@ -730,6 +733,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }
 
   function onSubmit(values: z.infer<typeof formSchema>) {
+    if (isDemo || planningPaused) return;
     const topic = values.topic.trim() || "Lesson support";
     const submittedValues = { ...values, topic, learnerContext: cleanLearnerContext(values.learnerContext) };
     if (topic !== values.topic) form.setValue("topic", topic);
@@ -741,27 +745,6 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
     setShareError(false);
     clearSharedPlanFromUrl(true);
     setPlanningNotice(null);
-    if (isDemo) {
-      setSavedId(null);
-      setDisplayed({
-        lesson: getPreviewLessonPlan(
-          languagePreferences.teacher,
-          languagePreferences.studentMaterials,
-        ),
-        gradeLevel: GenerateLessonPlanBodyGradeLevel.Grade_4,
-        languageSupportLevel:
-          GenerateLessonPlanBodyLanguageSupportLevel.NUMBER_4,
-        topic: DEMO_LESSON_PLAN.title,
-        planningDiagnosis: createPlanningDiagnosis(
-          getPreviewLessonPlan(
-            languagePreferences.teacher,
-            languagePreferences.studentMaterials,
-          ),
-          DEMO_CLASSROOM_PROBLEM,
-        ),
-      });
-      return;
-    }
     firstPrint.current.start();
     setSavedId(null);
     setDisplayed(null);
@@ -1085,6 +1068,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }
 
   function startNewPlan() {
+    if (isDemo) onExitSample();
     firstPrint.current.cancel();
     const current = form.getValues();
     form.reset({
@@ -1157,7 +1141,9 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
   }
 
   const isGenerating = isPending && !isDemo;
-  const canSubmit = !isGenerating && cooldownSecs === 0;
+  // Read on every render: the form only tracks changes once something reads this.
+  const { isDirty: hasDraft } = form.formState;
+  const canSubmit = !isDemo && !planningPaused && !isGenerating && cooldownSecs === 0;
 
   useEffect(() => {
     if (!isGenerating || displayed) return;
@@ -1247,12 +1233,12 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
           ) : displayed ? (
             <div className="lesson-request-bar" data-testid="request-summary">
               <div><strong>Your request</strong><p>{displayed.gradeLevel} · {displayed.topic || displayed.lesson.title}</p></div>
-              <Button ref={requestButton} type="button" variant="outline" aria-label={isEditingRequest ? "Close your request" : "Edit your request"}
+              {isDemo ? <Button type="button" variant="outline" onClick={startNewPlan}>Plan my own lesson</Button> : <Button ref={requestButton} type="button" variant="outline" aria-label={isEditingRequest ? "Close your request" : "Edit your request"}
                 aria-expanded={isEditingRequest} aria-controls="planner-request-form"
                 onClick={() => setIsEditingRequest((current) => !current)}>
                 {isEditingRequest ? <X size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
                 {isEditingRequest ? "Close" : "Edit"}
-              </Button>
+              </Button>}
             </div>
           ) : <>
           <p className="planner-kicker">{isGenerating ? "Step 2 of 3 · Prepare your support" : "Step 1 of 3 · Paste your lesson"}</p>
@@ -1317,6 +1303,10 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                   onSubmit={form.handleSubmit(onSubmit)}
                   className="space-y-6"
                 >
+                  {!isDemo && planningPaused && <p role="status" className="text-sm leading-relaxed">
+                    Live planning is temporarily unavailable. You can still explore the sample.
+                  </p>}
+                  <fieldset disabled={isDemo || (planningPaused && !hasDraft)} className="min-w-0 space-y-6">
                   {displayed && <p className="text-sm leading-relaxed text-muted-foreground">{isDemo
                     ? "Sample mode uses the prepared lesson. Use Edit plan to adapt its materials."
                     : "Edit this request, then choose Create support plan to make a new plan."}</p>}
@@ -1551,6 +1541,7 @@ export default function Home({ accessCode, isDemo }: HomeProps) {
                     {!isDemo && <LegalNote className="mt-3" />}
                   </div>
 
+                  </fieldset>
                 </form>
               </Form>
             </CardContent>
