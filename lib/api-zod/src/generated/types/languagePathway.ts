@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { LanguagePathwayFunctionsItem } from "./languagePathwayFunctionsItem";
+import type { PathwayDraftOrigin } from "./pathwayDraftOrigin";
 import type { PathwayGenre } from "./pathwayGenre";
 import type { PathwayRoutine } from "./pathwayRoutine";
 import type { PathwayStage } from "./pathwayStage";
@@ -13,6 +14,7 @@ import type { PathwayTopic } from "./pathwayTopic";
 import type { PathwayWord } from "./pathwayWord";
 
 export interface LanguagePathway {
+  generation?: PathwayDraftOrigin;
   id: string;
   /**
    * @minLength 1

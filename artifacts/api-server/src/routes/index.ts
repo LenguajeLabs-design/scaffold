@@ -9,6 +9,7 @@ import unitsRouter from "./units";
 import adminRouter from "./admin";
 import eventsRouter from "./events";
 import homeLanguageRouter from "./home-language";
+import pathwayRouter from "./pathway";
 import sharesRouter from "./shares";
 
 const router: IRouter = Router();
@@ -23,5 +24,6 @@ router.use(eventsRouter);
 router.use(lessonPlanRouter);
 router.use(classroomCopilotRouter);
 router.use(homeLanguageRouter);
+router.use(pathwayRouter);
 
 export default router;

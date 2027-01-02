@@ -25,9 +25,15 @@ import type {
   GenerateClassroomSupportBody,
   GenerateHomeLanguageBridgeBody,
   GenerateLessonPlanBody,
+  GetPathwayAllowanceBody,
   HealthStatus,
   HomeLanguageBridge,
   LessonPlan,
+  PathwayAllowance,
+  PathwayDraft,
+  PathwayDraftBody,
+  PathwayQuestions,
+  PathwayQuestionsBody,
   RecordFunnelEventBody,
   SaveAccountLessonBody,
   SaveAccountLessonResponse,
@@ -375,6 +381,85 @@ export const useDeleteAccountUnit = <
   TContext
 > => {
   return useMutation(getDeleteAccountUnitMutationOptions(options));
+};
+
+/**
+ * @summary Delete the verified account's profile, plans, pathways and shared links
+ */
+export const getDeleteAccountUrl = () => {
+  return `/api/account`;
+};
+
+export const deleteAccount = async (options?: RequestInit): Promise<void> => {
+  return customFetch<void>(getDeleteAccountUrl(), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteAccountMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAccount>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAccount>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["deleteAccount"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAccount>>,
+    void
+  > = () => {
+    return deleteAccount(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAccountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAccount>>
+>;
+
+export type DeleteAccountMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete the verified account's profile, plans, pathways and shared links
+ */
+export const useDeleteAccount = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAccount>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAccount>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getDeleteAccountMutationOptions(options));
 };
 
 /**
@@ -1024,6 +1109,258 @@ export const useGenerateLessonPlan = <
   TContext
 > => {
   return useMutation(getGenerateLessonPlanMutationOptions(options));
+};
+
+export const getGetPathwayAllowanceUrl = () => {
+  return `/api/pathway/allowance`;
+};
+
+export const getPathwayAllowance = async (
+  getPathwayAllowanceBody: GetPathwayAllowanceBody,
+  options?: RequestInit,
+): Promise<PathwayAllowance> => {
+  return customFetch<PathwayAllowance>(getGetPathwayAllowanceUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(getPathwayAllowanceBody),
+  });
+};
+
+export const getGetPathwayAllowanceMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof getPathwayAllowance>>,
+    TError,
+    { data: BodyType<GetPathwayAllowanceBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof getPathwayAllowance>>,
+  TError,
+  { data: BodyType<GetPathwayAllowanceBody> },
+  TContext
+> => {
+  const mutationKey = ["getPathwayAllowance"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof getPathwayAllowance>>,
+    { data: BodyType<GetPathwayAllowanceBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return getPathwayAllowance(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GetPathwayAllowanceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof getPathwayAllowance>>
+>;
+export type GetPathwayAllowanceMutationBody = BodyType<GetPathwayAllowanceBody>;
+export type GetPathwayAllowanceMutationError = ErrorType<void>;
+
+export const useGetPathwayAllowance = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof getPathwayAllowance>>,
+    TError,
+    { data: BodyType<GetPathwayAllowanceBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof getPathwayAllowance>>,
+  TError,
+  { data: BodyType<GetPathwayAllowanceBody> },
+  TContext
+> => {
+  return useMutation(getGetPathwayAllowanceMutationOptions(options));
+};
+
+/**
+ * @summary Read the teacher's reviewed curriculum text and ask a few planning questions with choices
+ */
+export const getAskPathwayQuestionsUrl = () => {
+  return `/api/pathway/questions`;
+};
+
+export const askPathwayQuestions = async (
+  pathwayQuestionsBody: PathwayQuestionsBody,
+  options?: RequestInit,
+): Promise<PathwayQuestions> => {
+  return customFetch<PathwayQuestions>(getAskPathwayQuestionsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(pathwayQuestionsBody),
+  });
+};
+
+export const getAskPathwayQuestionsMutationOptions = <
+  TError = ErrorType<ErrorResponse | void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof askPathwayQuestions>>,
+    TError,
+    { data: BodyType<PathwayQuestionsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof askPathwayQuestions>>,
+  TError,
+  { data: BodyType<PathwayQuestionsBody> },
+  TContext
+> => {
+  const mutationKey = ["askPathwayQuestions"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof askPathwayQuestions>>,
+    { data: BodyType<PathwayQuestionsBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return askPathwayQuestions(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AskPathwayQuestionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof askPathwayQuestions>>
+>;
+export type AskPathwayQuestionsMutationBody = BodyType<PathwayQuestionsBody>;
+export type AskPathwayQuestionsMutationError = ErrorType<ErrorResponse | void>;
+
+/**
+ * @summary Read the teacher's reviewed curriculum text and ask a few planning questions with choices
+ */
+export const useAskPathwayQuestions = <
+  TError = ErrorType<ErrorResponse | void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof askPathwayQuestions>>,
+    TError,
+    { data: BodyType<PathwayQuestionsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof askPathwayQuestions>>,
+  TError,
+  { data: BodyType<PathwayQuestionsBody> },
+  TContext
+> => {
+  return useMutation(getAskPathwayQuestionsMutationOptions(options));
+};
+
+/**
+ * @summary Draft a Language Pathway from the teacher's curriculum text and their answers
+ */
+export const getDraftPathwayUrl = () => {
+  return `/api/pathway/draft`;
+};
+
+export const draftPathway = async (
+  pathwayDraftBody: PathwayDraftBody,
+  options?: RequestInit,
+): Promise<PathwayDraft> => {
+  return customFetch<PathwayDraft>(getDraftPathwayUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(pathwayDraftBody),
+  });
+};
+
+export const getDraftPathwayMutationOptions = <
+  TError = ErrorType<ErrorResponse | void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof draftPathway>>,
+    TError,
+    { data: BodyType<PathwayDraftBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof draftPathway>>,
+  TError,
+  { data: BodyType<PathwayDraftBody> },
+  TContext
+> => {
+  const mutationKey = ["draftPathway"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof draftPathway>>,
+    { data: BodyType<PathwayDraftBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return draftPathway(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DraftPathwayMutationResult = NonNullable<
+  Awaited<ReturnType<typeof draftPathway>>
+>;
+export type DraftPathwayMutationBody = BodyType<PathwayDraftBody>;
+export type DraftPathwayMutationError = ErrorType<ErrorResponse | void>;
+
+/**
+ * @summary Draft a Language Pathway from the teacher's curriculum text and their answers
+ */
+export const useDraftPathway = <
+  TError = ErrorType<ErrorResponse | void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof draftPathway>>,
+    TError,
+    { data: BodyType<PathwayDraftBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof draftPathway>>,
+  TError,
+  { data: BodyType<PathwayDraftBody> },
+  TContext
+> => {
+  return useMutation(getDraftPathwayMutationOptions(options));
 };
 
 /**

@@ -16,6 +16,8 @@ tags:
     description: Classroom Copilot quick EAL support operations
   - name: account
     description: Verified account and saved lesson operations
+  - name: pathway
+    description: Language Pathway drafting from teacher-provided curriculum text
   - name: admin
     description: Allowlisted administrator account reporting
 paths:
@@ -365,6 +367,91 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /pathway/allowance:
+    post:
+      operationId: getPathwayAllowance
+      tags: [pathway]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                accessCode:
+                  type: string
+                  maxLength: 100
+      responses:
+        "200":
+          description: Account allowance without a generation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PathwayAllowance"
+        "401":
+          description: Sign-in required
+  /pathway/questions:
+    post:
+      operationId: askPathwayQuestions
+      tags: [pathway]
+      summary: Read the teacher's reviewed curriculum text and ask a few planning questions with choices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PathwayQuestionsBody"
+      responses:
+        "200":
+          description: Planning questions grounded in the teacher's curriculum
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PathwayQuestions"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Google sign-in required
+        "429":
+          description: Allowance reached
+        "503":
+          description: Generation unavailable
+  /pathway/draft:
+    post:
+      operationId: draftPathway
+      tags: [pathway]
+      summary: Draft a Language Pathway from the teacher's curriculum text and their answers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PathwayDraftBody"
+      responses:
+        "200":
+          description: Draft pathway with notes on where each part came from
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PathwayDraft"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Google sign-in required
+        "429":
+          description: Allowance reached
+        "503":
+          description: Generation unavailable
   /home-language/generate:
     post:
       operationId: generateHomeLanguageBridge
@@ -514,6 +601,8 @@ components:
       type: object
       required: [id, title, gradeLevel, weeks, overview, finalTask, sustainedObjective, functions, genre, stages, wordBank, routines]
       properties:
+        generation:
+          $ref: "#/components/schemas/PathwayDraftOrigin"
         id:
           type: string
           format: uuid
@@ -1231,6 +1320,233 @@ components:
         - quickActivity
         - extensionQuestion
         - teacherMove
+    PathwayQuestionsBody:
+      type: object
+      additionalProperties: false
+      required: [curriculumText, gradeLevel, weeks]
+      properties:
+        curriculumText:
+          type: string
+          minLength: 1
+          maxLength: 24000
+          description: Text the teacher reviewed in the browser. Teacher-provided and untrusted; never stored.
+        title:
+          type: string
+          maxLength: 200
+        gradeLevel:
+          type: string
+          minLength: 1
+          maxLength: 50
+        weeks:
+          type: integer
+          minimum: 1
+          maximum: 8
+        classProfile:
+          type: string
+          maxLength: 600
+          description: Class-level language profile only, with no student names.
+        accessCode:
+          type: string
+          maxLength: 100
+    PathwayQuestionOption:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+    PathwayQuestion:
+      type: object
+      required: [id, question, why, options]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 40
+        question:
+          type: string
+          minLength: 1
+          maxLength: 300
+        fromCurriculum:
+          type: string
+          maxLength: 300
+          description: A short quote from the teacher's text that prompted the question.
+        why:
+          type: string
+          minLength: 1
+          maxLength: 300
+        options:
+          type: array
+          minItems: 2
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/PathwayQuestionOption"
+    PathwayQuestions:
+      type: object
+      required: [reading, questions, draftSession, maxDraftAttempts]
+      properties:
+        draftSession:
+          type: string
+          minLength: 100
+          maxLength: 160
+        maxDraftAttempts:
+          type: integer
+          minimum: 1
+          maximum: 3
+        reading:
+          type: string
+          maxLength: 800
+          description: Scaffold's short reading of the unit, so the teacher can check it understood.
+        questions:
+          type: array
+          minItems: 3
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/PathwayQuestion"
+    PathwayAnswer:
+      type: object
+      additionalProperties: false
+      required: [question, answer]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 300
+        answer:
+          type: string
+          minLength: 1
+          maxLength: 400
+    PathwayDraftBody:
+      type: object
+      additionalProperties: false
+      required: [curriculumText, gradeLevel, weeks, answers, draftSession]
+      properties:
+        draftSession:
+          type: string
+          minLength: 100
+          maxLength: 160
+          description: In-memory continuation receipt; never saved with a pathway.
+        curriculumText:
+          type: string
+          minLength: 1
+          maxLength: 24000
+        title:
+          type: string
+          maxLength: 200
+        gradeLevel:
+          type: string
+          minLength: 1
+          maxLength: 50
+        weeks:
+          type: integer
+          minimum: 1
+          maximum: 8
+        classProfile:
+          type: string
+          maxLength: 600
+        answers:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/PathwayAnswer"
+        accessCode:
+          type: string
+          maxLength: 100
+    PathwayDraftNote:
+      type: object
+      required: [part, source, why]
+      properties:
+        part:
+          type: string
+          enum: [overview, finalTask, sustainedObjective, genre, functions, field, explore, joint, independent, reflect, wordBank, topics, routines]
+        source:
+          type: string
+          enum: [curriculum, suggestion]
+        why:
+          type: string
+          minLength: 1
+          maxLength: 300
+    PathwayDraft:
+      type: object
+      required: [pathway, notes]
+      properties:
+        pathway:
+          $ref: "#/components/schemas/LanguagePathway"
+        notes:
+          type: array
+          maxItems: 13
+          items:
+            $ref: "#/components/schemas/PathwayDraftNote"
+    PathwayAllowance:
+      type: object
+      required: [remaining, dailyLimit, cooldownSeconds, resetsAt, enabled]
+      properties:
+        remaining:
+          anyOf:
+            - type: integer
+              minimum: 0
+            - type: "null"
+        dailyLimit:
+          anyOf:
+            - type: integer
+              minimum: 1
+            - type: "null"
+        cooldownSeconds:
+          type: integer
+          minimum: 0
+        resetsAt:
+          type: string
+        enabled:
+          type: boolean
+    PathwayPartSource:
+      type: object
+      required: [part, source]
+      properties:
+        part:
+          type: string
+          enum: [overview, finalTask, sustainedObjective, genre, functions, field, explore, joint, independent, reflect, wordBank, topics, routines]
+        source:
+          type: string
+          enum: [curriculum, suggestion, teacher]
+    PathwayDraftOrigin:
+      type: object
+      additionalProperties: false
+      description: Optional AI attribution and generated adjustment guidance. No source text, quotes or teacher answers.
+      required: [kind, provisional, parts, evidenceToGather, studentOwnedWork, fadeWhen, changeOrIncreaseWhen]
+      properties:
+        readinessGate:
+          type: string
+          maxLength: 240
+          description: Product guidance about the four writing-readiness checks, never a learner judgment.
+        kind:
+          type: string
+          enum: [ai-draft]
+        provisional:
+          type: boolean
+          enum: [true]
+        parts:
+          type: array
+          minItems: 12
+          maxItems: 13
+          items:
+            $ref: "#/components/schemas/PathwayPartSource"
+        evidenceToGather:
+          type: string
+          minLength: 1
+          maxLength: 240
+        studentOwnedWork:
+          type: string
+          minLength: 1
+          maxLength: 240
+        fadeWhen:
+          type: string
+          minLength: 1
+          maxLength: 240
+        changeOrIncreaseWhen:
+          type: string
+          minLength: 1
+          maxLength: 240
     ErrorResponse:
       type: object
       properties:

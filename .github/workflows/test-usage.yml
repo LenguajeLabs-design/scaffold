@@ -43,6 +43,7 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql://scaffold_test:test-only-password@127.0.0.1:5432/scaffold_usage_test
       - run: pnpm --filter @workspace/api-server run test:pathways
+      - run: pnpm run test:curriculum-reader
       - run: pnpm --filter @workspace/api-server run test:pathways:db
         env:
           TEST_DATABASE_URL: postgresql://scaffold_test:test-only-password@127.0.0.1:5432/scaffold_usage_test
@@ -69,3 +70,12 @@ jobs:
       - run: pnpm run test:sharing
       - run: BASE_PATH=/ VITE_PATHWAY_PREVIEW=true pnpm --filter @workspace/speak-your-lesson run build
       - run: pnpm run test:pathways
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pathway-review-evidence
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            test-results/pathways/*.pdf
+            test-results/pathways/*.png

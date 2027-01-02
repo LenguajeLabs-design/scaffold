@@ -25,15 +25,28 @@ export interface OpenAICallOptions<T> {
   requestKey: string;
   feature: FeatureKey;
   validate: (value: unknown) => T;
+  minimumRemaining?: number;
+  retryGroup?: { hash: string; limit: number };
+  outputSchema?: { name: string; schema: Record<string, unknown> };
+}
+export function promptInputBound(systemPrompt: string, userPrompt: string, outputSchema?: unknown): number {
+  return Buffer.byteLength(systemPrompt + userPrompt + (outputSchema ? JSON.stringify(outputSchema) : ""), "utf8") + 1024;
+}
+export function promptLimitFor(feature: FeatureKey): number {
+  return feature === "pathway-questions" || feature === "pathway-draft" ? 60_000 : 40_000;
 }
 export async function callOpenAIForJSON<T>(options: OpenAICallOptions<T>): Promise<T> {
   const { model, maxTokens, systemPrompt, userPrompt, actor, feature } = options;
   // UTF-8 bytes conservatively bound text tokens; add allowance for message framing.
-  const inputBound = Buffer.byteLength(systemPrompt + userPrompt, "utf8") + 1024;
-  if (inputBound > 40_000 || maxTokens > 8192) throw new Error("Prompt budget exceeded");
+  const inputBound = promptInputBound(systemPrompt, userPrompt, options.outputSchema);
+  if (inputBound > promptLimitFor(feature) || maxTokens > 8192) throw new Error("Prompt budget exceeded");
   const reservedTokens = inputBound + maxTokens;
-  const fingerprint = privateHash("prompt", JSON.stringify([feature, model, systemPrompt, userPrompt]));
-  const requestId = await reserve(actor, privateHash("ip", options.ip), privateHash("key", options.requestKey), fingerprint, reservedTokens);
+  const fingerprintParts: unknown[] = [feature, model, systemPrompt, userPrompt];
+  if (options.outputSchema) fingerprintParts.push(options.outputSchema);
+  const fingerprint = privateHash("prompt", JSON.stringify(fingerprintParts));
+  const requestId = await reserve(actor, privateHash("ip", options.ip), privateHash("key", options.requestKey), fingerprint, reservedTokens, {
+    minimumRemaining: options.minimumRemaining, retryGroup: options.retryGroup,
+  });
   const event = { feature, actor: actor.id, traffic: actor.admin ? "admin_test" as const : "beta" as const, requestId, model, connection: privateHash("ip", options.ip) };
   logUsage({ ...event, event: "reserved", reservedTokens });
   let usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number } | undefined;
@@ -45,7 +58,8 @@ export async function callOpenAIForJSON<T>(options: OpenAICallOptions<T>): Promi
       completion = await openai.chat.completions.create({
         model,
         max_completion_tokens: maxTokens,
-        response_format: { type: "json_object" },
+        response_format: options.outputSchema ? { type: "json_schema", json_schema: { ...options.outputSchema, strict: true } } : { type: "json_object" },
+        store: false,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },

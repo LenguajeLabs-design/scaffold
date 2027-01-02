@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { createRequire } from "node:module";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { runPathwayHttpChecks } from "./test-pathway-http-checks.mjs";
 
 // This suite modifies its isolated database. Refuse remote or normal app DBs.
 const database = new URL(process.env.TEST_DATABASE_URL ?? "postgresql://localhost/scaffold_usage_test");
@@ -44,6 +45,8 @@ try {
   await build({
     stdin: { contents: `export { default as app } from "./src/app";
       export { pool } from "@workspace/db";
+      export {initializeAccountStore} from './src/lib/account-store';
+      export {validatePathwayDraft, draftNoteParts} from './src/services/pathway-draft';
       export { reserve, finish, initializeUsageStore, UsageLimit } from "./src/lib/usage-store";
       export { authenticate, actorFromClaims, privateHash } from "./src/lib/auth";
       export { beta, LEASE_SECONDS } from "./src/config/beta";
@@ -52,12 +55,14 @@ try {
     plugins: [{ name: "test-dependencies", setup(builder) {
       builder.onResolve({ filter: /^@workspace\/integrations-openai-ai-server$/ }, () => ({ path: "provider", namespace: "stub" }));
       builder.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: "export const openai = {chat: {completions: {create: (...args) => globalThis.providerStub(...args)}}};" }));
+      builder.onLoad({filter:/[/\\]lib[/\\]logger\.ts$/},async args=>({contents:(await readFile(args.path,"utf8")).replace('process.env.LOG_LEVEL ?? "info"','"info"').replace(/\}\);\s*$/, '}, {write(chunk){globalThis.usageLogs.push(chunk)}});')}));
       builder.onResolve({ filter: /^(zod|pg)$/ }, args => ({ path: createRequire(args.importer).resolve(args.path), external: true }));
       builder.onResolve({ filter: /^@workspace\// }, args => ({ path: require.resolve(args.path) }));
     }}],
   });
   const api = await import(pathToFileURL(path.join(temporary, "server.mjs")));
   pool = api.pool;
+  await api.initializeUsageStore();
   await api.initializeUsageStore();
   const reset = async () => { await pool.query("TRUNCATE beta_generation_requests, beta_usage_totals"); globalThis.providerCalls = 0; };
   const age = async () => { await pool.query("UPDATE beta_generation_requests SET started_at = started_at - interval '2 seconds'"); };
@@ -227,6 +232,7 @@ try {
     const error=await response.json(); assert.equal(error.code,"provider_capacity"); assert.match(error.error,/does not use your personal allowance/);
     assert.equal((await pool.query("SELECT outcome FROM beta_generation_requests")).rows[0].outcome,"failed");
   }
+  await runPathwayHttpChecks({ api, pool, httpBase, claims, OAuth2Client, testToken, reset, age, googleTeacher, reserve });
   console.log("PASS: real HTTP routes return actionable provider errors and support credentialed CORS");
 } finally {
   if (server) await new Promise(resolve => server.close(resolve));

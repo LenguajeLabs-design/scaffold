@@ -11,7 +11,9 @@ import {
   ArrowLeft,
   BookOpen,
   ClipboardList,
+  FileText,
   Languages,
+  Lightbulb,
   Plus,
   Pencil,
   Printer,
@@ -20,6 +22,8 @@ import {
 } from "lucide-react";
 import type {
   LanguagePathway,
+  PathwayDraft,
+  PathwayDraftNote,
   PathwayStageId,
 } from "@workspace/api-client-react";
 import {
@@ -29,11 +33,14 @@ import {
   pathwayRoutines,
   pathwayStages,
   pathwaySubtypes,
+  PATHWAY_WRITING_READINESS,
 } from "@workspace/api-zod";
 import { Button } from "@/components/ui/button";
 import { PersonalDetailsReview } from "@/components/PersonalDetailsReview";
+import { CurriculumDraft, Counter } from "@/components/CurriculumDraft";
 import { useAccountSession } from "@/components/account-session";
 import { useSavedPathways } from "@/hooks/use-saved-pathways";
+import { useUnfinishedPathway } from "@/hooks/use-unfinished-pathway";
 import { unitPhases } from "@/data/unit-planning-preview";
 import {
   AlertDialog,
@@ -59,18 +66,93 @@ const routineName = (name: string) =>
 const weekText = (weeks: number[]) =>
   weeks.length ? `Weeks ${weeks.join(", ")}` : "";
 
+type DraftNote = Omit<PathwayDraftNote, "source"> & { source: PathwayDraftNote["source"] | "teacher" };
+const partLabel = (part: string) => ({ overview: "Unit summary", finalTask: "Final task", sustainedObjective: "Unit objective", genre: "Text type", functions: "Language functions", wordBank: "Core words", topics: "Topics", routines: "Routines" }[part] ?? stageName(part));
+const sourceLabel = (source: string) => source === "curriculum" ? "From your curriculum" : source === "teacher" ? "Your edit" : "Scaffold's suggestion";
+const guidanceFields = [
+  ["evidenceToGather", "Check first"], ["studentOwnedWork", "Students still decide"],
+  ["fadeWhen", "Fade support when"], ["changeOrIncreaseWhen", "Change or increase support when"],
+] as const;
+function SourceNote({ note }: { note: DraftNote }) {
+  const fromCurriculum = note.source === "curriculum";
+  return (
+    <p
+      className={`pathway-source ${fromCurriculum ? "pathway-source-curriculum" : "pathway-source-suggestion"}`}
+    >
+      {fromCurriculum ? (
+        <FileText size={15} aria-hidden="true" />
+      ) : (
+        <Lightbulb size={15} aria-hidden="true" />
+      )}
+      <span>
+        <strong>
+          {sourceLabel(note.source)}:
+        </strong>{" "}
+        {note.why}
+      </span>
+    </p>
+  );
+}
+
+/** Name the field and how far over its limit it is, instead of a generic error. */
+const fieldNames: Record<string, string> = {
+  title: "Unit title",
+  overview: "Unit summary",
+  finalTask: "Final task",
+  sustainedObjective: "Sustained language objective",
+  keyLanguage: "Key language for this text type",
+  focus: "language focus",
+  heavierFrame: "heavier frame",
+  lighterFrame: "lighter frame",
+  why: "routine's why",
+};
+function saveProblem(
+  issue: { code: string; message: string; path: PropertyKey[] } | undefined,
+  pathway: LanguagePathway,
+): string {
+  if (!issue) return "Check the pathway's fields before saving.";
+  if (issue.code === "custom") return issue.message;
+  if (issue.path[0] === "topics")
+    return "Check each topic: give it a title and up to 8 words, with no more than 60 characters per word.";
+  if (issue.code === "too_big") {
+    let value: unknown = pathway;
+    for (const key of issue.path)
+      value = (value as Record<PropertyKey, unknown> | undefined)?.[key];
+    const last = String(issue.path[issue.path.length - 1]);
+    const stage =
+      issue.path[0] === "stages" && typeof issue.path[1] === "number"
+        ? `${stageName(pathwayStages[issue.path[1]])} · `
+        : "";
+    const max = { overview: 2000, focus: 300, why: 300, title: 200 }[last] ?? 500;
+    if (typeof value === "string" && fieldNames[last])
+      return `${stage}${fieldNames[last]} is ${(value.length - max).toLocaleString()} characters too long. Shorten it, then save.`;
+  }
+  return "Check the pathway's fields and word limits before saving.";
+}
+
 function Field({
   label,
+  max,
+  note,
   children,
 }: {
   label: string;
-  children: ReactElement<{ id?: string }>;
+  /** Show a character count near the limit instead of silently cutting text off. */
+  max?: number;
+  note?: DraftNote;
+  children: ReactElement<{ id?: string; value?: unknown }>;
 }) {
   const id = useId();
+  const length =
+    typeof children.props.value === "string" ? children.props.value.length : 0;
   return (
     <div className="pathway-field">
       <label htmlFor={id}>{label}</label>
       {cloneElement(children, { id })}
+      {max !== undefined && length > max * 0.8 && (
+        <Counter value={length} max={max} />
+      )}
+      {note && <SourceNote note={note} />}
     </div>
   );
 }
@@ -145,6 +227,7 @@ export function PathwayPrint({ pathway: p }: { pathway: LanguagePathway }) {
           Scaffold · Language Pathway · {p.gradeLevel} · {p.weeks} weeks
         </p>
         <h1>{p.title}</h1>
+        {p.generation && <p><strong>AI-assisted draft · general instructional suggestions.</strong> Check against your unit and classroom evidence. Source categories are pointers for review, not approved curriculum alignment.</p>}
         {p.overview && <p>{p.overview}</p>}
       </header>
       {p.sustainedObjective && (
@@ -181,6 +264,7 @@ export function PathwayPrint({ pathway: p }: { pathway: LanguagePathway }) {
             <tr key={s.id}>
               <th scope="row">
                 {i + 1}. {stageName(s.id)}
+                {s.id === "independent" && p.generation && <p>{p.generation.readinessGate || PATHWAY_WRITING_READINESS}</p>}
                 <small>{weekText(s.weeks)}</small>
                 <p>{s.focus}</p>
               </th>
@@ -190,6 +274,11 @@ export function PathwayPrint({ pathway: p }: { pathway: LanguagePathway }) {
           ))}
         </tbody>
       </table>
+      {p.generation && <section>
+        <h2>What to watch for</h2>
+        {guidanceFields.map(([key, label]) => <p key={key}><strong>{label}:</strong> {p.generation![key]}</p>)}
+        <p><strong>Source categories:</strong> {p.generation.parts.map(note => `${partLabel(note.part)} — ${sourceLabel(note.source)}`).join("; ")}</p>
+      </section>}
       <div className="pathway-print-reference">
         {p.wordBank.length > 0 && (
           <section>
@@ -241,10 +330,13 @@ export default function PathwayPreview() {
     finalTask: "",
   });
   const [pathway, setPathway] = useState<LanguagePathway | null>(null);
+  const [notes, setNotes] = useState<Partial<Record<DraftNote["part"], DraftNote>> | null>(null);
+  const [fromCurriculum, setFromCurriculum] = useState(true);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  useUnfinishedPathway(dirty);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [deleting, setDeleting] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -266,19 +358,20 @@ export default function PathwayPreview() {
   useEffect(() => {
     if (account?.id && unitsLoaded) library.merge(units, account.id);
   }, [units, unitsLoaded, account?.id, library.merge]);
-  useEffect(() => {
-    const leave = (event: BeforeUnloadEvent) => {
-      if (dirty) {
-        event.preventDefault();
-        event.returnValue = "";
-      }
-    };
-    window.addEventListener("beforeunload", leave);
-    return () => window.removeEventListener("beforeunload", leave);
-  }, [dirty]);
 
   function change(changes: Partial<LanguagePathway>) {
-    setPathway((p) => p && { ...p, ...changes });
+    setPathway((p) => {
+      if (!p) return p;
+      const changed = new Set(Object.keys(changes));
+      if (changes.stages) for (const stage of changes.stages) {
+        if (JSON.stringify(stage) !== JSON.stringify(p.stages.find(s => s.id === stage.id))) changed.add(stage.id);
+      }
+      const generation = changes.generation ?? p.generation;
+      if (!generation) return { ...p, ...changes };
+      return { ...p, ...changes, generation: { ...generation, parts: generation.parts.map(note => changed.has(note.part) ? { ...note, source: "teacher" } : note) } };
+    });
+    const changedStages = new Set(changes.stages?.filter(stage => JSON.stringify(stage) !== JSON.stringify(pathway?.stages.find(previous => previous.id === stage.id))).map(stage => stage.id));
+    setNotes(current => current && Object.fromEntries(Object.entries(current).map(([part, note]) => [part, Object.keys(changes).includes(part) || changedStages.has(part as PathwayStageId) ? { ...note, source: "teacher", why: "Edited by you. Check it against your unit." } : note])));
     setDirty(true);
     setStatus("");
     setError("");
@@ -286,6 +379,7 @@ export default function PathwayPreview() {
   function open(p: LanguagePathway | null) {
     const action = () => {
       setPathway(p && structuredClone(p));
+      setNotes(p?.generation ? Object.fromEntries(p.generation.parts.map(note => [note.part, { ...note, why: "Source category retained for review; source text and answers were not saved." }])) : null);
       setDirty(false);
       setStatus("");
       setError("");
@@ -298,13 +392,7 @@ export default function PathwayPreview() {
     if (!pathway || busy) return;
     const parsed = languagePathwaySchema.safeParse(pathway);
     if (!parsed.success) {
-      setError(
-        parsed.error.issues[0]?.code === "custom"
-          ? parsed.error.issues[0].message
-          : parsed.error.issues[0]?.path[0] === "topics"
-            ? "Check each topic: give it a title and up to 8 words, with no more than 60 characters per word."
-            : "Check the pathway's fields and word limits before saving.",
-      );
+      setError(saveProblem(parsed.error.issues[0], pathway));
       return;
     }
     setBusy(true);
@@ -384,7 +472,7 @@ export default function PathwayPreview() {
           </Link>
         </header>
         <p className="pathway-note">
-          A teacher-written starting point. Choose support from classroom
+          {p?.generation ? "An AI-assisted starting point, edited and reviewed by you." : "A teacher-provided starting point."} Choose support from classroom
           evidence; a week or stage alone does not show readiness. Paper pilot
           notes stay on paper.
         </p>
@@ -448,14 +536,35 @@ export default function PathwayPreview() {
             )}
           </div>
         </details>
-        {!p ? (
+        {!p && fromCurriculum ? (
+          <CurriculumDraft
+            onCancel={() => setFromCurriculum(false)}
+            onDraft={(draft: PathwayDraft) => {
+              setPathway(draft.pathway);
+              setNotes(
+                Object.fromEntries(draft.notes.map((n) => [n.part, n])),
+              );
+              setDirty(true);
+              setStatus("");
+              setError("");
+              requestAnimationFrame(() => heading.current?.focus());
+            }}
+          />
+        ) : !p ? (
           <section className="pathway-section">
             <h2>
               <Route size={21} aria-hidden="true" /> Start with your unit
             </h2>
             <p>
               Five things to begin. Add the language, words and routines in the
-              next step.
+              next step.{" "}
+              <button
+                type="button"
+                className="pathway-link"
+                onClick={() => setFromCurriculum(true)}
+              >
+                Start from my curriculum instead
+              </button>
             </p>
             <form
               className="pathway-grid"
@@ -508,20 +617,18 @@ export default function PathwayPreview() {
                   />
                 </Field>
               </div>
-              <Field label="What will students learn?">
+              <Field label="What will students learn?" max={2000}>
                 <textarea
                   required
-                  maxLength={2000}
                   value={setup.overview}
                   onChange={(e) =>
                     setSetup({ ...setup, overview: e.target.value })
                   }
                 />
               </Field>
-              <Field label="Final task">
+              <Field label="Final task" max={500}>
                 <textarea
                   required
-                  maxLength={500}
                   value={setup.finalTask}
                   onChange={(e) =>
                     setSetup({ ...setup, finalTask: e.target.value })
@@ -576,12 +683,29 @@ export default function PathwayPreview() {
                   </Button>
                 </div>
               </div>
+              {notes && (
+                <p className="pathway-draft-banner" role="note">
+                  <Lightbulb size={17} aria-hidden="true" />
+                  <span>
+                    <strong>Draft from Scaffold. Change anything before you save.</strong>{" "}
+                    Each part says whether it came from your curriculum or is
+                    Scaffold's suggestion, and why. Source categories and generated adjustment guidance are saved; source text, quotes and your answers are not.
+                  </span>
+                </p>
+              )}
               <p className="pathway-hint">
                 {dirty ? "Changes not yet saved. " : ""}
                 {account
                   ? "Saving syncs this pathway to your account."
                   : "Saving keeps a copy in this browser. Use Sign in above for account saving."}
               </p>
+              {p.generation && <section className="pathway-section">
+                <h2>What to watch for</h2>
+                <p>This is a provisional unit plan. Choose the next support from classroom evidence, not the calendar.</p>
+                {guidanceFields.map(([key, label]) => <Field key={key} label={label} max={240}>
+                  <textarea value={p.generation![key]} onChange={event => change({ generation: { ...p.generation!, [key]: event.target.value } })} />
+                </Field>)}
+              </section>}
               <section className="pathway-section">
                 <h2 className="pathway-goal">
                   <Pencil size={21} aria-hidden="true" /> The whole unit
@@ -628,24 +752,29 @@ export default function PathwayPreview() {
                       />
                     </Field>
                   </div>
-                  <Field label="Unit summary (up to 2,000 characters)">
+                  <Field
+                    label="Unit summary (up to 2,000 characters)"
+                    max={2000}
+                    note={notes?.overview}
+                  >
                     <textarea
-                      maxLength={2000}
                       value={p.overview}
                       onChange={(e) => change({ overview: e.target.value })}
                     />
                   </Field>
-                  <Field label="Final task">
+                  <Field label="Final task" max={500} note={notes?.finalTask}>
                     <textarea
-                      maxLength={500}
                       value={p.finalTask}
                       onChange={(e) => change({ finalTask: e.target.value })}
                     />
                   </Field>
                   <div className="pathway-wide">
-                    <Field label="Sustained language objective">
+                    <Field
+                      label="Sustained language objective"
+                      max={500}
+                      note={notes?.sustainedObjective}
+                    >
                       <textarea
-                        maxLength={500}
                         placeholder="One or two sentences for the whole unit"
                         value={p.sustainedObjective}
                         onChange={(e) =>
@@ -716,9 +845,12 @@ export default function PathwayPreview() {
                     </select>
                   </Field>
                   <div className="pathway-wide">
-                    <Field label="Key language for this text type">
+                    <Field
+                      label="Key language for this text type"
+                      max={500}
+                      note={notes?.genre}
+                    >
                       <textarea
-                        maxLength={500}
                         value={p.genre.keyLanguage ?? ""}
                         onChange={(e) =>
                           change({
@@ -754,6 +886,7 @@ export default function PathwayPreview() {
                     </label>
                   ))}
                   {p.functions.length > 0 && <p>{p.functions.join(" → ")}</p>}
+                  {notes?.functions && <SourceNote note={notes.functions} />}
                 </fieldset>
               </section>
               <section className="pathway-section">
@@ -783,32 +916,31 @@ export default function PathwayPreview() {
                         <small>{weekText(s.weeks)}</small>
                       </summary>
                       <div>
+                        {notes?.[s.id] && <SourceNote note={notes[s.id]!} />}
+                        {s.id === "independent" && p.generation && <p className="pathway-hint">{p.generation.readinessGate || PATHWAY_WRITING_READINESS}</p>}
                         <Weeks
                           label={`${stageName(s.id)} · weeks`}
                           total={p.weeks}
                           value={s.weeks}
                           onChange={(weeks) => update({ weeks })}
                         />
-                        <Field label={`${stageName(s.id)} · language focus`}>
+                        <Field label={`${stageName(s.id)} · language focus`} max={300}>
                           <textarea
-                            maxLength={300}
                             value={s.focus}
                             onChange={(e) => update({ focus: e.target.value })}
                           />
                         </Field>
                         <div className="pathway-grid">
-                          <Field label={`${stageName(s.id)} · heavier frame`}>
+                          <Field label={`${stageName(s.id)} · heavier frame`} max={500}>
                             <textarea
-                              maxLength={500}
                               value={s.heavierFrame}
                               onChange={(e) =>
                                 update({ heavierFrame: e.target.value })
                               }
                             />
                           </Field>
-                          <Field label={`${stageName(s.id)} · lighter frame`}>
+                          <Field label={`${stageName(s.id)} · lighter frame`} max={500}>
                             <textarea
-                              maxLength={500}
                               placeholder="A shorter frame, word list only, or leave blank"
                               value={s.lighterFrame}
                               onChange={(e) =>
@@ -830,6 +962,7 @@ export default function PathwayPreview() {
                 <p>
                   Introduce each word once, then revisit it in later stages.
                 </p>
+                {notes?.wordBank && <SourceNote note={notes.wordBank} />}
                 {p.wordBank.map((w, i) => (
                   <div className="pathway-word-row" key={i}>
                     <Field label={`Core word ${i + 1}`}>
@@ -909,6 +1042,7 @@ export default function PathwayPreview() {
                   Use these when the topic changes during the unit. Keep topic
                   words separate from the core word bank.
                 </p>
+                {notes?.topics && <SourceNote note={notes.topics} />}
                 {p.topics?.map((t, i) => {
                   const update = (patch: Partial<typeof t>) =>
                     change({
@@ -984,6 +1118,7 @@ export default function PathwayPreview() {
                   <ClipboardList size={21} aria-hidden="true" /> Steady routines{" "}
                   <small>Choose 2 or 3</small>
                 </h2>
+                {notes?.routines && <SourceNote note={notes.routines} />}
                 {p.routines.map((r, i) => (
                   <div className="pathway-routine" key={i}>
                     <Field label={`Routine ${i + 1}`}>
@@ -1015,9 +1150,8 @@ export default function PathwayPreview() {
                         ))}
                       </select>
                     </Field>
-                    <Field label={`Why routine ${i + 1} helps`}>
+                    <Field label={`Why routine ${i + 1} helps`} max={300}>
                       <textarea
-                        maxLength={300}
                         placeholder="One sentence about why this helps your class"
                         value={r.why}
                         onChange={(e) =>
