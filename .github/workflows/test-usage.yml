@@ -67,5 +67,7 @@ jobs:
             test-results/print-view/*-tap-failure.png
             test-results/print-view/print-failure.png
       - run: pnpm run test:sharing
+      - run: BASE_PATH=/ VITE_ACCESS_GATE_ENABLED=false pnpm --filter @workspace/speak-your-lesson run build
+      - run: pnpm run test:sample-only-copilot
       - run: BASE_PATH=/ VITE_PATHWAY_PREVIEW=true pnpm --filter @workspace/speak-your-lesson run build
       - run: pnpm run test:pathways

@@ -34,6 +34,15 @@ usage/settings/pathways/shares/weekly checks; all browser package suites, flagge
 pathways, practical print, Chromium/WebKit lesson-results, and a sample-only build
 check. No live model calls or production writes.
 
+Sample-only Copilot follow-up: the shared demo-mode change accidentally let
+Copilot call its live generation route when VITE_ACCESS_GATE_ENABLED=false.
+Copilot now retains its prepared-example mode in that build; the lesson planner
+keeps its explicit unavailable state. A browser regression failed first with one
+intercepted POST to /api/classroom-copilot/generate. It now checks direct entry
+and reload, sample labeling and prepared output, zero generation requests, and
+the disabled lesson planner. CI builds and checks this configuration separately
+before rebuilding the normal flagged pathway preview. No live model calls.
+
 Phone review: open the sample, tap Plan my own lesson, and submit a fictional
 science request. Check that any service error leaves the draft readable and
 editable, and that refresh/back do not restore sample behavior.

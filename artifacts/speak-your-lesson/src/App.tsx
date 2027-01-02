@@ -473,7 +473,7 @@ function Router() {
           <Route path={/^\/classroom-copilot\/?$/}>
             <ClassroomCopilot
               accessCode={activeAccessCode}
-              isDemo={isSampleMode}
+              isDemo={!ACCESS_GATE_ENABLED || isSampleMode}
             />
           </Route>
           {PathwayPreview && <Route path={/^\/pathway-preview\/?$/}>
