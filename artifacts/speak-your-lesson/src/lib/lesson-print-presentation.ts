@@ -109,18 +109,26 @@ export function printMaterials(notes: string) {
 export function isOralStudentTask(lesson: LessonPlan): boolean {
   const oral = /\b(?:oral(?:ly)?|retell(?:ing)?|speak(?:ing)?|spoken|discuss(?:ion)?|talk(?:ing)?|tell|say)\b/i;
   const written = /\b(?:write|writing|written|draft|drafting|compose)\b/i;
-  if (written.test(lesson.contentObjective)) return false;
-  if (oral.test(lesson.contentObjective)) return true;
-  const task = `${lesson.languageObjective} ${lesson.mainActivity} ${lesson.exitTicket}`;
+  const task = `${lesson.contentObjective} ${lesson.languageObjective} ${lesson.mainActivity} ${lesson.exitTicket}`;
+  // Retelling can be written. Check the complete task before choosing oral prompts.
   return oral.test(task) && !written.test(task);
 }
 
 function hasSuppliedMeasurements(lesson: LessonPlan): boolean {
-  // A numeric quantity in the task can support this prompt. A keyword, task
-  // duration, materials list or a container's capacity cannot establish data.
+  // Require explicit supplied/recorded data beside a value. Incidental numbers
+  // in equipment or drawing directions cannot establish observational evidence.
   const task = `${lesson.contentObjective}\n${lesson.mainActivity}\n${lesson.exitTicket}`;
-  const quantities = task.matchAll(/\b\d+(?:[.,]\d+)?\s*(?:ml|litres?|liters?|l|mm|cm|mg|kg|g|°\s*[cf])\b/gi);
-  return [...quantities].some(match => !/^[-\s]*(?:capacity[-\s]*)?(?:beakers?|bottles?|containers?|cylinders?|cups?)\b/i.test(task.slice(match.index! + match[0].length)));
+  const dataLabel = /\b(?:supplied|given|recorded|measured|observed)\s+(?:(?:water[- ]level|remaining|initial|final|water|volume|mass|temperature)\s+){0,3}(?:readings?|measurements?|data|results|volume|mass|temperature)\b/i;
+  return task.split(/[!?;\n]|\.(?=\s|$)/).some(clause => {
+    if (/\b(?:no|not|without|missing|unavailable)\b/i.test(clause)) return false;
+    const quantities = clause.matchAll(/\b\d+(?:[.,]\d+)?\s*(?:ml|litres?|liters?|l|mm|cm|mg|kg|g|°\s*[cf])\b/gi);
+    return [...quantities].some(match => {
+      const before = clause.slice(0, match.index);
+      const after = clause.slice(match.index! + match[0].length);
+      return dataLabel.test(before) && !/\b(?:draw|sketch|label)\b/i.test(before) &&
+        !/^[-\s]*(?:[a-z]+[-\s]+){0,3}(?:beakers?|bottles?|containers?|cylinders?|cups?|arrows?|lines?|labels?)\b/i.test(after);
+    });
+  });
 }
 
 export function studentPrintPrompts(lesson: LessonPlan) {

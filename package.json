@@ -8,6 +8,7 @@
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
     "test:planner-feedback": "node scripts/test-planner-feedback.mjs",
+    "test:student-checklists": "node --test scripts/test-student-checklist-edge-cases.mjs",
     "test:pathways": "node scripts/test-pathways.mjs",
     "test:sharing": "node scripts/test-sharing.mjs",
     "test:print-view": "node scripts/test-print-view.mjs",
