@@ -119,7 +119,86 @@ export const LanguagePathwayFunctionsItem = {
   recount: "recount",
 } as const;
 
+export type PathwayDraftOriginKind =
+  (typeof PathwayDraftOriginKind)[keyof typeof PathwayDraftOriginKind];
+
+export const PathwayDraftOriginKind = {
+  "ai-draft": "ai-draft",
+} as const;
+
+export type PathwayPartSourcePart =
+  (typeof PathwayPartSourcePart)[keyof typeof PathwayPartSourcePart];
+
+export const PathwayPartSourcePart = {
+  overview: "overview",
+  finalTask: "finalTask",
+  sustainedObjective: "sustainedObjective",
+  genre: "genre",
+  functions: "functions",
+  field: "field",
+  explore: "explore",
+  joint: "joint",
+  independent: "independent",
+  reflect: "reflect",
+  wordBank: "wordBank",
+  topics: "topics",
+  routines: "routines",
+} as const;
+
+export type PathwayPartSourceSource =
+  (typeof PathwayPartSourceSource)[keyof typeof PathwayPartSourceSource];
+
+export const PathwayPartSourceSource = {
+  curriculum: "curriculum",
+  suggestion: "suggestion",
+  teacher: "teacher",
+} as const;
+
+export interface PathwayPartSource {
+  part: PathwayPartSourcePart;
+  source: PathwayPartSourceSource;
+}
+
+/**
+ * Optional AI attribution and generated adjustment guidance. No source text, quotes or teacher answers.
+ */
+export interface PathwayDraftOrigin {
+  /**
+   * Product guidance about the four writing-readiness checks, never a learner judgment.
+   * @maxLength 240
+   */
+  readinessGate?: string;
+  kind: PathwayDraftOriginKind;
+  provisional: boolean;
+  /**
+   * @minItems 12
+   * @maxItems 13
+   */
+  parts: PathwayPartSource[];
+  /**
+   * @minLength 1
+   * @maxLength 240
+   */
+  evidenceToGather: string;
+  /**
+   * @minLength 1
+   * @maxLength 240
+   */
+  studentOwnedWork: string;
+  /**
+   * @minLength 1
+   * @maxLength 240
+   */
+  fadeWhen: string;
+  /**
+   * @minLength 1
+   * @maxLength 240
+   */
+  changeOrIncreaseWhen: string;
+}
+
 export interface LanguagePathway {
+  generation?: PathwayDraftOrigin;
   id: string;
   /**
    * @minLength 1
@@ -732,6 +811,190 @@ export interface ClassroomSupport {
   teacherMove: string;
 }
 
+export interface PathwayQuestionsBody {
+  /**
+   * Text the teacher reviewed in the browser. Teacher-provided and untrusted; never stored.
+   * @minLength 1
+   * @maxLength 24000
+   */
+  curriculumText: string;
+  /** @maxLength 200 */
+  title?: string;
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  gradeLevel: string;
+  /**
+   * @minimum 1
+   * @maximum 8
+   */
+  weeks: number;
+  /**
+   * Class-level language profile only, with no student names.
+   * @maxLength 600
+   */
+  classProfile?: string;
+  /** @maxLength 100 */
+  accessCode?: string;
+}
+
+export interface PathwayQuestionOption {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  label: string;
+}
+
+export interface PathwayQuestion {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  id: string;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  question: string;
+  /**
+   * A short quote from the teacher's text that prompted the question.
+   * @maxLength 300
+   */
+  fromCurriculum?: string;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  why: string;
+  /**
+   * @minItems 2
+   * @maxItems 3
+   */
+  options: PathwayQuestionOption[];
+}
+
+export interface PathwayQuestions {
+  /**
+   * @minLength 100
+   * @maxLength 160
+   */
+  draftSession: string;
+  /**
+   * @minimum 1
+   * @maximum 3
+   */
+  maxDraftAttempts: number;
+  /**
+   * Scaffold's short reading of the unit, so the teacher can check it understood.
+   * @maxLength 800
+   */
+  reading: string;
+  /**
+   * @minItems 3
+   * @maxItems 5
+   */
+  questions: PathwayQuestion[];
+}
+
+export interface PathwayAnswer {
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  question: string;
+  /**
+   * @minLength 1
+   * @maxLength 400
+   */
+  answer: string;
+}
+
+export interface PathwayDraftBody {
+  /**
+   * In-memory continuation receipt; never saved with a pathway.
+   * @minLength 100
+   * @maxLength 160
+   */
+  draftSession: string;
+  /**
+   * @minLength 1
+   * @maxLength 24000
+   */
+  curriculumText: string;
+  /** @maxLength 200 */
+  title?: string;
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  gradeLevel: string;
+  /**
+   * @minimum 1
+   * @maximum 8
+   */
+  weeks: number;
+  /** @maxLength 600 */
+  classProfile?: string;
+  /** @maxItems 5 */
+  answers: PathwayAnswer[];
+  /** @maxLength 100 */
+  accessCode?: string;
+}
+
+export type PathwayDraftNotePart =
+  (typeof PathwayDraftNotePart)[keyof typeof PathwayDraftNotePart];
+
+export const PathwayDraftNotePart = {
+  overview: "overview",
+  finalTask: "finalTask",
+  sustainedObjective: "sustainedObjective",
+  genre: "genre",
+  functions: "functions",
+  field: "field",
+  explore: "explore",
+  joint: "joint",
+  independent: "independent",
+  reflect: "reflect",
+  wordBank: "wordBank",
+  topics: "topics",
+  routines: "routines",
+} as const;
+
+export type PathwayDraftNoteSource =
+  (typeof PathwayDraftNoteSource)[keyof typeof PathwayDraftNoteSource];
+
+export const PathwayDraftNoteSource = {
+  curriculum: "curriculum",
+  suggestion: "suggestion",
+} as const;
+
+export interface PathwayDraftNote {
+  part: PathwayDraftNotePart;
+  source: PathwayDraftNoteSource;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  why: string;
+}
+
+export interface PathwayDraft {
+  pathway: LanguagePathway;
+  /** @maxItems 13 */
+  notes: PathwayDraftNote[];
+}
+
+export interface PathwayAllowance {
+  remaining: number | null;
+  dailyLimit: number | null;
+  /** @minimum 0 */
+  cooldownSeconds: number;
+  resetsAt: string;
+  enabled: boolean;
+}
+
 export interface ErrorResponse {
   error: string;
 }
@@ -826,4 +1089,9 @@ export type RecordFunnelEventBody = {
   printTarget?: RecordFunnelEventBodyPrintTarget;
   /** Optional campaign slugs only. Never include identities, lesson content, full URLs, or student information. */
   campaign?: RecordFunnelEventBodyCampaign;
+};
+
+export type GetPathwayAllowanceBody = {
+  /** @maxLength 100 */
+  accessCode?: string;
 };

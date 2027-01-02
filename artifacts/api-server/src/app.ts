@@ -71,6 +71,9 @@ app.use(
 // A shared plan carries a whole lesson, so its route alone accepts a larger
 // (still bounded) body. The parser below skips bodies already parsed here.
 app.use("/api/shares", express.json({ limit: "64kb" }));
+// Unit text plus JSON escaping/answers and dense saved pathways need a bounded
+// larger envelope. Field and complete prompt limits remain enforced by routes.
+app.use(["/api/pathway", "/api/account/units"], express.json({ limit: "192kb" }));
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 
@@ -90,6 +93,11 @@ app.use(
 app.use("/api", router);
 
 app.use((_err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const pathwayRequest = /^\/api\/(?:pathway(?:\/|$)|account\/units(?:\/|$))/.test(_req.path);
+  if (pathwayRequest && typeof _err === "object" && _err !== null && "type" in _err && _err.type === "entity.too.large") {
+    res.status(413).json({ error: "This request is too large. Shorten the unit text or pathway and try again.", code: "request_too_large" });
+    return;
+  }
   res.status(400).json({ error: "The request could not be processed." });
 });
 

@@ -15,6 +15,7 @@ export const pathwaySubtypes = {
   narrative: ["personal", "imaginative"],
   argument: ["one position", "multiple positions"],
 } as const;
+export const PATHWAY_WRITING_READINESS = "Before independent writing, check content knowledge, target-text understanding, language awareness and supported rehearsal. If any is unclear, gather evidence and keep supported practice.";
 
 /** OpenAPI supplies the shape and bounds. These checks cover relationships
  * within it (Orval does not enforce integer or uniqueItems constraints). */
